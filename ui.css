@@ -366,3 +366,29 @@ dialog textarea{border-width:1.5px}
  #setup .grid{gap:6px;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
  #setup .o.th{min-height:95px}
 }
+
+/* v3.6.1 · Código visible, sin una franja enorme encima del editor. */
+#setup .mp-room:has(.mp-code){
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+ grid-template-areas:"code intro actions" "code status actions" "error error error";
+ column-gap:15px;row-gap:2px;align-items:center;padding:9px 13px;
+}
+#setup .mp-room:has(.mp-code)>.mp-code{grid-area:code;margin:0;align-self:center}
+#setup .mp-room:has(.mp-code)>div.mp-status{grid-area:intro;font-weight:800;color:var(--tx);margin:0}
+#setup .mp-room:has(.mp-code)>p.mp-status{grid-area:status;margin:0}
+#setup .mp-room:has(.mp-code)>.mp-row{grid-area:actions;justify-content:flex-end}
+#setup .mp-room>.mp-error{grid-area:error}
+#setup .mp-room:has(#mp-code){display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.9fr);grid-template-areas:"intro actions" "status actions" "error error";gap:2px 15px;align-items:center;padding:10px 13px}
+#setup .mp-room:has(#mp-code)>h3{grid-area:intro;margin:0}
+#setup .mp-room:has(#mp-code)>.mp-status{grid-area:status;margin:0}
+#setup .mp-room:has(#mp-code)>.mp-row{grid-area:actions}
+@media(max-width:700px){
+ #setup .mp-room:has(.mp-code){grid-template-columns:auto minmax(0,1fr);grid-template-areas:"code intro" "code status" "actions actions" "error error";gap:4px 10px;padding:9px 10px}
+ #setup .mp-room:has(.mp-code)>.mp-row{justify-content:flex-start}
+ #setup .mp-room:has(.mp-code)>.mp-row .btn{min-height:35px;flex:1;font-size:12px}
+ #setup .mp-room:has(.mp-code)>.mp-code{font-size:24px}
+ #setup .mp-room:has(#mp-code){grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "status" "actions" "error";gap:4px;padding:9px 10px}
+ #setup .mp-room:has(#mp-code)>h3{font-size:16px}
+ #setup .mp-room:has(#mp-code)>.mp-status{font-size:11.5px}
+ #setup .mp-room:has(#mp-code)>.mp-row .btn,#setup .mp-room:has(#mp-code) #mp-code{min-height:39px}
+}
