@@ -13,6 +13,12 @@ const call=(kind,...args)=>window.testBackend(kind,args);
 export const createRoom=(...x)=>call('create',...x);
 export const getRoom=(...x)=>call('get',...x);
 export const joinRoom=(...x)=>call('join',...x);
+export const interactionAvailable=async()=>true;
+export const joinInteractive=(...x)=>call('join',...x);
+export const submitAction=(...x)=>call('action',...x);
+export const storePrivateCard=(...x)=>call('store',...x);
+export const readPrivateCard=(...x)=>call('read',...x);
+export function watchActions(code,key,onAction){let after=0;const t=setInterval(async()=>{const rows=await call('actions',code,key,after);for(const row of rows){after=row.id;onAction(row)}},80);return()=>clearInterval(t)}
 export const publishEvents=(...x)=>call('publish',...x);
 export function watchRoom(code,fn){const refresh=async()=>fn(await getRoom(code));refresh();const t=setInterval(refresh,120);return()=>clearInterval(t)}
 export function watchEvents(code,fn,onError){let closed=false;const refresh=async()=>{if(closed)return;try{const rows=await call('events',code);fn(rows);onError(null)}catch(e){onError(e)}};refresh();const t=setInterval(refresh,110);return {refresh,close(){closed=true;clearInterval(t)}}}
@@ -21,12 +27,16 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
  try{
- let room,rows=[],throwOnce=true,readCount=0,attempts=0;
+ let room,rows=[],throwOnce=true,readCount=0,attempts=0,actions=[],cards=new Map(),tokens=new Map();
  const backend=async (_,kind,args)=>{
   switch(kind){
     case 'create':room={code:'ABCDE',hostKey:'test',status:'lobby',players:[]};return {...room};
     case 'get':return structuredClone(room);
-    case 'join':{const player={id:'p'+room.players.length,character:args[1]};room.players.push(player);return {room:structuredClone(room)}}
+    case 'join':{const player={id:'p'+room.players.length,character:args[1]};room.players.push(player);const token='token-'+player.id;tokens.set(token,player.id);return {room:structuredClone(room),playerId:player.id,token}}
+    case 'action':{const [,token,stage,action]=args;actions.push({id:actions.length+1,player_id:tokens.get(token),stage,action});return;}
+    case 'actions':return actions.filter(x=>x.id>args[2]);
+    case 'store':{const [,host,scene,player,answer]=args;assert.equal(host,'test');cards.set(scene+'|'+player,answer);return;}
+    case 'read':return cards.get(args[2]+'|'+tokens.get(args[1]))??null;
     case 'publish':{
       attempts++;await new Promise(r=>setTimeout(r,80+Math.random()*110));
       const batch=args[2];
@@ -46,7 +56,7 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
  async function page(width,height){
   const context=await browser.newContext({viewport:{width,height}});
   await context.exposeBinding('testBackend',backend);
-  await context.route('**/multiplayer.js',route=>route.fulfill({contentType:'text/javascript',body:mock}));
+  await context.route('**/multiplayer.js*',route=>route.fulfill({contentType:'text/javascript',body:mock}));
   await context.route('https://**/*',route=>route.abort());
   const p=await context.newPage();
   p.on('pageerror',e=>errors.push(e.message));
@@ -77,7 +87,11 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
  await a.waitForFunction(()=>document.querySelector('#tk0')&&document.querySelector('#die'));
  await b.waitForFunction(()=>document.querySelector('#tk0')&&document.querySelector('#die'));
  await host.evaluate(()=>{DBG.die=5;DBG.card='A'});
- await host.locator('#bx .pri').click();
+ // Only the current player's phone can roll.
+ const first=room.players[0].character.name==='Ana'?a:b, other=first===a?b:a;
+ await first.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).waitFor();
+ assert.equal(await other.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).count(),0);
+ await first.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).click();
  await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.replay.some(e=>e.kind==='scene'&&/Rey/.test(e.scene||'')),{},{timeout:25000})));
  for(const p of [a,b]){
   const r=await p.evaluate(()=>window.replay);
@@ -90,10 +104,25 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
   const gap=hops.slice(1).map((e,i)=>Math.round(e.time-hops[i].time));
   assert(gap.every(x=>x>=450),JSON.stringify(gap));
   assert.equal(await p.locator('#host').isHidden(),true);
-  assert.equal(await p.locator('#bx button:not(:disabled)').count(),0);
+  assert.equal(await p.locator('#bx button:not(:disabled):not(#mp-guest-controls button)').count(),0);
   assert.equal(await p.locator('#sv').getAttribute('viewBox'),p===a?'0 0 540 810':'0 0 810 540');
   console.log('PASS',p===a?'mobile':'desktop','5 hops, 8 dice frames, ordered',gap,'ms');
  }
+ // Force the actual guessing scene; verify neither journal nor the
+ // non-active player's DOM contains the hidden value.
+ await host.evaluate(()=>{DBG.pod=1;podcast()});
+ await first.locator('#bx [data-mp-secret-back][aria-label^="Carta UNO:"]').waitFor({timeout:20000});
+ await other.locator('#bx [data-mp-secret-back][aria-label="Carta secreta boca abajo"]').waitFor({timeout:20000});
+ assert.equal(await other.locator('#bx [aria-label^="Carta UNO:"]').count(),0);
+ const guessScene=rows.filter(r=>r.kind==='scene').at(-1);
+ assert(!guessScene.payload.html.includes('Carta UNO:'));
+ assert(!guessScene.payload.html.includes('data-secret-face'));
+ const answer=Number((await first.locator('#bx [data-mp-secret-back]').getAttribute('aria-label')).match(/(\d+)$/)[1]);
+ await other.locator('#mp-guest-controls').getByRole('button',{name:String(answer),exact:true}).click();
+ await host.locator('#mp-host-votes').getByText('1 de 1 respuestas recibidas').waitFor();
+ await host.locator('#mp-host-votes').getByRole('button',{name:'Resolver respuestas'}).click();
+ await other.getByText(new RegExp('adivinó el')).waitFor({timeout:20000});
+ console.log('PASS: acción remota por turno; reverso público, carta privada y adivinanza desde otro celular');
  assert.equal(throwOnce,false);assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS retry after acknowledged commit, out-of-order packets, duplicates;',rows.length,'events;',attempts,'publish attempts');
  }finally{await browser.close();server.close()}
