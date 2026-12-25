@@ -1871,7 +1871,7 @@ function build(lk,h,view){
  const D=[],Pp=(d,f,extra='')=>`<path d="${d}" fill="${f}" ${extra}/>`,st=(d,col=lineColor,w=.9,extra='')=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`,dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
  const band=(y,depth,col)=>Pp(`M${-W*1.55} ${y}Q0 ${y+1} ${W*1.55} ${y}V${y+depth}Q0 ${y+depth+1.1} ${-W*1.55} ${y+depth}Z`,col);
  // Soft side shadows and highlight panels preserve the original flat, sticker-like art.
- if(fit!==2)D.push(Pp(`M${W*.73}-3Q${W*1.25}2 ${W*1.4}9L${W*1.5} ${Bt+3}H${W*.69}Q${W*.95}8 ${W*.73}-3Z`,shadow),
+ if(fit!==2&&fit!==4)D.push(Pp(`M${W*.73}-3Q${W*1.25}2 ${W*1.4}9L${W*1.5} ${Bt+3}H${W*.69}Q${W*.95}8 ${W*.73}-3Z`,shadow),
   Pp(`M${-W*1.2}0Q${-W*.9}-2 ${-W*.68}-2L${-W*.76}6Q${-W*.98}8 ${-W*1.2}7Z`,soft,'opacity=".4"'));
  if(fit===0){
   // Hoodie: layered hood, inset sleeves, laces, kangaroo pocket and ribbed hem.
@@ -1892,11 +1892,9 @@ function build(lk,h,view){
    st(`M0 .6V${Bt-.9}`,lineColor,1.25),Pp('M-.8 1.3H.8L.5 3.5H-.5Z',dark));
  }
  if(fit===2){
-  // Poncho de lana: faja tejida y borde ondulado como la referencia.
+  // Poncho plano: solo la franja de tejido y la silueta ondulada.
   const y=Bt*.48,bandH=Bt*.19;
-  D.push(Pp(`M${-X} ${y}Q0 ${y+.38} ${X} ${y}V${y+bandH}Q0 ${y+bandH+.38} ${-X} ${y+bandH}Z`,dark),
-   Pp(`M${W*.72} .8L${X} ${Bt+2}H${W*.89}L${W*.52} ${Bt*.36}Z`,shadow),
-   Pp(`M${-X} ${y+bandH+.15}Q0 ${y+bandH+.52} ${X} ${y+bandH+.15}V${y+bandH+.7}Q0 ${y+bandH+1.07} ${-X} ${y+bandH+.7}Z`,soft));
+  D.push(Pp(`M${-X} ${y}Q0 ${y+.38} ${X} ${y}V${y+bandH}Q0 ${y+bandH+.38} ${-X} ${y+bandH}Z`,dark));
  }
  if(fit===3){
   // Overol: a clean one-piece denim silhouette with rounded straps and a single front pocket.
@@ -1909,12 +1907,8 @@ function build(lk,h,view){
    Pp(`M${-bw*.62} 5.1H${bw*.62}V8.1Q0 9.3 ${-bw*.62} 8.1Z`,bd));
  }
  if(fit===4){
-  // T-shirt: actual short sleeves, crew neck and discreet chest pocket.
-  D.push(Pp('M-5.1-3.8Q0-.9 5.1-3.8L4.4-2Q0 1.5-4.4-2Z',dark),
-   st('M-4.6-3.4Q0 .1 4.6-3.4',light,.7),
-   st(`M${-W*.83}-.2L${-W*.97}5.2M${W*.83}-.2L${W*.97}5.2`,dark,.95),
-   Pp(`M${W*.27}3.6H${W*.65}L${W*.62}7.1Q${W*.46}8 ${W*.3}7.1Z`,shadow),
-   st(`M${W*.29}4.1H${W*.63}`,light,.65),band(Bt-1.5,1.3,shadow));
+  // Camiseta lisa: cuello redondo discreto, sin bolsillo, costuras ni sombras.
+  D.push(Pp('M-5.1-3.8Q0-.9 5.1-3.8L4.4-2Q0 1.5-4.4-2Z',dark));
  }
  if(fit===5){
   // Jacket: shirt and lapels, zip, two pockets, contrasting cuffs.

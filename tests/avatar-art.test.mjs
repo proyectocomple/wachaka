@@ -30,6 +30,14 @@ for(let i=0;i<CC.length;i++)for(let j=0;j<PC.length;j++) {
  assert(!/NaN|undefined/.test(svg));
  assert(svg.includes(CC[i])&&svg.includes(PC[j]));
 }
+// A plain poncho and shirt each have exactly one decorative garment path.
+for(const fit of [2,4])for(const body of [0,1,2])for(const fc of [0,3,15,40]){
+ const svg=build({...DEF,fit,body,fc},118);
+ const detail=svg.match(/<g clip-path="url\(#w\d+c\)">([\s\S]*?)<\/g>/);
+ assert(detail,"Garment clip group missing");
+ assert.equal((detail[1].match(/<path /g)||[]).length,1);
+ assert(!detail[1].includes('stroke='));
+}
 const changed=new Set([3,6,7,8,10,12]);
 for(let i=0;i<N.hair.length;i++){
  const old=HAIR('#F7CB45')[i],now=HAIR_REFINED('#F7CB45')[i];
