@@ -1,8 +1,8 @@
 /* Supabase: sala + diario durable de eventos. La clave anon es pública;
    nunca colocar una service_role aquí. */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-const SUPABASE_URL = 'PEGA_AQUI_TU_PROJECT_URL';
-const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_ANON_KEY';
+const SUPABASE_URL = 'https://pzqnrtrddjniamjzdjcs.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_7qiGCTbbXEKlzmc688W2CA_NuVdiUdd';
 let client;
 function db(){
   if(!client){
@@ -24,25 +24,37 @@ export async function createRoom(initialState={}){
   }
   throw new Error('No se pudo generar un código único.');
 }
-export async function getRoom(code){
-  const {data,error}=await db().from('wachaka_rooms').select('code,status,state,players,updated_at').eq('code',code.toUpperCase()).single();
-  if(error)throw error;return data;
+export async function getRoom(code) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  const { data, error } = await db()
+    .from('wachaka_rooms')
+    .select('code,status,state,players,updated_at')
+    .eq('code', cleanCode)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('Sala no encontrada.');
+  return data;
 }
-export async function joinRoom(code,character){
-  const player={id:makeToken(),character,joined_at:new Date().toISOString()};
-  const {data,error}=await db().rpc('wachaka_join_v2',{p_code:code.toUpperCase(),p_player:player});
-  if(error)throw error;return {playerId:player.id,room:data};
+export async function joinRoom(code, character){
+  const cleanCode = String(code || '').trim().toUpperCase();
+  const player = { id: makeToken(), character, joined_at: new Date().toISOString() };
+  const { data, error } = await db().rpc('wachaka_join_v2', { p_code: cleanCode, p_player: player });
+  if (error) throw error;
+  return { playerId: player.id, room: data };
 }
-export async function publishEvents(code,hostKey,events){
-  if(!events.length)return;
-  const {error}=await db().rpc('wachaka_append_events_v2',{p_code:code,p_host:hostKey,p_events:events});
-  if(error)throw error;
+export async function publishEvents(code, hostKey, events) {
+  if (!events.length) return;
+  const cleanCode = String(code || '').trim().toUpperCase();
+  const { error } = await db().rpc('wachaka_append_events_v2', { p_code: cleanCode, p_host: hostKey, p_events: events });
+  if (error) throw error;
 }
 export function watchRoom(code,onUpdate,onError=console.error){
   let closed=false,busy=false;
-  const refresh=async()=>{if(closed||busy)return;busy=true;try{const room=await getRoom(code);if(!closed)onUpdate(room);}catch(e){if(!closed)onError(e);}finally{busy=false;}};
-  const channel=db().channel('wachaka-room-'+code+'-'+makeToken())
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'wachaka_rooms',filter:'code=eq.'+code},()=>void refresh())
+  const cleanCode = String(code || '').trim().toUpperCase();
+  const channel = db().channel('wachaka-room-' + cleanCode + '-' + makeToken())
+  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wachaka_rooms', filter: 'code=eq.' + cleanCode }, () => void refresh())
+  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wachaka_events', filter: 'room_code=eq.' + cleanCode }, () => void refresh())
+  .subscribe(() => void refresh());
     .subscribe(()=>void refresh());
   const timer=setInterval(refresh,1800);void refresh();
   return ()=>{closed=true;clearInterval(timer);void db().removeChannel(channel);};
@@ -71,10 +83,10 @@ export function watchEvents(code,onRows,onError=console.error){
     }catch(e){if(!closed)onError(e);}
     finally{busy=false;if(again&&!closed){again=false;void refresh();}}
   };
-  const channel=db().channel('wachaka-events-'+code+'-'+makeToken())
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wachaka_events',filter:'room_code=eq.'+code},e=>{
-      accept([e.new]);if(e.new.seq>contiguous+1)void refresh();
-    }).subscribe(()=>void refresh());
+  const channel = db().channel('wachaka-events-' + cleanCode + '-' + makeToken())
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wachaka_events', filter: 'room_code=eq.' + cleanCode }, e => {
+      accept([e.new]); if (e.new.seq > contiguous + 1) void refresh();
+    }).subscribe(() => void refresh());
   const timer=setInterval(refresh,1000);void refresh();
   return {refresh,close(){closed=true;clearInterval(timer);void db().removeChannel(channel);}};
 }
