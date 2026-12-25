@@ -2919,7 +2919,6 @@ window.render_game_to_text=()=>JSON.stringify({
 window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'}};
 
 // ===== WACHAKA MULTIPLAYER BRIDGE =====
-// ===== WACHAKA MULTIPLAYER BRIDGE =====
 let lastRemoteHtml = '';
 window.WachakaBridge = {
   getCharacter: () => clean(S),
@@ -2935,26 +2934,33 @@ window.WachakaBridge = {
   },
   getPublicView() {
     const copy = $('#game').cloneNode(true);
-    // Eliminar información y controles privados
     copy.querySelector('#host')?.remove();
     copy.querySelectorAll(
-      'button,input,select,textarea,dialog,[hidden],' +
-      '[data-secret],[data-answer],.secret,.answer'
+      'button,input,select,textarea,dialog,[hidden],[data-secret],[data-answer],.secret,.answer'
     ).forEach(el => el.remove());
+    copy.querySelectorAll('[style*="overflow"]').forEach(el => {
+      el.style.maxHeight = 'none';
+      el.style.overflow = 'visible';
+    });
     return copy.innerHTML;
   },
+  
   showRemoteView(html) {
-    if (html === lastRemoteHtml) return; // no repita si es igual
+    if (html === lastRemoteHtml) return;
     lastRemoteHtml = html;
 
-    $('#setup').hidden = true;
-    $('#game').innerHTML = html;
-    $('#game').hidden = false;
-    $('#host')?.remove();
-    $('#sheetT').hidden = true;
+    document.body.dataset.role = 'player';
     document.body.dataset.screen = 'game';
+    $('#setup').hidden = true;
+    $('#sheetT').hidden = true;
+
+    requestAnimationFrame(() => {
+      const game = $('#game');
+      game.innerHTML = html;
+      game.hidden = false;
+      game.querySelector('#host')?.remove();
+    });
   }
-};
   
 document.body.dataset.screen='setup';
 renderRoster();draw();
