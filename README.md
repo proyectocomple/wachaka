@@ -26,10 +26,12 @@ Parte del HTML más reciente de Wachaka (25 de diciembre), conserva el juego y l
 ## Seguridad y limpieza
 Es una demo pública por código, no un producto con autenticación. Las escrituras de eventos requieren la clave del host y las de lobby son atómicas; las lecturas siguen siendo anónimas y no hay control de acceso por usuario o limpieza automática. No guardar información personal ni usar este esquema abierto para producción.
 
-## v3 · Jugar desde los celulares (nuevo)
+## v3.1 · Controles originales desde los celulares
 En el SQL Editor de tu proyecto Supabase, ejecuta **`supabase/interaction-v3.sql`** después de haber aplicado `schema.sql`. No es necesario cambiar la clave pública ni borrar salas. La web detecta la migración; hasta que se aplique, se mantiene el modo espectador v2. Crea una sala nueva después de aplicarla.
 
-- El jugador de turno puede tirar el dado, continuar, elegir Mayor/Menor, Verdad/Reto, opciones de eventos y repartir sorbos. Los demás no pueden ejecutar sus controles. Para selecciones de grupo, los jugadores votan o marcan su propio resultado y el host confirma.
-- En «Es un 10 pero…», la carta numérica se entrega únicamente al celular del jugador del turno mediante un canal privado. Los otros ven el reverso y envían su apuesta. El host confirma el resultado y la carta se revela recién al resolver. En «2 verdades y 1 mentira», el jugador marca la mentira en secreto y el resto vota; el host resuelve. Mayor/Menor conserva la carta pública.
+- El jugador de turno puede tirar el dado, continuar, elegir Mayor/Menor, Verdad/Reto, opciones de eventos y repartir sorbos. Los demás no pueden ejecutar sus controles. El jugador usa los mismos botones y avatares de la escena: no existe una interfaz secundaria ni un sistema de votos. El host puede moderar como antes.
+- En «Es un 10 pero…», la carta numérica se entrega únicamente al celular del jugador del turno mediante un canal privado. Los otros ven el reverso y adivinan en persona. El jugador o el host marca el resultado con los botones originales y la carta se revela recién al resolver. «2 verdades y 1 mentira» funciona como el original. Mayor/Menor conserva la carta pública.
 - Las acciones y secretos no forman parte del diario público de animaciones. El servidor asigna un token privado por jugador y el host valida etapa, jugador, acción y duplicados antes de modificar el juego. El host conserva sus controles para resolver casos presenciales.
-- Para probar: `node tests/interaction.test.mjs`, `node tests/rooms.test.mjs`, `node tests/timeline.test.mjs`. La prueba Playwright `tests/browser.cjs` contempla turnos remotos y cartas privadas con una red simulada.
+- Para probar: `node tests/interaction.test.mjs`, `node tests/rooms.test.mjs`, `node tests/timeline.test.mjs`. La prueba Playwright `tests/browser.cjs` contempla turnos y repartos con controles originales, así como cartas privadas con una red simulada.
+
+Esta revisión utiliza la misma migración de v3: si ya la ejecutaste, no necesitas ejecutar SQL adicional.

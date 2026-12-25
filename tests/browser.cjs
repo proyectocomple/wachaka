@@ -89,9 +89,9 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
  await host.evaluate(()=>{DBG.die=5;DBG.card='A'});
  // Only the current player's phone can roll.
  const first=room.players[0].character.name==='Ana'?a:b, other=first===a?b:a;
- await first.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).waitFor();
- assert.equal(await other.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).count(),0);
- await first.locator('#mp-guest-controls').getByRole('button',{name:'Tirar dado'}).click();
+ await first.locator('#bx').getByRole('button',{name:'Tirar dado'}).waitFor();
+ assert.equal(await other.locator('#bx').getByRole('button',{name:'Tirar dado'}).isEnabled(),false);
+ await first.locator('#bx').getByRole('button',{name:'Tirar dado'}).click();
  await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.replay.some(e=>e.kind==='scene'&&/Rey/.test(e.scene||'')),{},{timeout:25000})));
  for(const p of [a,b]){
   const r=await p.evaluate(()=>window.replay);
@@ -104,7 +104,7 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
   const gap=hops.slice(1).map((e,i)=>Math.round(e.time-hops[i].time));
   assert(gap.every(x=>x>=450),JSON.stringify(gap));
   assert.equal(await p.locator('#host').isHidden(),true);
-  assert.equal(await p.locator('#bx button:not(:disabled):not(#mp-guest-controls button)').count(),0);
+  assert.equal(await p.locator('#mp-guest-controls').count(),0);
   assert.equal(await p.locator('#sv').getAttribute('viewBox'),p===a?'0 0 540 810':'0 0 810 540');
   console.log('PASS',p===a?'mobile':'desktop','5 hops, 8 dice frames, ordered',gap,'ms');
  }
@@ -117,12 +117,20 @@ export function watchEvents(code,fn,onError){let closed=false;const refresh=asyn
  const guessScene=rows.filter(r=>r.kind==='scene').at(-1);
  assert(!guessScene.payload.html.includes('Carta UNO:'));
  assert(!guessScene.payload.html.includes('data-secret-face'));
- const answer=Number((await first.locator('#bx [data-mp-secret-back]').getAttribute('aria-label')).match(/(\d+)$/)[1]);
- await other.locator('#mp-guest-controls').getByRole('button',{name:String(answer),exact:true}).click();
- await host.locator('#mp-host-votes').getByText('1 de 1 respuestas recibidas').waitFor();
- await host.locator('#mp-host-votes').getByRole('button',{name:'Resolver respuestas'}).click();
+ assert.equal(await other.locator('#bx').getByRole('button',{name:'Alguien adivinó'}).isEnabled(),false);
+ await first.locator('#bx').getByRole('button',{name:'Alguien adivinó'}).click();
+ await first.locator('#bx').getByText('¿Quién adivinó?',{exact:false}).waitFor({timeout:20000});
+ await first.locator('#bx').getByRole('button',{name:room.players.find(p=>p.character.name!==(first===a?'Ana':'Beto')).character.name}).click();
  await other.getByText(new RegExp('adivinó el')).waitFor({timeout:20000});
- console.log('PASS: acción remota por turno; reverso público, carta privada y adivinanza desde otro celular');
+ // Repartir usando los avatares y botón originales, sin panel duplicado.
+ await host.evaluate(()=>{show(frame('mm','<p>Reparte dos sorbos</p>'+pick(2,void 0,1))+nb)});
+ await first.locator('#bx .pkw .pk').first().waitFor({timeout:20000});
+ const target=first.locator('#bx .pkw .pk').last();await target.click();await target.click();
+ await first.locator('#bx .pkw').getByRole('button',{name:'Aplicar sorbos'}).click();
+ await host.locator('#bx .pkw .ok-t').waitFor();
+ assert.equal(await host.locator('#bx .pkw .ok-t').innerText().then(x=>x.includes('2 sorbos')),true);
+ assert.equal(await first.locator('#mp-guest-controls').count(),0);
+ console.log('PASS: controles nativos, carta privada y reparto desde el celular');
  assert.equal(throwOnce,false);assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS retry after acknowledged commit, out-of-order packets, duplicates;',rows.length,'events;',attempts,'publish attempts');
  }finally{await browser.close();server.close()}

@@ -2391,7 +2391,7 @@ async function roll(){if(G.busy)return;G.busy=1;const p=cu(),d=DBG.die||1+Math.r
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
 const nb='<button class="btn pri" type="button" onclick="nextTurn()">Siguiente turno</button>';
 /* g: 0 = preselecciona personajes hombre, 1 = mujer (se puede ajustar a mano) */
-const pick=(n,g,gv,mode)=>`<div class="pkw" data-n="${n}" data-mp-mode="${mode||(gv?'distribute':'select')}"><small>${gv?`Reparte <b>${n}</b> sorbos. Toca para dar 1 a cada jugador · quedan <b class="gl">${n}</b>:`:`Toca a quienes toman <b>${n}</b> sorbo${n>1?'s':''}${g===undefined?'':' (marqué según el personaje; ajusta si hace falta)'}:`}</small><div class="pks">${G.players.map((q,i)=>`<button type="button" class="pk${gv?' gv':''}${g!==undefined&&q.g===g?' on':''}" data-i="${i}" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span>${gv?'<i class="gc"></i>':''}</button>`).join('')}</div><div class="two"><button class="btn ok" type="button" onclick="applyPick(${n})"${gv?' disabled':''}>Aplicar sorbos</button>${gv?'<button class="btn" type="button" onclick="giveReset()">Borrar</button>':''}</div></div>`;
+const pick=(n,g,gv)=>`<div class="pkw" data-n="${n}" ><small>${gv?`Reparte <b>${n}</b> sorbos. Toca para dar 1 a cada jugador · quedan <b class="gl">${n}</b>:`:`Toca a quienes toman <b>${n}</b> sorbo${n>1?'s':''}${g===undefined?'':' (marqué según el personaje; ajusta si hace falta)'}:`}</small><div class="pks">${G.players.map((q,i)=>`<button type="button" class="pk${gv?' gv':''}${g!==undefined&&q.g===g?' on':''}" data-i="${i}" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span>${gv?'<i class="gc"></i>':''}</button>`).join('')}</div><div class="two"><button class="btn ok" type="button" onclick="applyPick(${n})"${gv?' disabled':''}>Aplicar sorbos</button>${gv?'<button class="btn" type="button" onclick="giveReset()">Borrar</button>':''}</div></div>`;
 $('#bx').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b)b.classList.contains('gv')?giveTap(b):b.classList.toggle('on')});
 const BEER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h2.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H17" fill="none" stroke="#231D22" stroke-width="2"/><path d="M4.5 8h12.5l-.8 12.5a1.5 1.5 0 0 1-1.500 1.400H6.800a1.500 1.500 0 0 1-1.500-1.400z" fill="#F4B63A" stroke="#231D22" stroke-width="1.800" stroke-linejoin="round"/><path d="M9 11v7M12.500 11v7" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/><path d="M3.800 8.300c-.4-2.200 1.200-3.500 3-3 .7-1.700 3.500-1.800 4.300-.2 1.800-.8 3.700.3 3.600 2 .9.300 1.600 1.100 1.300 1.700z" fill="#FFFDF7" stroke="#231D22" stroke-width="1.600" stroke-linejoin="round"/></svg>';
 function giveSync(w){const n=+w.dataset.n,g=[...w.querySelectorAll('.gv')],u=g.reduce((s,x)=>s+(+x.dataset.c||0),0);g.forEach(x=>{const c=+x.dataset.c||0;x.querySelector('.gc').innerHTML=BEER.repeat(c);x.classList.toggle('on',c>0)});w.querySelector('.gl').textContent=n-u;w.querySelector('.btn.ok').disabled=n-u>0}
@@ -2454,12 +2454,12 @@ function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck
  const c=DBG.card?{r:DBG.card,s:rnd(SUITS)}:G.deck.pop(),d=CARDS[c.r];G.cv=cardV(c);G.why='Carta '+c.r;sfx('card');let b='';
  switch(d.k){
   case 'all':drinkAll(d.n);b=`<p>${d.t}</p><p class="ok-t">Todos toman ${d.n}</p>`+nb;break;
-  case 'pick':b=`<p>${d.t}</p>`+pick(d.n,void 0,0,c.r==='4'?'self':'select')+nb;break;
+  case 'pick':b=`<p>${d.t}</p>`+pick(d.n)+nb;break;
   case 'right':case 'left':{const L=G.players.length,q=G.players[(G.cur+(d.k==='left'?1:L-1))%L],ok=drink(q,d.n);b=`<p>${d.t}</p><p class="ok-t">${esc(q.name)} ${ok?'toma '+d.n:'se salva con un ítem'}</p>`+nb;break}
   case 'rp':b=penanceBody();break;
   case 'pig':p.joker=(p.joker||0)+1;renderSide();b=`<p><b>Comodín: Chancho inflado.</b> ${nm} lo guarda para activarlo cuando quiera y hacer que alguien tome 2.</p><p class="ok-t">${nm} tiene ${p.joker} comodín${p.joker>1?'es':''}</p>`+nb;break;
-  case 'cult':b=`<p><b>Cultura chupística:</b> ${rnd(CULT)}. Quien repita o no sepa toma 2.</p>`+pick(2,void 0,0,'self')+nb;break;
-  case 'nr':b=Math.random()<.5?`<p><b>Yo nunca nunca ${rnd(NUNCA)}.</b> Quienes sí lo han hecho toman 1.</p>`+pick(1,void 0,0,'self')+nb:`<p><b>Rima con «${rnd(RIMAS)}».</b> Rimen en orden, sin repetir. Quien falle toma 2.</p>`+pick(2,void 0,0,'self')+nb;break;
+  case 'cult':b=`<p><b>Cultura chupística:</b> ${rnd(CULT)}. Quien repita o no sepa toma 2.</p>`+pick(2)+nb;break;
+  case 'nr':b=Math.random()<.5?`<p><b>Yo nunca nunca ${rnd(NUNCA)}.</b> Quienes sí lo han hecho toman 1.</p>`+pick(1)+nb:`<p><b>Rima con «${rnd(RIMAS)}».</b> Rimen en orden, sin repetir. Quien falle toma 2.</p>`+pick(2)+nb;break;
   case 'men':case 'women':{const ws=G.players.filter(q=>q.g===(d.k==='men'?0:1));ws.forEach(q=>drink(q,2));b=`<p>${d.t}</p><p class="ok-t">${ws.length?ws.map(q=>esc(q.name)).join(', ')+(ws.length>1?' toman':' toma')+' 2':'No hay jugadores en esa categoría'}</p>`+nb;break}
   case 'king':{const n=++G.kings;
    if(n>=4){drink(p,4,{seco:1});G.kings=0;b=`<p><b>¡Cuarto Rey!</b> ${nm} se toma el vaso central al seco.</p><p class="ok-t">${nm} toma 4</p>`;sfx('boom');confetti();const bb=$('#bx');bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');mpEmit('shake')}
@@ -2467,9 +2467,9 @@ function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck
    b+=nb;break}}
  rk('',b);renderHost()}
 function podcast(){const p=cu(),nm=esc(p.name),k=DBG.pod>=0?DBG.pod:Math.random()*3|0;
- if(k===0)return show(frame('podcast',`<p><b>¿Quién es más probable que…</b> ${rnd(PROB)}? El más votado toma <b>2</b>.</p>`+pick(2,void 0,0,'vote'))+nb);
+ if(k===0)return show(frame('podcast',`<p><b>¿Quién es más probable que…</b> ${rnd(PROB)}? El más votado toma <b>2</b>.</p>`+pick(2))+nb);
  if(k===1){const n=1+Math.random()*9|0;G.mpGuessAnswer=n;return show(frame('podcast',`<p><b>Es un 10 pero…</b></p><div class="mp-secret-wrapper" data-mp-secret="diez" data-secret><div data-secret-face>${unoCardV(n)}</div></div><p>Si alguien adivina, ese jugador y tú regalan 1 sorbo cada uno. Si nadie adivina, tomas 2.</p><div class="two"><button class="btn ok" type="button" onclick="diezG(1)">Alguien adivinó</button><button class="btn bad" type="button" onclick="diezG(0)">Nadie adivinó</button></div>`))}
- show(frame('podcast',`<p data-mp-truth><b>2 verdades y 1 mentira.</b> El grupo adivina cuál es la mentira.</p><div class="two"><button class="btn bad" type="button" onclick="v2m(1)">Adivinaron (toma 2)</button><button class="btn ok" type="button" onclick="v2m(0)">No adivinaron (reparte 4)</button></div>`))}
+ show(frame('podcast',`<p><b>2 verdades y 1 mentira.</b> El grupo adivina cuál es la mentira.</p><div class="two"><button class="btn bad" type="button" onclick="v2m(1)">Adivinaron (toma 2)</button><button class="btn ok" type="button" onclick="v2m(0)">No adivinaron (reparte 4)</button></div>`))}
 function diezG(a){const p=cu();
  if(!a){drink(p,2);sfx('cheers');return show(frame('podcast',`<p>Nadie adivinó. La carta era <b>${G.mpGuessAnswer}</b>. <b>${esc(p.name)}</b> toma 2.</p><p class="ok-t">${esc(p.name)} toma 2</p>`)+nb)}
  const o=G.players.map((q,j)=>j).filter(j=>j!==G.cur);if(!o.length)return show(frame('podcast',`<p>Hacen falta más jugadores para adivinar.</p>`)+nb);
@@ -2928,15 +2928,14 @@ const mpBoard=()=>G?{cur:G.cur,players:G.players.map(p=>({
  ...clean(p),playerId:p._mpId||null,pos:p.pos,jail:p.jail||0,pigOn:!!p.pigOn,reto:p.reto?{t:String(p.reto.t)}:null
 }))}:null;
 function mpCleanDOM(root){
- root.querySelectorAll('#host,[hidden],[data-secret],[data-answer],[data-private],.secret,.answer,.private,dialog,input,textarea,select,form,script,iframe,object,embed,link,style,foreignObject').forEach(e=>e.remove());
+ root.querySelectorAll('#host,[hidden],[data-secret],[data-answer],[data-private],.secret,.answer,.private,dialog,input:not([data-mp-input]),textarea,select,form,script,iframe,object,embed,link,style,foreignObject').forEach(e=>e.remove());
  root.querySelectorAll('*').forEach(e=>{
   for(const a of [...e.attributes]){
    const n=a.name.toLowerCase(),v=a.value;
    if(n.startsWith('on')||n==='srcdoc'||n==='src'||((n==='href'||n==='xlink:href')&&!v.startsWith('#'))||(n==='style'&&/url\(\s*['"]?(?!#)[^)]/i.test(v)))e.removeAttribute(a.name);
   }
+  if(e.tagName==='INPUT'){if(e.id!=='nr'||!e.hasAttribute('data-mp-input')){e.remove();return}e.disabled=true;e.removeAttribute('value');e.value=''}
   if(e.tagName==='BUTTON'){
-   const label=(e.textContent||'').trim().toLowerCase();
-   if(/siguiente turno|tirar (el )?dado/.test(label)){e.remove();return;}
    e.disabled=true;e.setAttribute('aria-disabled','true');e.style.cursor='default';
   }
  });
@@ -2944,7 +2943,7 @@ function mpCleanDOM(root){
 }
 const mpSafeHTML=html=>{const t=document.createElement('template');t.innerHTML=String(html||'');mpCleanDOM(t.content);return t.content};
 function mpHTML(id){
- const copy=$('#'+id).cloneNode(true);window.WachakaInteractions?.privateClone(copy);mpCleanDOM(copy);
+ const copy=$('#'+id).cloneNode(true);window.WachakaInteractions?.privateClone(copy);window.WachakaInteractions?.markControls(copy);mpCleanDOM(copy);
  // Los dados y el avatar tienen sus propios eventos, no se vuelven a
  // montar al cambiar un contador o una animación ajena.
  if(id==='bx'){
@@ -3079,7 +3078,7 @@ window.WachakaBridge={
   document.body.append(wait);
   // Los controles originales permanecen montados, pero no se permite
   // ejecutar acciones de juego desde el espectador.
-  $('#game').addEventListener('click',e=>{if(e.target.closest('#mp-guest-controls'))return;e.preventDefault();e.stopImmediatePropagation()},true);
+  $('#game').addEventListener('click',e=>{window.WachakaInteractions?.handleGuestClick(e);e.stopImmediatePropagation()},true);
   try{actx();ACX.resume().catch(()=>{})}catch{}
  }
 };
@@ -3088,7 +3087,7 @@ document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
-<script src="./interaction.js?v=3"></script>
+<script src="./interaction.js?v=31"></script>
 <script type="module">
 import {
   createRoom,
@@ -3097,8 +3096,8 @@ import {
   publishEvents,
   watchEvents,
   watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard
-} from './multiplayer.js?v=3';
-import { EventWriter, EventPlayer } from './timeline.js?v=3';
+} from './multiplayer.js?v=31';
+import { EventWriter, EventPlayer } from './timeline.js?v=31';
 
 const bridge = window.WachakaBridge;
 const $ = selector => document.querySelector(selector);
