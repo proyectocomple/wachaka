@@ -2919,36 +2919,34 @@ window.render_game_to_text=()=>JSON.stringify({
 window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'}};
 
 // ===== WACHAKA MULTIPLAYER BRIDGE =====
+// ===== WACHAKA MULTIPLAYER BRIDGE =====
+let lastRemoteHtml = '';
 window.WachakaBridge = {
   getCharacter: () => clean(S),
-
-  getPlayers: () => PL.map(p => ({...p})),
-
+  getPlayers: () => PL.map(p => ({ ...p })),
   setPlayers(rows) {
     PL = (rows || [])
       .map(p => p.character)
       .filter(Boolean)
       .map(p => clean(p));
-
     editing = -1;
     renderRoster();
     draw();
   },
-
   getPublicView() {
     const copy = $('#game').cloneNode(true);
-
     // Eliminar información y controles privados
     copy.querySelector('#host')?.remove();
     copy.querySelectorAll(
       'button,input,select,textarea,dialog,[hidden],' +
       '[data-secret],[data-answer],.secret,.answer'
     ).forEach(el => el.remove());
-
     return copy.innerHTML;
   },
-
   showRemoteView(html) {
+    if (html === lastRemoteHtml) return; // no repita si es igual
+    lastRemoteHtml = html;
+
     $('#setup').hidden = true;
     $('#game').innerHTML = html;
     $('#game').hidden = false;
@@ -3109,27 +3107,23 @@ function schedulePublish() {
   if (role !== 'host' || $('#game').hidden) return;
 
   clearTimeout(publishTimer);
-  publishTimer = setTimeout(publish, 250);
+  publishTimer = setTimeout(publish, 600);
 }
 
+let lastPublished = '';
 async function publish() {
   if (role !== 'host' || $('#game').hidden) return;
-
   try {
+    const view = bridge.getPublicView();
+    if (view === lastPublished) return; // evita mandar lo mismo
+    lastPublished = view;
+
     const players = bridge.getPlayers().map((character, i) => ({
       ...(roomPlayers[i] || {}),
       character
     }));
-
     roomPlayers = players;
-
-    await publishState(
-      roomCode,
-      { view: bridge.getPublicView() },
-      players,
-      'playing'
-    );
-
+    await publishState(roomCode, { view }, players, 'playing');
   } catch (e) {
     console.error('Error sincronizando Wachaka:', e);
   }
