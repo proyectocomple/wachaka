@@ -191,3 +191,178 @@ dialog::backdrop{background:#231D2270;backdrop-filter:blur(3px)}
  #mp-entry .mp-panel{padding:20px 20px 17px;gap:9px}
  #mp-entry .mp-mark{width:50px;height:50px;font-size:33px}
 }
+
+/* Wachaka · v3.6 · Acabado mate y barrio de fondo.
+   Mantiene la jerarquía del juego, las fichas sin brazos y el reparto sin cajas. */
+:root{
+ --bg:#e9dfcb;--sf:#fffaf0;--s2:#eee4d1;--as:#f1dfbd;--tx:#29252a;--mu:#74675b;
+ --g1:#b9d4d6;--g2:#f4d5ac;
+ --sky:radial-gradient(ellipse at 84% 15%,#f8ddae 0%,transparent 42%),linear-gradient(160deg,#f4e8cb 0%,#ead9c4 40%,#c9d9d5 100%);
+ --world-far:#849fa2;--world-near:#8c9a8a;--world-ground:#c6b69a;--world-stroke:#736656;
+ --world-window:#f8d7a4;--world-sun:#f4b966;--world-halo:#ffe2a5;
+ --ui-edge:color-mix(in srgb,var(--tx) 19%,var(--sf));
+ --ui-soft:color-mix(in srgb,var(--sf) 80%,var(--s2));
+ --ui-green:color-mix(in srgb,var(--sc-bn) 13%,var(--sf));
+ --ui-card-shadow:0 4px 0 color-mix(in srgb,var(--ln) 83%,transparent),0 9px 24px #53402715;
+ --ui-button-edge:color-mix(in srgb,var(--ln) 88%,var(--sf));
+}
+:root[data-theme=dark]{
+ --bg:#1d1e29;--sf:#292833;--s2:#33323f;--as:#3c3544;--tx:#f3eadd;--mu:#bcafa6;
+ --g1:#25354e;--g2:#493e50;
+ --sky:radial-gradient(ellipse at 84% 14%,#46364d 0%,transparent 44%),linear-gradient(164deg,#25253a 0%,#222637 52%,#182b35 100%);
+ --world-far:#697e96;--world-near:#536c79;--world-ground:#323845;--world-stroke:#8b9297;
+ --world-window:#f1be70;--world-sun:#e7d6ac;--world-halo:#e7d6ac;
+ --ui-edge:color-mix(in srgb,var(--tx) 16%,var(--sf));
+ --ui-soft:color-mix(in srgb,var(--sf) 81%,var(--s2));
+ --ui-card-shadow:0 4px 0 #0d1018,0 9px 25px #090d1738;
+ --ui-button-edge:#15151d;
+}
+body{isolation:isolate;background:var(--bg)}
+.bgm{background:var(--sky);color:var(--tx);pointer-events:none}
+.world-halo{fill:var(--world-halo);opacity:.13}
+.world-sun{fill:var(--world-sun);opacity:.45}
+.world-stars{fill:#f6e9c8;opacity:0}
+:root[data-theme=dark] .world-stars{opacity:.57}
+.world-cloud{fill:#fffdf4;opacity:.26}
+:root[data-theme=dark] .world-cloud{opacity:.045}
+.world-mountain{fill:var(--world-far);opacity:.17}
+.world-facet{fill:#000;opacity:.12}
+.world-city{opacity:.20}
+.world-building{fill:var(--world-near)}
+.world-building.world-b2{fill:var(--world-far)}
+.world-windows{fill:var(--world-window);opacity:.76}
+.world-street{fill:none;stroke:var(--world-stroke);stroke-width:1.5;opacity:.14}
+.world-lamps{fill:var(--world-near);stroke:var(--world-near);opacity:.29}
+.world-grain{opacity:.28}
+:root[data-theme=dark] .world-city{opacity:.16}
+:root[data-theme=dark] .world-sun{opacity:.62}
+:root[data-theme=dark] .world-halo{opacity:.07}
+/* Estructura general */
+.card{border-width:2px;box-shadow:var(--ui-card-shadow)}
+.top{gap:10px;padding-bottom:12px}
+.top .brand{gap:11px}
+.top .lg i{box-shadow:0 .11em 0 var(--ln);border-width:2px}
+.top .sub{background:var(--ui-soft);border:1.5px solid var(--ui-edge);box-shadow:none;font-size:10px;letter-spacing:.075em}
+.ib,.btn{border-width:2px;border-color:var(--ui-button-edge);box-shadow:0 2px 0 var(--ln);border-radius:11px}
+.ib:hover,.btn:hover:not(:disabled){box-shadow:0 3px 0 var(--ln)}
+.ib:active,.btn:active:not(:disabled){box-shadow:0 1px 0 var(--ln)}
+.btn.pri,.btn.ok,.btn.bad{border-color:var(--ln)}
+.btn.pri{background:var(--ac);color:#fff9ed;text-shadow:none}
+:root[data-theme=dark] .btn.pri{color:#261b1a}
+.btn:disabled{filter:none;opacity:.47}
+.gh{letter-spacing:.085em;font-size:11px;gap:8px}
+.gh::before{width:7px;height:7px;border-width:1px;border-radius:2px}
+.gh::after{border-top:1px solid var(--ui-edge)}
+/* Editor y lobby: paneles más limpios, selecciones nítidas sin brillos. */
+#setup main,#game{margin-top:5px;gap:20px}
+#setup #pv{padding:11px}
+#setup #stage{border:1.5px solid var(--ui-button-edge);border-radius:13px}
+#setup .stage-tag{border-width:1.5px;box-shadow:0 2px 0 var(--ln)}
+#setup .stagewrap .tools .btn{background:var(--sf);border-width:1.5px;box-shadow:0 2px 0 var(--ln)}
+#setup .seg{border:1px solid var(--ui-edge);background:var(--ui-soft);padding:4px;gap:4px}
+#setup .seg button{border-radius:9px}
+#setup .seg button[aria-checked=true]{border-width:1.5px;box-shadow:0 2px 0 var(--ln)}
+#setup #nm,#setup #nr{border-width:1.5px;background:var(--ui-soft);box-shadow:0 1px 0 var(--ln)}
+#setup #tabs{border-bottom:1px solid var(--ui-edge);padding-bottom:10px}
+#setup .tab{border-width:1.5px;box-shadow:none;transform:none}
+#setup .tab[aria-selected=true]{background:var(--y);border-color:var(--ui-button-edge);box-shadow:0 2px 0 var(--ln);color:#231D22}
+#setup .grid{gap:8px}
+#setup .o.th{border:1px solid var(--ui-edge);background:var(--ui-soft);min-height:104px;box-shadow:none}
+#setup .o.th:hover{animation:none;transform:translateY(-1px);border-color:var(--mu)}
+#setup .o.on.th{background:color-mix(in srgb,var(--y) 21%,var(--sf));border:2px solid var(--y);box-shadow:none;transform:none}
+#setup .o.on.th::after{width:18px;height:18px;top:4px;right:4px;background-color:var(--sc-bn);border-width:1.5px;background-size:10px}
+#setup .o.sw{border-width:1.5px;border-radius:9px;box-shadow:none}
+#setup .o.sw.on{box-shadow:0 0 0 2px var(--sf),0 0 0 4px var(--y);transform:none}
+#setup .o.tx{border-width:1.5px;background:var(--ui-soft)}
+#setup .o.tx.on{background:var(--y);box-shadow:0 2px 0 var(--ln)}
+#setup .sl{border-width:1px;background:var(--ui-soft)}
+#setup .rh b{border:0;border-radius:6px;background:var(--ui-soft);font-size:11px}
+#setup .links{border-top-width:1px}
+#setup .links .lk{background:none;border-color:transparent}
+#setup .links .lk:hover{background:var(--ui-soft);border-color:var(--ui-edge)}
+#setup #roster{padding-top:9px;padding-bottom:9px}
+#setup #roster .chip{border:1px solid var(--ui-edge);border-radius:10px}
+#setup #roster .chip.on{background:color-mix(in srgb,var(--y) 28%,var(--sf));color:var(--tx);border-color:var(--y);transform:none;box-shadow:none}
+#setup #roster #lst .empty{border:0;background:var(--ui-soft);border-radius:8px;font-size:12px}
+#setup .mp-room{background:var(--sf);border-width:2px;box-shadow:var(--ui-card-shadow)}
+#setup .mp-room .mp-code{border-width:1.5px;box-shadow:0 2px 0 var(--ln)}
+#setup .mp-room #mp-code{background:var(--ui-soft);border-width:1.5px}
+#mp-wait{background:var(--sf);border-width:2px;box-shadow:var(--ui-card-shadow)}
+#mp-entry .mp-cover{background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--world-halo) 23%,transparent),transparent 55%),radial-gradient(var(--bg-line) .8px,transparent 1px) 0 0/20px 20px,var(--sky)}
+#mp-entry .mp-panel{border-width:2px;box-shadow:0 5px 0 var(--ln),0 14px 50px #17131b25;border-radius:20px}
+#mp-entry .mp-mark{border-width:2px;box-shadow:0 3px 0 var(--ln)}
+#mp-entry .mp-panel h1{letter-spacing:-.045em;text-shadow:1.5px 2px 0 var(--y)}
+/* Mesa: encuadre mate sin alterar el viewBox del tablero ni el lugar de las fichas. */
+#game .board{background:var(--sf);border:2px solid var(--ui-button-edge);box-shadow:inset 0 0 0 1px var(--ui-edge),var(--ui-card-shadow)}
+#game #side{gap:15px}
+#game #bx,#game #plc,#game #side>.card:not(#bx){border-radius:15px}
+#game #bx{background:var(--sf);padding:13px}
+#game #bx .turnbar{background:none;border:0;border-bottom:1px solid var(--ui-edge);border-radius:0;padding:3px 2px 9px;margin:0 0 7px;min-height:60px;gap:9px}
+#game #bx .turnbar h2{letter-spacing:-.025em}
+#game #bx .turnbar small{letter-spacing:.08em;color:var(--mu)}
+#game #bx .turnbar .nx{font-size:11px}
+#game #bx .ev{border:1.5px solid color-mix(in srgb,var(--c) 44%,var(--ui-edge));border-radius:12px;background:color-mix(in srgb,var(--c) 9%,var(--sf));box-shadow:none;padding:12px;margin-top:7px}
+#game #bx .ev::before{display:none} /* sin destello blanco, se conserva el giro de entrada */
+#game #bx .ev .tg{border-width:1.5px;box-shadow:0 2px 0 var(--ln);border-radius:7px;font-size:14px}
+#game #bx .ev p{line-height:1.42;text-wrap:pretty}
+#game #bx .ev .ok-t{border:0;background:var(--ui-green);border-radius:8px}
+#game #bx .ev .kitem{border-width:1px;border-color:var(--ui-edge);background:var(--ui-soft)}
+#game #bx .ev .bbt,#game #bx .ev .fx9,#game #bx .ev .kio-scene{border-radius:11px}
+#game #bx .ucard::after{background:none} /* carta mate; mantiene la animación original */
+#game #bx .ev>.pks .pk{background:none;box-shadow:none;border:1px solid transparent}
+#game #bx .ev>.pks .pk.on{border-color:var(--y);background:color-mix(in srgb,var(--y) 18%,var(--sf))}
+#game #bx .ev>.pks .pk::after{font-size:10px;color:var(--mu)}
+/* Repartir sorbos: sin bordes, tarjetas ni nombres; cerveza al lado de cada ficha. */
+#game #bx .pkw,#game #bx .pkw .pk,#game #bx .pkw .pk.on{background:none;border:0;box-shadow:none}
+#game #bx .pick-result-row{border-bottom-color:var(--ui-edge)}
+#game #plc{padding:11px 13px}
+#pls{gap:5px}
+#pls .pl{background:none;border:1px solid var(--ui-edge);border-radius:9px;box-shadow:none;padding:5px 7px}
+#pls .pl.cu{background:var(--ui-green);border-color:var(--sc-bn);box-shadow:none}
+#pls .pl .pn small{color:var(--sc-bn);font-size:10px}
+:root[data-theme=dark] #pls .pl .pn small{color:#a4d6ba}
+#pls .sip{background:var(--ui-soft);border:1px solid var(--ui-edge);border-radius:7px;box-shadow:none}
+#pls .pl.cu .sip{background:#efcc72;color:#231D22;border-color:#efcc72}
+#game #side>.card:not(#bx){padding:13px}
+#rls{gap:6px}
+#rls li{border:0;border-left:3px solid var(--ac);border-radius:7px;background:var(--ui-soft);font-size:14px}
+#rls li.empty{border:0;background:none;color:var(--mu);font-size:13px;padding:6px 0}
+#host .hrow{border-width:1px;border-radius:8px;background:var(--ui-soft)}
+#host .hlog li{border-radius:6px}
+#host input{border-radius:8px}
+dialog{border-width:2px;box-shadow:0 4px 0 var(--ln),0 12px 40px #0003}
+dialog::backdrop{backdrop-filter:none;background:#18151f9c}
+dialog textarea{border-width:1.5px}
+#toast{border-width:1.5px;box-shadow:0 3px 0 var(--ln);border-radius:9px}
+.foot{color:var(--mu)}
+/* Mobile: conservar el panel fijo de turno y ahorrar alto, sin nuevas cajas. */
+@media(max-width:860px){
+ #setup main{gap:12px}
+ #setup #pv{padding:0}
+ #pv .stagewrap{background:linear-gradient(var(--bg) 75%,transparent)}
+ #setup .pvb{border-radius:13px;border-width:2px;box-shadow:var(--ui-card-shadow)}
+ #setup #tabs{padding:7px 9px 8px}
+ #setup #roster{padding:7px 10px 10px}
+ #setup .o.th{min-height:98px}
+ #setup .o.sw{width:36px;height:36px}
+}
+@media(max-width:700px){
+ #game{gap:10px;margin-top:3px}
+ #game .board{border-width:1.5px;box-shadow:0 3px 0 var(--ln),0 7px 18px #0001}
+ #game #bx{padding:9px 10px;box-shadow:0 -6px 22px #17152136,0 3px 0 var(--ln)}
+ #game #bx .turnbar{min-height:0;padding:2px 0 5px;margin:0 0 5px;gap:8px}
+ #game #bx:has(#die) .turnbar{border:0}
+ #game #bx .turnbar h2{font-size:21px}
+ #game #bx .ev{padding:9px;margin-top:5px;border-radius:10px}
+ #game #bx .ev .tg{font-size:13px}
+ #game #bx .ev p{font-size:14px}
+ #game #plc{padding:8px 10px}
+ #pls .pl{padding:3px 5px}
+ #game #side{gap:10px}
+ #game #side>.card:not(#bx){padding:10px}
+ .world-city{opacity:.14}
+}
+@media(max-width:360px){
+ #setup .grid{gap:6px;grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+ #setup .o.th{min-height:95px}
+}

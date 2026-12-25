@@ -1462,7 +1462,7 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
-<link rel="stylesheet" href="./ui.css?v=35">
+<link rel="stylesheet" href="./ui.css?v=36">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1733,6 +1733,58 @@ const HAIR=a=>[
 const F=(s,c)=>/ fill=/.test(s)?s:s.replace('/>',` fill="${c}"/>`);
 const NF=s=>s.replace(/ fill="(?!none)[^"]*"/g,'');
 
+/* Wachaka — refinamiento de cuatro peinados, conservando los índices originales. */
+const HAIR_REFINED=a=>{
+ const list=HAIR(a);
+ const stroke=(d,col,w=.85)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const toned=c=>mix(c,'#000000',.13),low=c=>mix(c,'#000000',.24);
+ // Trenzas (3): raya central, raíces y pliegues entrelazados, extremidades más estrechas.
+ const braidSide='M10.1-16.7Q14.8-15.8 15-10.8L15.4-7.2Q17-4.8 15.5-2.4Q17-.1 15.3 2.2Q16.5 4.5 14.9 6.4Q15.8 8.6 14 10.3L13.8 12Q14.4 13.2 13.4 15.2Q12.2 16.1 11.6 14.4L11.9 11Q10.1 9.4 11.1 7.4Q9.8 5.4 10.8 3.3Q9.5 1.3 10.4-.9Q9.3-3 10-5.5L9.7-10.8Z';
+ list[3]={
+  b:[-1,1].map(s=>`<path d="${braidSide}" transform="scale(${s} 1)"/>`),
+  f:[
+   '<path d="M-11.8-11.8C-12.6-19.1-10.9-23.7-6.5-25.9Q-3.3-27.3 0-26.1Q3.3-27.3 6.5-25.9C10.9-23.7 12.6-19.1 11.8-11.8L10.3-6.7L9.2-9.7Q8.9-13.6 5.7-16.2Q2.1-18.4 0-21.2Q-2.1-18.4-5.7-16.2Q-8.9-13.6-9.2-9.7L-10.3-6.7Z"/>',
+   ...[-1,1].map(s=>`<rect x="11.6" y="10.5" width="3.1" height="1.9" rx=".7" fill="${a}" transform="scale(${s} 1)"/>`)
+  ],
+  h:c=>{
+   const d=low(c),l=toned(c);let svg=stroke('M0-25.2Q-.35-22.7 0-20.8',d,.78);
+   [-1,1].forEach(s=>{
+    svg+=`<g transform="scale(${s} 1)">${stroke('M1.5-23.6Q7.4-21.7 9.7-16.8',l,.8)}${stroke('M9.8-15.5Q12.4-13.6 13.5-9.2',d,.85)}${stroke('M11.7-8.6L14.8-6.5M11.1-4.8L15.1-2.2M11.1-.6L14.9 2M11.2 3.4L14.4 6M11.5 7.3L13.9 9.3',d,.95)}${stroke('M14.9-6.4L11.8-4.8M15.1-2.1L11.8-.7M14.9 2L11.7 3.4M14.4 6L12 7.4',l,.65)}</g>`;
+   });return svg;
+  }
+ };
+ // Mullet rulos (6): se rebaja el volumen superior, con rulos más pequeños y nuca reconocible.
+ list[6]={
+  b:[
+   '<path d="M-10.3-14.5Q-13-12-12.1-8.6Q-13.8-7.2-11.8-5.4Q-12.1-3.8-9.9-3.5Q-7.9-4.8-6.7-4L6.7-4Q7.9-4.8 9.9-3.5Q12.1-3.8 11.8-5.4Q13.8-7.2 12.1-8.6Q13-12 10.3-14.5Z"/>'
+  ],
+  f:[
+   '<path d="M-11.6-13.5Q-13.4-15.4-12.5-18.1Q-14.2-20.9-11.3-22.8Q-11.3-26.2-7.6-25.7Q-6.3-28.7-3.1-27.2Q-.5-29.2 2.2-27.5Q5.4-29 7.5-25.9Q10.8-26.5 11.1-23.1Q14.1-22 12.6-18.6Q13.7-15.9 11.5-13.6Q10.4-12.2 9-15.8Q7.4-13.1 5-16.5Q3.3-14.1 .8-17.1Q-1.4-14.4-4.3-16.8Q-6.1-14.4-8.7-16.2Q-10.3-12.4-11.6-13.5Z"/>',
+   '<path d="M-11.4-13.1L-10.2-15.4L-9.5-12.8L-10.3-9.4L-11.2-10.9Z M11.4-13.1L10.2-15.4L9.5-12.8L10.3-9.4L11.2-10.9Z" opacity=".72"/>'
+  ],
+  h:c=>stroke('M-9.6-22.3Q-9.4-24.9-7.3-24.1M-4.8-24.8Q-3-26.3-1.1-24.8M1.8-24.8Q3.9-26.1 5.8-24.1M7.8-22.8Q10-23.3 10.1-20.9',toned(c),.72)
+ };
+ // Corto (7): un corte más compacto, laterales recortados y textura asimétrica peinada.
+ list[7]={
+  b:[],
+  f:[
+   '<path d="M-11.6-12.6C-12.4-17.4-11.7-21.3-9.7-23.3L-8.2-25.4L-5.3-24.9Q-3.5-27.1-.9-26.2L1.9-27.5L4.3-25.9L7-25.8L8.6-24L10.8-22.6Q12.8-19.3 11.8-14.1L10.7-9.8L9.4-11.1L9.4-15.1Q8-17.9 5.1-18.6L3.3-16.9L1.1-19.1L-.2-16.8L-3-18.7L-5.4-16.2L-7.6-17.4L-9.4-14.7L-9.8-10.3Z"/>'
+  ],
+  h:c=>stroke('M-8.2-17.1L-9.9-14.5M9.1-16.6L10.3-13.7',toned(c),.65)
+ };
+ // Modcut (8): se elimina la nuca larga, corona menos circular y puntas/chasquilla irregulares.
+ list[8]={
+  b:[
+   '<path d="M-11.7-15.2L-12.2-11.9L-11.4-8.7L-10.1-9.4L-8.6-8.6H8.6L10.1-9.4L11.4-8.7L12.2-11.9L11.7-15.2Z"/>'
+  ],
+  f:[
+   '<path d="M-12-8.1Q-13-13.5-12.6-17.8Q-13.4-20.4-11.4-22.1Q-11.2-24.7-8.2-24.6Q-7.4-27.1-4.4-26.4Q-2.8-28-.1-27.1Q2.3-28 4.1-26.7Q7-27.1 8.6-24.9Q11.5-24.9 11.8-22Q13.5-19.8 12.8-16.8L12-8.3Q11.5-6.7 10.7-7.5L9.8-9.4L9.2-13.4Q8.3-15.4 7.1-16.1Q6.7-14.6 5.7-14.8Q4.6-14.7 3.5-16.4Q2.8-14.6 1.9-14.5Q.5-14.3-.7-16.1Q-1.9-14.7-3-14.9Q-4.4-15-5.2-16.6Q-6.7-14.8-7.9-15.7Q-8.9-14.8-9.5-13L-9.6-9.6Q-10-7.5-10.8-7.2Z"/>'
+  ],
+  h:c=>stroke('M-10.7-15.5L-10.8-10.1M10.8-15.2L10.7-10.1',toned(c),.65)
+ };
+ return list;
+};
+
 function build(lk,h,view){
  const o=Object.assign({},DEF,lk||{}),sk=SK[o.skin],hc=HC[o.hc],c=CC[o.fc],pcol=PC[o.pc],shc=SHC[o.sh],fit=o.fit;
  const ac=AC[o.ac%AC.length];
@@ -1743,7 +1795,7 @@ function build(lk,h,view){
  const hScale=isFull?bh*1.12:1;
  const Bt=[14.2,14.8,17.2,15.8,15.0,17,16.4][fit]*(isFull?1:bh),dress=false;
  const L=[],Z=[],add=(s,sil=1)=>{L.push(s);if(sil)Z.push(s)};
- const hr=HAIR(ac)[o.hair],ln=(d,col,w=1.3)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w>=1.7?1.8:1.3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const hr=HAIR_REFINED(ac)[o.hair],ln=(d,col,w=1.3)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w>=1.7?1.8:1.3}" stroke-linecap="round" stroke-linejoin="round"/>`;
  hr.b.forEach(s=>add(F(s,hc)));
  const lc=W*.49+.6,sy=27.6,shw=(lc*.98+.4).toFixed(2);
  const legG=[];
@@ -1773,25 +1825,114 @@ function build(lk,h,view){
   const sw=W*1.16;
   legG.push(`<path d="M${-sw} 10H${sw}L${W*1.36} 18.4Q0 20.6 ${-W*1.36} 18.4Z" fill="${pcol}"/>`,`<rect x="${-sw}" y="9.8" width="${sw*2}" height="2.6" rx="1.1" fill="${pa}"/>`,`<path d="M${-W*.5} 13.2L${-W*.58} 18.8" fill="none" stroke="${pHem}" stroke-width="1.1" stroke-linecap="round"/>`,`<path d="M${W*.5} 13.2L${W*.58} 18.8" fill="none" stroke="${pHem}" stroke-width="1.1" stroke-linecap="round"/>`);
  }
+ // Finishing of the original trousers: readable seams, cuffs and pockets.
+ const detailLine=(d,col,w=0.85)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const legHi=mix(pcol,'#000000',.14);
+ if(!dress&&!skirt){
+  for(const s of [-1,1]){
+   const m=s*lc;
+   const end=P===4?18.6:25.7;
+   const outer=m+s*(P===5?W*.43:W*.30);
+   if(P===0)legG.push(detailLine(`M${m-W*.44} 24.2Q${m} 25.1 ${m+W*.44} 24.2`,pHem,1.05));
+   if(P===1){const x=s<0?m-W*.49:m+W*.13;legG.push(`<path d="M${x} 15.4h${W*.34}v2.2q${-W*.17} .9 ${-W*.34} 0Z" fill="${mix(pcol,'#000000',.09)}"/>`,detailLine(`M${x+.45} 17.5h${W*.24}`,pLn,.7));}
+   if(P===2)legG.push(detailLine(`M${m-W*.35} 16.4L${m-W*.15} 15.5`,legHi,.75));
+   if(P===3)legG.push(detailLine(`M${m+s*W*.23} 14.4L${m+s*W*.16} 22.9`,legHi,.8),detailLine(`M${m-W*.22} 24.2h${W*.44}`,mix(pcol,'#000000',.25),.6));
+   if(P===4)legG.push(detailLine(`M${m-W*.31} 18.1Q${m} 18.8 ${m+W*.31} 18.1`,legHi,.65));
+   if(P===5)legG.push(detailLine(`M${m-s*W*.13} 16L${m-s*W*.28} 24.6`,pLn,.7));
+  }
+ }
+ if(skirt&&!dress){
+  legG.push(`<path d="M${-W*.85} 13L${-W*.5} 13L${-W*.65} 19.4L${-W*1.05} 18.9Z M${W*.5} 13L${W*.85} 13L${W*1.05} 18.9L${W*.65} 19.4Z" fill="${pHem}"/>`,
+   detailLine(`M${-W*1.15} 17.8Q0 20 ${W*1.15} 17.8`,legHi,.65));
+ }
+ // Sneakers: sole, toe-cap and two simple laces.
+ for(const s of [-1,1]){
+   const m=s*lc,ww=+shw;
+   const sd=mix(shc,'#000000',.29),sl=mix(shc,'#000000',.13);
+   legG.push(`<path d="M${m-ww*.79} 29.4Q${m} 30.45 ${m+ww*.79} 29.4L${m+ww*.7} 30.4Q${m} 31.35 ${m-ww*.7} 30.4Z" fill="${sl}"/>`,
+   detailLine(`M${m-ww*.7} 29.5Q${m} 30.55 ${m+ww*.7} 29.5`,sd,.7),
+   detailLine(`M${m-1.2} 27.5h2.4M${m-1} 28.5h2`,sd,.7));
+ }
  const legStr=legG.join('');
  const legTr=hScale!==1?` transform="translate(0 ${9.8*(1-hScale)}) scale(1 ${hScale})"`:'';
  add(`<g${legTr}>${legStr}</g>`);
  const sc=(x0,x1,y,n,d)=>{let p='',w=(x1-x0)/n;for(let i=0;i<n;i++)p+=`Q${x0+w*(i+.5)} ${y+d} ${x0+w*(i+1)} ${y}`;return p};
  const X=W*1.68,xe=y=>4+(X-4)*(y+4)/(Bt+4);
  const bg=(t,m,hm)=>`M${-W*t}-4Q${-W*m} -2.5 ${-W*m*.98} 4.5L${-W*hm} ${Bt-2.2}Q${-W*hm} ${Bt} ${-W*hm+2.2} ${Bt}H${W*hm-2.2}Q${W*hm} ${Bt} ${W*hm} ${Bt-2.2}L${W*m*.98} 4.5Q${W*m} -2.5 ${W*t}-4Z`;
+ // Preserve the original silhouette: no arms or protruding sleeves.
  const SH=[bg(.98,1.16,1.2),bg(1,1.22,1.26),`M-4.6-4Q0-6.6 4.6-4L${X} ${Bt}${sc(X,-X,Bt,5,3.4)}Z`,bg(.96,1.14,1.2),bg(.98,1.16,1.22),
   bg(1,1.2,1.3),bg(.97,1.15,1.22)][fit];
- add(`<path d="${SH}" fill="${c}"/>`);L.push(`<rect x="${W*.8}" y="-8" width="40" height="${Bt+16}" fill="#000" opacity=".13" clip-path="url(#${id}c)"/>`);
- const D=[];
- if(fit===0)D.push(`<ellipse cx="0" cy="-3" rx="${W*.8}" ry="4" fill="${ga}"/>`,`<ellipse cx="0" cy="-2.4" rx="${W*.46}" ry="2.3" fill="${mix(c,'#000000',.55)}"/>`,`<path d="M${-W*.62} ${Bt-9}H${W*.62}L${W*1.02} ${Bt-1.2}H${-W*1.02}Z" fill="${ga}"/>`);
- if(fit===1)D.push(ln(`M${-W*1.12} 4.6Q0 7 ${W*1.12} 4.6`,ga,1.8),ln(`M${-W*1.16} 10.2Q0 12.6 ${W*1.16} 10.2`,ga,1.8));
- if(fit===2)D.push(`<path d="M${-xe(6)} 6H${xe(6)}L${xe(10)} 10H${-xe(10)}Z" fill="${ga}"/>`);
- if(fit===3)D.push(`<rect x="${-W*.98}" y="6.4" width="${W*1.96}" height="${Bt-6.4}" rx="3.2" fill="${pcol}"/>`,`<rect x="-5.4" y="1" width="10.8" height="7.6" rx="2" fill="${pcol}"/>`,ln('M-4 1.6L-5-3.8M4 1.6L5-3.8',pcol,1.8));
- if(fit===4)D.push(ln('M-3.8-3.6Q0 0 3.8-3.6',ga,1.8));
- if(fit===5){const jc=`clip-path="url(#${id}c)"`;D.push(`<path d="M-4.8-4Q0-6.8 4.8-4L4.4-.4Q0 1.2-4.4-.4Z" fill="${ga}"/>`,ln(`M0 .6V${Bt-3.2}`,ga,1.8),`<path d="M${-W*1.4} ${Bt-3.4}H${W*1.4}V${Bt+1}H${-W*1.4}Z" fill="${ga}" ${jc}/>`,
-  `<path d="M${-W*.82} ${Bt-9.4}H${-W*.3}L${-W*.34} ${Bt-5}H${-W*.84}Z" fill="${mix(c,ga,.5)}"/>`,`<path d="M${W*.82} ${Bt-9.4}H${W*.3}L${W*.34} ${Bt-5}H${-W*.84}Z" fill="${mix(c,ga,.5)}"/>`)}
- if(fit===6)D.push(`<path d="M-5.6-3.8L-.5 3.8L-.2-3.2Q-2.8-4.8-5.6-3.8Z" fill="${ga}"/>`,`<path d="M5.6-3.8L.5 3.8L.2-3.2Q2.8-4.8 5.6-3.8Z" fill="${ga}"/>`,ln(`M0 3.8V${Bt-.6}`,ga,1.3),`<circle cx="0" cy="6.4" r=".8" fill="${ga}"/>`,`<circle cx="0" cy="10" r=".8" fill="${ga}"/>`,`<circle cx="0" cy="13.6" r=".8" fill="${ga}"/>`,`<rect x="${-W*.84}" y="5.4" width="${W*.5}" height="4.2" rx=".8" fill="${mix(c,ga,.45)}"/>`);
- D.forEach(s=>L.push(s));
+ const ci=`clip-path="url(#${id}c)"`;
+ add(`<path d="${SH}" fill="${c}"/>`);
+ const dark=mix(c,'#000000',.23),shadow=mix(c,'#000000',.12),light=mix(c,'#000000',.15),soft=mix(c,'#000000',.045),lineColor=mix(c,'#000000',.30);
+ const D=[],Pp=(d,f,extra='')=>`<path d="${d}" fill="${f}" ${extra}/>`,st=(d,col=lineColor,w=.9,extra='')=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`,dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+ const band=(y,depth,col)=>Pp(`M${-W*1.55} ${y}Q0 ${y+1} ${W*1.55} ${y}V${y+depth}Q0 ${y+depth+1.1} ${-W*1.55} ${y+depth}Z`,col);
+ // Soft side shadows and highlight panels preserve the original flat, sticker-like art.
+ D.push(Pp(`M${W*.73}-3Q${W*1.25}2 ${W*1.4}9L${W*1.5} ${Bt+3}H${W*.69}Q${W*.95}8 ${W*.73}-3Z`,shadow),
+  Pp(`M${-W*1.2}0Q${-W*.9}-2 ${-W*.68}-2L${-W*.76}6Q${-W*.98}8 ${-W*1.2}7Z`,soft,'opacity=".4"'));
+ if(fit===0){
+  // Hoodie: layered hood, inset sleeves, laces, kangaroo pocket and ribbed hem.
+  D.push(Pp('M-7-3.5Q0-8 7-3.5L5.8 1.3Q0 5-5.8 1.3Z',dark),
+   Pp('M-4.5-3Q0-4.8 4.5-3L3.2-.8Q0 .7-3.2-.8Z',lineColor),
+   Pp(`M${-W*.53} ${Bt-7.7}Q0 ${Bt-6.6} ${W*.53} ${Bt-7.7}L${W*.79} ${Bt-2.5}Q0 ${Bt-1.6} ${-W*.79} ${Bt-2.5}Z`,dark),
+   st('M-2.8.9L-3.5 5.4M2.8.9L3.5 5.4',light,1.1),dot(-3.5,5.5,.6,light),dot(3.5,5.5,.6,light),
+   band(Bt-2.3,2.5,dark));
+ }
+ if(fit===1){
+  // Puffer: raised collar, padded panels and central zip.
+  D.push(Pp('M-7.6-3.5L-5-5Q0-3 5-5L7.6-3.5L6 1H-6Z',dark),
+   Pp('M-5.3-3.4Q0-1 5.3-3.4L4.4-.6H-4.4Z',soft),
+   band(3.6,3.3,soft),band(9.1,3.4,soft),
+   st(`M${-W*1.25}3.9Q0 5.1 ${W*1.25}3.9M${-W*1.3}9.2Q0 10.5 ${W*1.3}9.2`,dark,1.15),
+   st(`M0 .5V${Bt-1}`,lineColor,1.25),Pp('M-.7 1H.7L.5 3H-.5Z',light),band(Bt-1.9,2.5,dark));
+ }
+ if(fit===2){
+  // Poncho: two woven bands with a muted diamond motif, and short fringe.
+  D.push(Pp('M-4.6-4L4.6-4L2.6 1Q0 2.8-2.6 1Z',dark),
+   band(4.4,2,shadow),band(7.2,3.1,light),band(10.35,1.4,dark),band(Bt-2.1,2.4,dark));
+  for(let x=-X;x<=X;x+=4.5)D.push(Pp(`M${x} 7.55l1.2 1.3-1.2 1.3-1.2-1.3Z`,dark));
+  for(let x=-X+1;x<X;x+=2.5)D.push(st(`M${x} ${Bt-1.5}l.3 1.8`,light,.65));
+ }
+ if(fit===3){
+  // Overalls: shirt underneath, contrasting denim bib, straps and pocket.
+  const bib=pcol,bd=mix(bib,'#000000',.26),bl=mix(bib,'#000000',.14);
+  D.push(st('M-4-3.5Q0-.2 4-3.5',dark,1),
+   Pp(`M${-W*.92}7.2Q0 8.2 ${W*.92}7.2L${W*.98} ${Bt}H${-W*.98}Z`,bib),
+   Pp('M-5.4 1.7Q0 .7 5.4 1.7L6.2 8.6Q0 10-6.2 8.6Z',bib),
+   st('M-5.6-4L-3.8 3.2M5.6-4L3.8 3.2',bd,2.8),
+   st('M-5.6-3.8L-3.8 3.1M5.6-3.8L3.8 3.1',bib,1.7),
+   dot(-3.8,3.2,.85,bl),dot(3.8,3.2,.85,bl),
+   Pp('M-3.4 4.6H3.4V8Q0 9.3-3.4 8Z',bd),
+   st('M-2.6 5.3H2.6',bl,.65),st(`M${-W*.78}10.5L${-W*.78} ${Bt-1.5}M${W*.78}10.5L${W*.78} ${Bt-1.5}`,bl,.7));
+ }
+ if(fit===4){
+  // T-shirt: actual short sleeves, crew neck and discreet chest pocket.
+  D.push(Pp('M-5.1-3.8Q0-.9 5.1-3.8L4.4-2Q0 1.5-4.4-2Z',dark),
+   st('M-4.6-3.4Q0 .1 4.6-3.4',light,.7),
+   st(`M${-W*.83}-.2L${-W*.97}5.2M${W*.83}-.2L${W*.97}5.2`,dark,.95),
+   Pp(`M${W*.27}3.6H${W*.65}L${W*.62}7.1Q${W*.46}8 ${W*.3}7.1Z`,shadow),
+   st(`M${W*.29}4.1H${W*.63}`,light,.65),band(Bt-1.5,1.3,shadow));
+ }
+ if(fit===5){
+  // Jacket: shirt and lapels, zip, two pockets, contrasting cuffs.
+  D.push(Pp('M-4.8-4H4.8L2.4 2H-2.4Z',mix(c,pcol,.30)),
+   Pp('M-5.8-3.7L-1.2.4L-4 4.4L-8-1.4Z',dark),
+   Pp('M5.8-3.7L1.2.4L4 4.4L8-1.4Z',dark),
+   st(`M0 1.6V${Bt-2}`,lineColor,1.25),dot(0,4.8,.8,light),
+   Pp(`M${-W*.82}8.1L${-W*.27}9.2L${-W*.32}12.2L${-W*.87}11Z M${W*.82}8.1L${W*.27}9.2L${W*.32}12.2L${W*.87}11Z`,dark),
+   band(Bt-2.3,2.6,dark));
+ }
+ if(fit===6){
+  // Shirt: collar, placket, buttons and a clean tailored hem.
+  D.push(Pp('M-5.8-3.8L0 .2L-3.8 3.3L-7.4-1.6Z',dark),
+   Pp('M5.8-3.8L0 .2L3.8 3.3L7.4-1.6Z',dark),
+   Pp(`M-1.2.7H1.2V${Bt-.3}H-1.2Z`,shadow),
+   st(`M.9 1V${Bt-.7}`,light,.65),...[5.3,9.2,13].map(y=>dot(0,y,.75,lineColor)),
+   Pp(`M${-W*.78}5.2H${-W*.30}V9.2Q${-W*.54}10.2 ${-W*.78}9.2Z`,shadow),
+   st(`M${-W*.76}5.7H${-W*.32}`,light,.75),
+   st(`M${-W*.9} ${Bt-1.2}Q0 ${Bt+.4} ${W*.9} ${Bt-1.2}`,dark,.8));
+ }
+ L.push(`<g ${ci}>${D.join('')}</g>`);
  L.push('<!--T-->');
  if(o.acc===8)add(`<path d="M-7.8-3.6Q0-1 7.8-3.6L1.2 8Q0 9-1.2 8Z" fill="${ac}"/>`);
  add(`<circle cx="-11.2" cy="-10.6" r="2.2" fill="${sk}"/>`);add(`<circle cx="11.2" cy="-10.6" r="2.2" fill="${sk}"/>`);
@@ -2237,11 +2378,26 @@ function lowPolyScene(P){const L=LPS;L.seed(P?5:11);const W=P?360:630,H=P?630:36
  return o}
 
 
-/* fondo: cielo con facetas low-poly (misma familia visual que el tablero) */
-(()=>{const R=LPS.rnd,nx=12,ny=10,cw=110,ch=84,G=[],cols=['#fff','#FFC857','#FF7A59','#8FD3F4','#B78AEB','#000'];let s='';LPS.seed(3);
- for(let j=0;j<=ny;j++){G[j]=[];for(let i=0;i<=nx;i++)G[j][i]=[i*cw+(i&&i<nx?(R()-.5)*60:0),j*ch+(j&&j<ny?(R()-.5)*50:0)]}
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=G[j][i],b=G[j][i+1],c=G[j+1][i],d=G[j+1][i+1];[[a,b,c],[b,d,c]].forEach(q=>{s+=`<polygon points="${q.map(p=>p.map(Math.round)).join(' ')}" fill="${cols[R()*cols.length|0]}" opacity="${(.03+R()*.1).toFixed(2)}"/>`})}
- document.body.insertAdjacentHTML('afterbegin',`<svg class="bgm" viewBox="0 0 ${nx*cw} ${ny*ch}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`)})();
+/* v3.6 · Barrio Wachaka. Fondo estático, ligero y adaptado a ambos temas.
+   No se toca la geometría del tablero ni el bucle de animación. */
+(()=>{
+ const buildings=[[0,90,100,1],[78,120,145,2],[190,96,88,1],[277,108,130,2],[370,77,68,1],[432,110,105,2],
+  [523,95,72,1],[599,98,118,2],[681,100,90,1],[771,102,128,2],[856,88,83,1],[931,118,116,2],
+  [1040,85,74,1],[1112,118,144,2],[1220,92,106,1],[1300,140,164,2]];
+ const sky=`<defs><linearGradient id="bgFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--world-ground)"/><stop offset="1" style="stop-color:var(--bg)"/></linearGradient><pattern id="bgGrain" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".65" fill="currentColor" opacity=".13"/></pattern></defs>
+ <circle cx="1207" cy="178" r="108" class="world-halo"/><circle cx="1207" cy="178" r="55" class="world-sun"/>
+ <g class="world-stars"><circle cx="125" cy="96" r="2"/><circle cx="284" cy="145" r="1.5"/><circle cx="464" cy="70" r="2"/><circle cx="638" cy="131" r="1.5"/><circle cx="850" cy="92" r="2"/><circle cx="1015" cy="114" r="1.5"/><circle cx="1350" cy="65" r="1.5"/></g>
+ <g class="world-cloud"><path d="M48 210Q62 193 91 199Q109 176 142 190Q174 184 190 210Z"/><path d="M830 145Q846 131 867 136Q884 116 907 131Q929 128 943 145Z"/><path d="M1120 316Q1145 291 1172 302Q1192 277 1223 296Q1250 289 1270 316Z"/></g>
+ <g class="world-mountain"><path d="M0 524L155 332 258 408 375 279 510 409 631 326 765 459 895 301 1017 402 1120 285 1286 420 1440 309V720H0Z"/><path class="world-facet" d="M0 524L155 332 258 408 200 480ZM375 279L510 409 420 457ZM765 459L895 301 1017 402 927 487ZM1120 285L1286 420 1180 458Z"/></g>`;
+ const city=buildings.map(([x,w,h,k],i)=>{
+  const y=650-h;let win='';for(let xx=x+14;xx<x+w-12;xx+=21)for(let yy=y+16;yy<641;yy+=24)if((xx+yy+i)%5!==0)win+=`<rect x="${xx}" y="${yy}" width="8" height="11" rx="1"/>`;
+  return `<g class="world-building world-b${k}"><path d="M${x} ${y+8}L${x+w*.7} ${y}L${x+w} ${y+10}V651H${x}Z"/><path class="world-facet" d="M${x+w*.7} ${y}L${x+w} ${y+10}V650H${x+w*.7}Z"/><g class="world-windows">${win}</g></g>`;
+ }).join('');
+ const street=`<path d="M0 650H1440V900H0Z" fill="url(#bgFloor)"/><path class="world-street" d="M0 690H1440M0 730H1440M70 730L0 900M360 730L280 900M620 730L595 900M900 730L950 900M1190 730L1310 900"/>
+ <g class="world-lamps"><path d="M100 727V578Q100 562 124 562H145M1310 727V578Q1310 562 1286 562H1265" fill="none" stroke-width="7" stroke-linecap="round"/><rect x="135" y="556" width="27" height="13" rx="5"/><rect x="1248" y="556" width="27" height="13" rx="5"/></g>
+ <path d="M0 797H1440" class="world-street" stroke-dasharray="48 22" stroke-width="3"/><rect width="1440" height="900" fill="url(#bgGrain)" class="world-grain"/>`;
+ document.body.insertAdjacentHTML('afterbegin',`<svg class="bgm" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${sky}<g class="world-city">${city}</g>${street}</svg>`);
+})();
 
 /* v4.21 · escena del paradero armada con las mismas piezas low-poly del tablero (calle, vereda facetada, paradero, farol, árboles) */
 let _SS='';
