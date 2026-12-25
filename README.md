@@ -35,3 +35,9 @@ En el SQL Editor de tu proyecto Supabase, ejecuta **`supabase/interaction-v3.sql
 - Para probar: `node tests/interaction.test.mjs`, `node tests/rooms.test.mjs`, `node tests/timeline.test.mjs`. La prueba Playwright `tests/browser.cjs` contempla turnos y repartos con controles originales, así como cartas privadas con una red simulada.
 
 Esta revisión utiliza la misma migración de v3: si ya la ejecutaste, no necesitas ejecutar SQL adicional.
+
+## v3.2 · Menos latencia
+- El envío agrupa durante 8 ms (antes 35 ms) y el reproductor arranca con un búfer de 65 ms (antes 320 ms).
+- Las acciones de un invitado avisan al host por Realtime Broadcast antes y después de escribir; los avisos no contienen acciones, credenciales ni números secretos. El host consulta el RPC autenticado, con polling de respaldo.
+- Los eventos siguen persistiendo en Supabase: los avisos aceleran la recuperación, no sustituyen el diario. El cliente reproduce en orden, deduplica, recupera huecos y vuelve a sincronizar el reloj durante pausas naturales.
+- No requiere otro SQL. La latencia real depende de la conexión y la región de Supabase.

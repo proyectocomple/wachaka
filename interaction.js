@@ -122,12 +122,12 @@
  }
  function getSecret(d){
   if(!guest||!d.secret||d.actor!==guest.id)return;
-  const attempt=async()=>{
+  let delay=120;const attempt=async()=>{
    if(remote?.id!==d.id)return;
    try{const n=await guest.read(d.scene);if(remote?.id!==d.id)return;
     if(Number.isInteger(n)&&n>=1&&n<=9){secretValue=n;showPrivateValue();return;}
    }catch(e){console.error('[Wachaka private card]',e)}
-   if(remote?.id===d.id)secretTimer=setTimeout(attempt,500);
+   if(remote?.id===d.id){secretTimer=setTimeout(attempt,delay);delay=Math.min(400,delay*1.6)}
   };void attempt();
  }
  function beforePublicHTML(kind){

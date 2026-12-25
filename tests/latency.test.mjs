@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {EventPlayer,EventWriter} from '../timeline.js';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function waitFor(check,timeout=5000){return new Promise((resolve,reject)=>{const t=performance.now();const id=setInterval(()=>{if(check()){clearInterval(id);resolve()}else if(performance.now()-t>timeout){clearInterval(id);reject(Error('timeout'))}},5)})}
+const times=[];const start=performance.now();
+const p=new EventPlayer(row=>times.push({seq:row.seq,at:performance.now(),kind:row.kind}));
+p.push([{seq:3,at_ms:140,kind:'dice'},{seq:1,at_ms:0,kind:'dice'}]);
+await sleep(20);p.push([{seq:2,at_ms:70,kind:'dice'},{seq:2,at_ms:70,kind:'dice'}]);
+p.push([{seq:4,at_ms:660,kind:'hop'},{seq:5,at_ms:1180,kind:'hop'}]);
+await waitFor(()=>times.length===5);
+const initial=Math.round(times[0].at-start);
+const gaps=times.slice(1).map((x,i)=>Math.round(x.at-times[i].at));
+assert(initial<150,'initial buffer '+initial);
+assert.deepEqual(times.map(t=>t.seq),[1,2,3,4,5]);
+assert(gaps[0]>=55&&gaps[1]>=55&&gaps[2]>=450&&gaps[3]>=450,JSON.stringify(gaps));
+p.close();
+const records=[];const p2=new EventPlayer(row=>records.push({seq:row.seq,at:performance.now()}));
+p2.push([{seq:1,at_ms:0,kind:'scene'}]);await waitFor(()=>records.length===1);
+await sleep(1360);const afterIdle=performance.now();
+p2.push([{seq:2,at_ms:1650,kind:'dice'}]);await waitFor(()=>records.length===2);
+const idleDelay=Math.round(records[1].at-afterIdle);assert(idleDelay<160,'reanchor '+idleDelay);p2.close();
+const writes=[];const w=new EventWriter(rows=>{writes.push({rows,at:performance.now()});return Promise.resolve()});
+const t=performance.now();w.event('dice');await waitFor(()=>writes.length===1);const batch=Math.round(writes[0].at-t);assert(batch<70);w.close();
+console.log('PASS: búfer medido '+initial+'ms, envío inicial '+batch+'ms, pausas de cuadros/saltos '+gaps.join(', ')+'ms, reanudación tras pausa '+idleDelay+'ms.');

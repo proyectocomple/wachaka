@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const code=fs.readFileSync(new URL('../multiplayer.js',import.meta.url),'utf8').replace(/^import .*?;$/m,'const createClient=()=>globalThis.mockDb;');
-const rows=new Map(),events=new Map(),channels=[],calls=[],cards=new Map(),tokens=new Map(),actions=[];
+const rows=new Map(),events=new Map(),channels=[],calls=[],cards=new Map(),tokens=new Map(),actions=[],hints=[];
 let filters=[];
 const query=table=>{
  let key,record;
@@ -23,7 +23,7 @@ globalThis.mockDb={
  if(name==='wachaka_read_actions_v3')return Promise.resolve({data:actions.filter(a=>a.id>p.p_after),error:null});
  if(name==='wachaka_join_v2'){const r=rows.get(p.p_code);r.players.push(p.p_player);return Promise.resolve({data:r,error:null})}
  if(name==='wachaka_append_events_v2'){events.set(p.p_code,p.p_events);return Promise.resolve({error:null})}throw new Error(name)},
- channel(name){const c={name,handlers:[],on(type,params,cb){c.handlers.push(cb);return c},subscribe(cb){queueMicrotask(cb);return c}};channels.push(c);return c},removeChannel(c){channels.splice(channels.indexOf(c),1)}
+ channel(name){const c={name,handlers:[],events:[],on(type,params,cb){c.handlers.push(cb);if(type==='broadcast')c.events.push({event:params.event,cb});return c},subscribe(cb){queueMicrotask(()=>cb('SUBSCRIBED'));return c},send(m){hints.push(m);for(const e of c.events)if(e.event===m.event)queueMicrotask(()=>e.cb({payload:m.payload}));return Promise.resolve('ok')}};channels.push(c);return c},removeChannel(c){channels.splice(channels.indexOf(c),1)}
 };
 const m=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const room=await m.createRoom(),errors=[],updates=[],received=[];
@@ -47,6 +47,6 @@ assert.equal(await m.readPrivateCard(room.code,A.token,'scene'),7);
 assert.equal(await m.readPrivateCard(room.code,B.token,'scene'),null);
 const receivedActions=[];const off=m.watchActions(room.code,room.hostKey,e=>receivedActions.push(e),e=>{if(e)errors.push(e)});
 await m.submitAction(room.code,B.token,'stage',{type:'vote',value:7});
-await new Promise(r=>setTimeout(r,460));off();
-assert.equal(receivedActions.length,1);assert.equal(receivedActions[0].player_id,B.playerId);
+await new Promise(r=>setTimeout(r,160));off();
+assert.equal(receivedActions.length,1);assert.equal(receivedActions[0].player_id,B.playerId);assert(hints.some(x=>x.event==='action-ready'));assert(hints.filter(x=>x.event==='action-ready').every(x=>Object.keys(x.payload).length===0));
 console.log('PASS: RPC v3, credenciales independientes, carta privada y envío de acción al host (transporte simulado).');
