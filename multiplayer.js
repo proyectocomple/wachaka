@@ -31,19 +31,88 @@ function roomSignal(code){
   send(event,payload={}){if(!signal.ready||typeof channel.send!=='function')return;try{void Promise.resolve(channel.send({type:'broadcast',event,payload})).catch(()=>{})}catch{}},
   close(){signals.delete(key);signal.ready=false;listeners.clear();void db().removeChannel(channel)}
  };
- try{for(const event of ['action-ready','events-ready','join-ready'])channel.on('broadcast',{event},message=>{
+ try{for(const event of ['action-ready','events-ready','join-ready','fast-events','fast-action'])channel.on('broadcast',{event},message=>{
   for(const fn of listeners.get(event)||[])try{fn(message?.payload||{})}catch(e){console.error('[Wachaka wake]',e)}
  });
  channel.subscribe(status=>{signal.ready=status==='SUBSCRIBED'});}catch{signal.ready=false;}
  signals.set(key,signal);return signal;
 }
-export function closeSignals(code){signals.get(String(code||'').trim().toUpperCase())?.close();}
+const signingKeys=new Map(),guestSigners=new Map();
+export function closeSignals(code){const key=String(code||'').trim().toUpperCase();signals.get(key)?.close();signingKeys.delete(key);clearTimeout(guestSigners.get(key)?.timer);guestSigners.delete(key)}
+const encoder=new TextEncoder();
+const maxFastBytes=80000;
+const signature64=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer)));
+export async function makeFastIdentity(){
+ const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+ return {privateKey:pair.privateKey,publicKey:await crypto.subtle.exportKey('jwk',pair.publicKey)};
+}
+export async function importFastKey(jwk){
+ if(!jwk||jwk.kty!=='EC'||jwk.crv!=='P-256'||jwk.d)return null;
+ try{return await crypto.subtle.importKey('jwk',jwk,{name:'ECDSA',namedCurve:'P-256'},false,['verify'])}catch{return null}
+}
+export async function packFastEvents(code,rows,key){
+ const body=JSON.stringify({code,events:rows}),bytes=encoder.encode(body);
+ if(bytes.byteLength>maxFastBytes)return null;
+ const signature=signature64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,bytes));
+ return {body,signature};
+}
+export async function verifyFastEvents(code,packet,key){
+ if(!key||typeof packet?.body!=='string'||packet.body.length>maxFastBytes||typeof packet.signature!=='string'||packet.signature.length>100)return [];
+ try{
+  const data=encoder.encode(packet.body);if(data.byteLength>maxFastBytes)return [];
+  const sig=Uint8Array.from(atob(packet.signature),ch=>ch.charCodeAt(0));
+  if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,sig,data))return [];
+  const parsed=JSON.parse(packet.body);
+  if(parsed.code!==code||!Array.isArray(parsed.events)||parsed.events.length>40)return [];
+  return parsed.events.filter(r=>Number.isSafeInteger(r.seq)&&r.seq>0&&Number.isFinite(r.at_ms)&&typeof r.kind==='string');
+ }catch{return []}
+}
+// Envío rápido con autenticidad del host. El almacenamiento durable sucede
+// en paralelo; si el canal falla o la escena es enorme, Postgres entrega todo.
+export async function broadcastEvents(code,rows){
+ const signal=roomSignal(code),key=signingKeys.get(code);if(!signal.ready||!key||!rows?.length)return;
+ let pack=[];
+ async function emit(batch){if(!batch.length)return;const packet=await packFastEvents(code,batch,key);if(packet)signal.send('fast-events',packet)}
+ for(const row of rows){
+  const next=[...pack,row],bytes=encoder.encode(JSON.stringify({code,events:next})).length;
+  if(bytes>maxFastBytes||next.length>40){await emit(pack);pack=[];if(encoder.encode(JSON.stringify({code,events:[row]})).length<=maxFastBytes)pack=[row]}
+  else pack=next;
+ }
+ await emit(pack);
+}
+
+
+// El host aprende la clave de un jugador únicamente a través del RPC
+// autenticado (el token de ese jugador nunca sale por Broadcast).
+function registerFastPlayer(code){
+ const signer=guestSigners.get(code);
+ if(!signer||signer.registered||signer.registering||signer.tries>=5)return;
+ signer.registering=true;signer.tries++;
+ void (async()=>{
+  try{
+   const {error}=await db().rpc('wachaka_submit_v3',{p_code:code,p_token:signer.token,p_request:signer.request,p_stage:signer.stage,p_action:{type:'fast-register',key:signer.identity.publicKey}});
+   if(error)throw error;
+   if(guestSigners.get(code)!==signer)return;
+   signer.registered=true;roomSignal(code).send('action-ready');
+  }catch{
+   if(guestSigners.get(code)===signer&&signer.tries<5)signer.timer=setTimeout(()=>{signer.timer=null;registerFastPlayer(code)},150);
+  }finally{signer.registering=false}
+ })();
+}
+async function broadcastAction(code,stage,action,request){
+ const signer=guestSigners.get(code);if(!signer?.registered||action?.text)return; // text is kept on the authenticated RPC
+ const row={seq:1,at_ms:0,kind:'action',payload:{playerId:signer.id,stage,action,request}};
+ const packet=await packFastEvents(code,[row],signer.identity.privateKey);
+ if(packet)roomSignal(code).send('fast-action',{...packet,playerId:signer.id});
+}
 
 export async function createRoom(initialState={}){
+  let identity=null;try{identity=await makeFastIdentity()}catch{}
+  const roomState=identity?{...initialState,fastPublicKey:identity.publicKey}:initialState;
   for(let i=0;i<5;i++){
     const code=makeCode(),hostKey=makeToken();
-    const {error}=await db().from('wachaka_rooms').insert({code,host_key:hostKey,state:initialState,players:[],status:'lobby'});
-    if(!error){roomSignal(code);return {code,hostKey};}
+    const {error}=await db().from('wachaka_rooms').insert({code,host_key:hostKey,state:roomState,players:[],status:'lobby'});
+    if(!error){if(identity)signingKeys.set(code,identity.privateKey);roomSignal(code);return {code,hostKey};}
     if(error.code!=='23505')throw error;
   }
   throw new Error('No se pudo generar un código único.');
@@ -91,7 +160,7 @@ export function watchRoom(code,onUpdate,onError=console.error){
   const timer=setInterval(refresh,1000);void refresh();
   return ()=>{closed=true;clearInterval(timer);unhint();void db().removeChannel(channel);closeSignals(cleanCode);};
 }
-export function watchEvents(code,onRows,onError=console.error){
+export function watchEvents(code,onRows,onError=console.error,fastPublicKey=null){
   let closed=false,busy=false,again=false,contiguous=0;
   const cleanCode=String(code||'').trim().toUpperCase();
   const received=new Set();
@@ -99,6 +168,7 @@ export function watchEvents(code,onRows,onError=console.error){
     if(closed)return;
     for(const row of rows){if(row.seq>contiguous)received.add(row.seq);}
     while(received.delete(contiguous+1))contiguous++;
+    if(rows.some(r=>r.kind==='board'))registerFastPlayer(cleanCode);
     if(rows.length)onRows(rows);
   };
   const refresh=async()=>{
@@ -120,7 +190,17 @@ export function watchEvents(code,onRows,onError=console.error){
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wachaka_events', filter: 'room_code=eq.' + cleanCode }, e => {
       accept([e.new]); if (e.new.seq > contiguous + 1) void refresh();
     }).subscribe(() => void refresh());
-  const signal=roomSignal(cleanCode);let hintTimer=null,highestHint=0;
+  const signal=roomSignal(cleanCode);let hintTimer=null,highestHint=0,inflight=0;
+  const imported=importFastKey(fastPublicKey);
+  const unfast=signal.listen('fast-events',async packet=>{
+   if(closed||inflight>=8)return;inflight++;
+   try{
+    const key=await imported,rows=await verifyFastEvents(cleanCode,packet,key);
+    if(closed||!rows.length)return;
+    accept(rows);
+    if(rows.some(r=>r.seq>contiguous+1))void refresh();
+   }finally{inflight--}
+  });
   const unhint=signal.listen('events-ready',payload=>{
    if(!Number.isSafeInteger(payload.seq)||payload.seq<=contiguous)return;
    highestHint=Math.max(highestHint,payload.seq);
@@ -128,7 +208,7 @@ export function watchEvents(code,onRows,onError=console.error){
    hintTimer=setTimeout(()=>{hintTimer=null;if(highestHint>contiguous)void refresh()},28);
   });
   const timer=setInterval(refresh,450);void refresh();
-  return {refresh,close(){closed=true;clearInterval(timer);clearTimeout(hintTimer);unhint();void db().removeChannel(channel);closeSignals(cleanCode);}};
+  return {refresh,close(){closed=true;clearInterval(timer);clearTimeout(hintTimer);unhint();unfast();void db().removeChannel(channel);closeSignals(cleanCode);}};
 }
 
 // v3: canal de acciones separado del diario visual, autenticado por
@@ -139,22 +219,33 @@ export async function interactionAvailable(){
  return Number(data)>=3;
 }
 export async function joinInteractive(code,character){
+ code=String(code||'').trim().toUpperCase();
  const player={id:makeToken(),character,joined_at:new Date().toISOString()},token=makeToken()+makeToken();
+ let identity=null;try{identity=await makeFastIdentity()}catch{}
  roomSignal(code);
  const {data,error}=await db().rpc('wachaka_join_v3',{p_code:String(code).trim().toUpperCase(),p_player:player,p_token:token});
  if(error)throw error;
+ if(identity)guestSigners.set(code,{id:player.id,token,identity,registered:false,registering:false,tries:0,request:makeToken(),stage:makeToken(),timer:null});
  roomSignal(code).send('join-ready'); // conexión precalentada
  return {playerId:player.id,token,room:data};
 }
 export async function submitAction(code,token,stage,action,request=makeToken()){
- const signal=roomSignal(code);signal.send('action-ready'); // despierta el host en paralelo con la escritura
+ const signal=roomSignal(code);signal.send('action-ready');
+ void broadcastAction(code,stage,action,request).catch(()=>{}); // no espera a Postgres
  const {error}=await db().rpc('wachaka_submit_v3',{p_code:code,p_token:token,p_request:request,p_stage:stage,p_action:action});
  if(error)throw error;
  signal.send('action-ready'); // verifica la acción ya persistida
 }
 export function watchActions(code,hostKey,onAction,onError=console.error){
  let after=0,closed=false,busy=false,again=false,timer=null,lastRead=-Infinity;
- const signal=roomSignal(code);
+ const signal=roomSignal(code),playerKeys=new Map(),seenRequests=new Set(),seenActions=new Set();let fastInFlight=0;
+ const canonical=value=>Array.isArray(value)?'['+value.map(canonical).join(',')+']':value&&typeof value==='object'?'{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}':JSON.stringify(value);
+ function dispatchOnce(row){
+  const fingerprint=canonical([row.player_id,row.stage,row.action]);
+  if(seenActions.has(fingerprint))return;
+  onAction(row);seenActions.add(fingerprint);
+  if(seenActions.size>2048)seenActions.delete(seenActions.values().next().value);
+ }
  const schedule=()=>{if(!closed){clearTimeout(timer);timer=setTimeout(()=>void refresh(),signal.ready?240:150)}};
  async function refresh(wake=false){
   if(closed)return;if(busy){if(wake)again=true;return;}
@@ -164,15 +255,32 @@ export function watchActions(code,hostKey,onAction,onError=console.error){
    do{
     const {data,error}=await db().rpc('wachaka_read_actions_v3',{p_code:code,p_host:hostKey,p_after:after});
     if(error)throw error;batch=data||[];
-    for(const row of batch){if(closed)break;after=Math.max(after,Number(row.id));try{onAction(row)}catch(e){console.error('[Wachaka action]',e)}}
+    for(const row of batch){
+     if(closed)break;after=Math.max(after,Number(row.id));
+     if(row.action?.type==='fast-register'){
+      const key=await importFastKey(row.action.key);if(key)playerKeys.set(row.player_id,key);
+     }else try{dispatchOnce(row)}catch(e){console.error('[Wachaka action]',e)}
+    }
    }while(!closed&&batch.length===100);
    if(!closed)onError(null);
   }catch(e){if(!closed)onError(e)}finally{
    busy=false;if(again&&!closed){again=false;void refresh()}else schedule()
   }
  }
- const unhint=signal.listen('action-ready',()=>void refresh(true));void refresh();
- return ()=>{closed=true;clearTimeout(timer);unhint();closeSignals(code)};
+ const unhint=signal.listen('action-ready',()=>void refresh(true));
+ const unfast=signal.listen('fast-action',async packet=>{
+  const player=packet?.playerId,key=playerKeys.get(player);
+  if(closed||!key||fastInFlight>=8)return;
+  fastInFlight++;
+  try{
+   const rows=await verifyFastEvents(code,packet,key),row=rows[0],a=row?.payload;
+   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.text)return;
+   seenRequests.add(player+':'+a.request);if(seenRequests.size>1024)seenRequests.delete(seenRequests.values().next().value);
+   try{dispatchOnce({player_id:player,stage:a.stage,action:a.action})}catch(e){console.error('[Wachaka fast action]',e)}
+  }finally{fastInFlight--}
+ });
+ void refresh();
+ return ()=>{closed=true;clearTimeout(timer);unhint();unfast();playerKeys.clear();seenRequests.clear();seenActions.clear();closeSignals(code)};
 }
 export async function storePrivateCard(code,hostKey,scene,player,answer){
  const {error}=await db().rpc('wachaka_store_card_v3',{p_code:code,p_host:hostKey,p_scene:scene,p_player:player,p_answer:answer});

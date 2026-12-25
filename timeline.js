@@ -1,15 +1,21 @@
 /* Secuencias durables con reproducción de baja latencia.
    Se conserva cada evento, incluso si llega tarde o fuera de orden. */
 export class EventWriter {
-  constructor(send,{batchMs=8,retryMs=120,onError=()=>{}}={}){
-    Object.assign(this,{send,batchMs,retryMs,onError});
+  constructor(send,{batchMs=8,retryMs=120,onError=()=>{},fastSend=null}={}){
+    Object.assign(this,{send,batchMs,retryMs,onError,fastSend});
+    this.fastQueue=[];this.fastTimer=null;
     this.baseRetry=retryMs;this.seq=0;this.zero=performance.now();
     this.queue=[];this.timer=null;this.sending=false;this.closed=false;
   }
   event(kind,payload={}){
     if(this.closed)return;
     const row={seq:++this.seq,at_ms:Math.round(performance.now()-this.zero),kind,payload};
-    this.queue.push(row);this.schedule(this.batchMs);return row.seq;
+    this.queue.push(row);
+    if(this.fastSend){this.fastQueue.push(row);if(this.fastTimer===null)this.fastTimer=setTimeout(()=>{
+       this.fastTimer=null;const fast=this.fastQueue.splice(0);if(this.closed)return;
+       try{void Promise.resolve(this.fastSend(fast)).catch(()=>{})}catch{}
+     },4);}
+    this.schedule(this.batchMs);return row.seq;
   }
   schedule(ms){
     if(this.closed||this.sending||this.timer!==null)return;
@@ -22,7 +28,7 @@ export class EventWriter {
     catch(e){this.onError(e);this.retryMs=Math.min(Math.max(20,this.retryMs*2),3000);}
     finally{this.sending=false;if(this.queue.length)this.schedule(this.retryMs>this.baseRetry?this.retryMs:0);}
   }
-  close(){this.closed=true;clearTimeout(this.timer);}
+  close(){this.closed=true;clearTimeout(this.timer);clearTimeout(this.fastTimer);this.fastQueue.length=0;}
 }
 export class EventPlayer {
   constructor(apply,{bufferMs=65,fromSeq=0,onGap=()=>{},onError=console.error}={}){

@@ -3087,7 +3087,7 @@ document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
-<script src="./interaction.js?v=32"></script>
+<script src="./interaction.js?v=33"></script>
 <script type="module">
 import {
   createRoom,
@@ -3095,9 +3095,9 @@ import {
   joinRoom,
   publishEvents,
   watchEvents,
-  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard
-} from './multiplayer.js?v=32';
-import { EventWriter, EventPlayer } from './timeline.js?v=32';
+  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents
+} from './multiplayer.js?v=33';
+import { EventWriter, EventPlayer } from './timeline.js?v=33';
 
 const bridge = window.WachakaBridge;
 const $ = selector => document.querySelector(selector);
@@ -3196,7 +3196,7 @@ $('#mp-host').onclick = async event => {
     state.role = 'host';
     state.code = room.code;
     showSetup();
-    state.writer=new EventWriter(events=>publishEvents(room.code,room.hostKey,events),{onError:error=>networkStatus(error,'host')});
+    state.writer=new EventWriter(events=>publishEvents(room.code,room.hostKey,events),{fastSend:events=>broadcastEvents(room.code,events),onError:error=>networkStatus(error,'host')});
     bridge.record((kind,payload)=>state.writer.event(kind,payload));
     if(interactive){
       window.WachakaInteractions.enableHost({store:async(scene,id,answer)=>{
@@ -3279,7 +3279,7 @@ $('#mp-join').onclick = () => {
        });
       }
       state.player=new EventPlayer(row=>bridge.apply(row),{onGap:()=>state.reader?.refresh(),onError:(error,row)=>{console.error('[Wachaka MP] Error en evento',row.seq,error);networkStatus(error,'player')}});
-      state.reader=watchEvents(code,rows=>state.player.push(rows),error=>networkStatus(error,'player'));
+      state.reader=watchEvents(code,rows=>state.player.push(rows),error=>networkStatus(error,'player'),room.state?.fastPublicKey);
       networkStatus(null,'player');
     } catch (error) {
       showError(panel, error);

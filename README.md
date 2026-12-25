@@ -41,3 +41,6 @@ Esta revisión utiliza la misma migración de v3: si ya la ejecutaste, no necesi
 - Las acciones de un invitado avisan al host por Realtime Broadcast antes y después de escribir; los avisos no contienen acciones, credenciales ni números secretos. El host consulta el RPC autenticado, con polling de respaldo.
 - Los eventos siguen persistiendo en Supabase: los avisos aceleran la recuperación, no sustituyen el diario. El cliente reproduce en orden, deduplica, recupera huecos y vuelve a sincronizar el reloj durante pausas naturales.
 - No requiere otro SQL. La latencia real depende de la conexión y la región de Supabase.
+
+## v3.3 · Vía rápida firmada
+El host transmite los eventos públicos mediante un canal Realtime firmado con una clave efímera ECDSA, en paralelo a la escritura persistente. El cliente verifica la firma y la sala antes de reproducirlos; si falla la firma, la red o el tamaño del paquete, el diario de Supabase sigue siendo el respaldo. Los jugadores registran su clave pública a través del RPC autenticado y sus acciones no textuales también pueden llegar al host sin esperar a Postgres. El host sigue validando el jugador y la etapa, deduplica la misma acción y nunca recibe secretos por el canal público. Las cartas privadas y los textos personalizados conservan sus canales autenticados. No requiere migraciones nuevas.

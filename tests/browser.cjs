@@ -20,6 +20,7 @@ export const storePrivateCard=(...x)=>call('store',...x);
 export const readPrivateCard=(...x)=>call('read',...x);
 export function watchActions(code,key,onAction){let after=0;const t=setInterval(async()=>{const rows=await call('actions',code,key,after);for(const row of rows){after=row.id;onAction(row)}},80);return()=>clearInterval(t)}
 export const publishEvents=(...x)=>call('publish',...x);
+export const broadcastEvents=async()=>{};
 export function watchRoom(code,fn){const refresh=async()=>fn(await getRoom(code));refresh();const t=setInterval(refresh,120);return()=>clearInterval(t)}
 export function watchEvents(code,fn,onError){let closed=false;const refresh=async()=>{if(closed)return;try{const rows=await call('events',code);fn(rows);onError(null)}catch(e){onError(e)}};refresh();const t=setInterval(refresh,110);return {refresh,close(){closed=true;clearInterval(t)}}}
 `;
