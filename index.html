@@ -1458,7 +1458,7 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
-<link rel="stylesheet" href="./ui.css?v=362">
+<link rel="stylesheet" href="./ui.css?v=37">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2648,7 +2648,8 @@ function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck
    else b=`<p><b>Rey ${n} de 4.</b> Al cuarto Rey, vaso central al seco.</p>`;
    b+=nb;break}}
  rk('',b);renderHost()}
-function podcast(){const p=cu(),nm=esc(p.name),k=DBG.pod>=0?DBG.pod:Math.random()*3|0;
+function podcast(){const p=cu(),nm=esc(p.name),canImp=window.WachakaImpostor?.canPlay(),k=DBG.pod>=0&&(DBG.pod!==3||canImp)?DBG.pod:Math.random()*(canImp?4:3)|0;
+ if(k===3&&canImp)return window.WachakaImpostor.start();
  if(k===0)return show(frame('podcast',`<p><b>¿Quién es más probable que…</b> ${rnd(PROB)}? El más votado toma <b>2</b>.</p>`+pick(2))+nb);
  if(k===1){const n=1+Math.random()*9|0;G.mpGuessAnswer=n;return show(frame('podcast',`<p><b>Es un 10 pero…</b></p><div class="mp-secret-wrapper" data-mp-secret="diez" data-secret><div data-secret-face>${unoCardV(n)}</div></div><p>Si alguien adivina, ese jugador y tú regalan 1 sorbo cada uno. Si nadie adivina, tomas 2.</p><div class="two"><button class="btn ok" type="button" onclick="diezG(1)">Alguien adivinó</button><button class="btn bad" type="button" onclick="diezG(0)">Nadie adivinó</button></div>`))}
  show(frame('podcast',`<p><b>2 verdades y 1 mentira.</b> El grupo adivina cuál es la mentira.</p><div class="two"><button class="btn bad" type="button" onclick="v2m(1)">Adivinaron (toma 2)</button><button class="btn ok" type="button" onclick="v2m(0)">No adivinaron (reparte 4)</button></div>`))}
@@ -3031,7 +3032,7 @@ const DBG={die:0,card:'',pod:-1,bot:''};
  const sel=(id,o)=>`<select id="${id}" aria-label="${id}">${o}</select>`;
  p.innerHTML=`<div class="dh"><b>Debug</b><button type="button" id="dclose" aria-label="Cerrar">×</button></div><small id="dbs"></small>
  <h5>Dado (fijo hasta Auto)</h5><div id="dd">${['Auto',1,2,3,4,5,6].map(v=>`<button type="button" data-v="${v==='Auto'?0:v}">${v}</button>`).join('')}</div>
- <h5>Forzar eventos (fijos)</h5><div>${sel('dcard','<option value="">Carta Rey: azar</option>'+RK.map(r=>`<option value="${r}">Carta Rey: ${r}</option>`).join(''))}${sel('dpod','<option value="-1">Podcast: azar</option><option value="0">Podcast: más probable</option><option value="1">Podcast: Es un 10 pero</option><option value="2">Podcast: 2V1M</option>')}${sel('dbot','<option value="">Botillería: azar</option><option value="dilema">Botillería: dilema</option><option value="cogoteo">Botillería: cogoteo</option><option value="patos">Botillería: andan patos</option><option value="fuercita">Botillería: fuercita $1.000</option><option value="carnet">Botillería: control de carnet</option>')}</div>
+ <h5>Forzar eventos (fijos)</h5><div>${sel('dcard','<option value="">Carta Rey: azar</option>'+RK.map(r=>`<option value="${r}">Carta Rey: ${r}</option>`).join(''))}${sel('dpod','<option value="-1">Podcast: azar</option><option value="0">Podcast: más probable</option><option value="1">Podcast: Es un 10 pero</option><option value="2">Podcast: 2V1M</option><option value="3">Podcast: Impostor</option>')}${sel('dbot','<option value="">Botillería: azar</option><option value="dilema">Botillería: dilema</option><option value="cogoteo">Botillería: cogoteo</option><option value="patos">Botillería: andan patos</option><option value="fuercita">Botillería: fuercita $1.000</option><option value="carnet">Botillería: control de carnet</option>')}</div>
  <h5>Casilla</h5><div>${sel('dtile',MAP.map((x,i)=>`<option value="${i}">${i} · ${TY[x].n}</option>`).join(''))}<button type="button" data-a="mv">Mover</button><button type="button" data-a="mr">Mover y resolver</button></div>
  <div>${sel('dtype',[...new Set(MAP)].map(x=>`<option value="${x}">${TY[x].n}</option>`).join(''))}<button type="button" data-a="rs">Resolver aquí</button></div>
  <h5>Jugador actual</h5><div><button type="button" data-a="sip">+2 sorbos</button><button type="button" data-a="sipall">Todos +1</button><button type="button" data-a="pig">Chancho</button><button type="button" data-a="jail">Jaula</button><button type="button" data-a="reto">Reto</button><button type="button" data-a="k3">Reyes = 3</button></div>
@@ -3205,6 +3206,7 @@ function mpReplay(row){
     window.WachakaInteractions?.beforePublicHTML('scene');mpApplyHTML('bx',d.html,true);window.WachakaInteractions?.afterPublicHTML('scene');$('#bx').classList.remove('min');syncSheet();setTimeout(focusCell,90);break;
    case 'patch':window.WachakaInteractions?.beforePublicHTML('patch');mpApplyHTML('bx',d.html);window.WachakaInteractions?.afterPublicHTML('patch');break;
    case 'controls':window.WachakaInteractions?.renderGuest(d);break;
+   case 'impostor':window.WachakaImpostor?.renderGuest(d);break;
    case 'dice':{
     const z=$('#die');if(!z)break;
     if(d.phase==='start'){z.classList.remove('land');z.classList.add('rolling')}
@@ -3269,7 +3271,8 @@ document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
-<script src="./interaction.js?v=34"></script>
+<script src="./impostor.js?v=1"></script>
+<script src="./interaction.js?v=37"></script>
 <script type="module">
 import {
   createRoom,
@@ -3278,7 +3281,7 @@ import {
   publishEvents,
   watchEvents,
   watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents
-} from './multiplayer.js?v=33';
+} from './multiplayer.js?v=37';
 import { EventWriter, EventPlayer } from './timeline.js?v=33';
 
 const bridge = window.WachakaBridge;

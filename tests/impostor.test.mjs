@@ -1,0 +1,43 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const file=path=>fs.readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const src=file('impostor.js'),window={},document={addEventListener(){}};
+vm.runInNewContext(src,{window,document,console,setTimeout,clearTimeout});
+const M=window.WachakaImpostor,people=[{name:'Ana',_mpId:'ana'},{name:'Beto',_mpId:'beto'},{name:'Cata',_mpId:'cata'},{name:'Dani'}];
+assert.equal(M.WORDS.length,58);assert.equal(new Set(M.WORDS).size,58);
+for(let i=0;i<=M.WORDS.length;i++){const data=M.encode(i);assert(data.every(n=>n>=1&&n<=9));assert.equal(M.decode(data),i)}
+for(const invalid of [null,[],[0,1],[1,10],[null,1]])assert.equal(M.decode(invalid),null);
+const r=M.makeRound(people,1,17,2,'round-abc');
+assert.deepEqual([...r.players.map((_,i)=>M.roleCode(r,i))],[17,17,0,17]);
+assert.notEqual(M.slot(r.id,0),M.slot(r.id,1));
+function safe(r){
+ const pub=M.publicState(r);assert.equal(Object.hasOwn(pub,'word'),false);assert.equal(Object.hasOwn(pub,'impostor'),false);assert.equal(Object.hasOwn(pub,'votes'),false);
+ assert(!JSON.stringify(pub).includes(M.WORDS[r.word-1]));return pub;
+}
+safe(r);const st=M.stage(r);
+assert.equal(M.accept(r,2,{type:'imp-vote',target:1},st),false);
+assert.equal(M.accept(r,-1,{type:'imp-ready'},st),false);
+assert.equal(M.accept(r,0,{type:'imp-ready'},'stale'),false);
+assert.equal(M.accept(r,0,{type:'imp-ready'},st),true);
+assert.equal(M.accept(r,0,{type:'imp-ready'},st),false);
+for(const i of [2,1,3])assert.equal(M.accept(r,i,{type:'imp-ready'},st),true);
+assert.equal(r.phase,'clues');assert.equal(M.accept(r,0,{type:'imp-open'},M.stage(r)),false);
+assert.equal(M.accept(r,1,{type:'imp-open'},M.stage(r)),true);
+const voteStage=M.stage(r);assert.equal(r.phase,'vote');
+assert.equal(M.accept(r,2,{type:'imp-vote',target:2},voteStage),false);
+assert.equal(M.accept(r,0,{type:'imp-vote',target:4},voteStage),false);
+assert.equal(M.accept(r,0,{type:'imp-vote',target:2},voteStage),true);
+assert.equal(M.accept(r,0,{type:'imp-vote',target:1},voteStage),false);
+assert.deepEqual([...safe(r).voted],[true,false,false,false]);
+assert.equal(M.accept(r,1,{type:'imp-vote',target:2},voteStage),true);
+assert.equal(M.accept(r,2,{type:'imp-vote',target:0},voteStage),true);
+assert.equal(M.accept(r,3,{type:'imp-vote',target:2},voteStage),true);
+assert.equal(r.phase,'result');assert.equal(M.tally(r).caught,true);assert.deepEqual([...M.tally(r).counts],[1,0,3,0]);safe(r);
+assert.equal(M.accept(r,3,{type:'imp-vote',target:1},voteStage),false);
+r.votes=[2,2,0,0];assert.equal(M.tally(r).caught,false);assert.deepEqual([...M.tally(r).top],[0,2]);
+assert.throws(()=>M.makeRound(people.slice(0,2),0,1,0,'bad'));
+const mp=file('multiplayer.js');assert(mp.includes("action?.type==='imp-vote')return"));assert(mp.includes("a.action?.type==='imp-vote'||a.action?.text"));
+assert(src.includes('data-private class="imp-local"')&&src.includes('data-private class="imp-personal"'));
+const html=file('index.html');assert(html.includes("case 'impostor':window.WachakaImpostor?.renderGuest(d)"));assert(html.includes('Podcast: Impostor'));
+console.log('PASS: 58 palabras, códigos v3 privados, turnos y votos simultáneos, sin voto propio, duplicados ni etapas antiguas; empate y revelación.');

@@ -76,6 +76,7 @@
   return false;
  }
  function dispatch(row){
+  if(window.WachakaImpostor?.dispatch(row))return;
   if(!host||!G||!current||G.busy)return;
   if(JSON.stringify(describe())!==signature){capture();return;}
   const d=current,a=row.action||{};if(!authorize(d,row))return;
@@ -134,7 +135,7 @@
   if(kind==='scene')resetGuest();
   else {const input=q('#bx [data-mp-input]');if(input&&mine())textDraft=input.value;}
  }
- function afterPublicHTML(){paint()}
+ function afterPublicHTML(){paint();window.WachakaImpostor?.afterPublicHTML()}
  function renderGuest(d){
   if(!guest||!d||typeof d.id!=='string'||remote?.id===d.id)return;
   const priorScene=remote?.scene,priorSecret=secretValue,priorText=textDraft;
@@ -149,6 +150,7 @@
   catch(e){if(remote?.id===id){pending=false;paint();say(e.message||'No se pudo enviar. Reintenta.')}}
  }
  function handleGuestClick(e){
+  if(window.WachakaImpostor?.guestClick(e))return;
   // Mantener la lógica del juego bloqueada en el cliente. Permitir solo
   // la selección local y el envío de una acción autorizada al host.
   const input=e.target.closest('#bx [data-mp-input]');if(input&&mine()&&!input.disabled){e.stopImmediatePropagation();return}
@@ -169,5 +171,5 @@
    else if(b.dataset.mpPickAction==='apply')void send({type:'pick',values:[...selection]});
   }
  }
- window.WachakaInteractions={authorize,enableHost(config){host=config},enableGuest(config){guest=config},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null}};
+ window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop()}};
 })();

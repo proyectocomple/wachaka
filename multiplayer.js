@@ -100,7 +100,7 @@ function registerFastPlayer(code){
  })();
 }
 async function broadcastAction(code,stage,action,request){
- const signer=guestSigners.get(code);if(!signer?.registered||action?.text)return; // text is kept on the authenticated RPC
+ const signer=guestSigners.get(code);if(!signer?.registered||action?.text||action?.type==='imp-vote')return; // texto y votos secretos solo por RPC autenticado
  const row={seq:1,at_ms:0,kind:'action',payload:{playerId:signer.id,stage,action,request}};
  const packet=await packFastEvents(code,[row],signer.identity.privateKey);
  if(packet)roomSignal(code).send('fast-action',{...packet,playerId:signer.id});
@@ -274,7 +274,7 @@ export function watchActions(code,hostKey,onAction,onError=console.error){
   fastInFlight++;
   try{
    const rows=await verifyFastEvents(code,packet,key),row=rows[0],a=row?.payload;
-   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.text)return;
+   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.type==='imp-vote'||a.action?.text)return;
    seenRequests.add(player+':'+a.request);if(seenRequests.size>1024)seenRequests.delete(seenRequests.values().next().value);
    try{dispatchOnce({player_id:player,stage:a.stage,action:a.action})}catch(e){console.error('[Wachaka fast action]',e)}
   }finally{fastInFlight--}
