@@ -2921,47 +2921,69 @@ window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'
 // ===== WACHAKA MULTIPLAYER BRIDGE =====
 let lastRemoteHtml = '';
 window.WachakaBridge = {
-  getCharacter: () => clean(S),
-  getPlayers: () => PL.map(p => ({ ...p })),
+  getCharacter() {
+    return clean(S);
+  },
+  getPlayers() {
+    return PL.map(p => clean(p));
+  },
   setPlayers(rows) {
-    PL = (rows || [])
-      .map(p => p.character)
+    // La sala almacena { id, character, joined_at }.
+    PL = (Array.isArray(rows) ? rows : [])
+      .map(row => row && (row.character || row))
       .filter(Boolean)
-      .map(p => clean(p));
+      .map(character => clean(character));
     editing = -1;
     renderRoster();
     draw();
   },
   getPublicView() {
-    const copy = $('#game').cloneNode(true);
+    const source = $('#game');
+    if (!source || source.hidden) return '';
+    const copy = source.cloneNode(true);
+
+    // Nunca transmitir el panel de moderación ni elementos privados.
     copy.querySelector('#host')?.remove();
     copy.querySelectorAll(
-      'button,input,select,textarea,dialog,[hidden],[data-secret],[data-answer],.secret,.answer'
+      '[hidden], [data-secret], [data-answer], [data-private], ' +
+      '.secret, .answer, .private, dialog, input, textarea, select, form'
     ).forEach(el => el.remove());
+
+    // Mantener los elementos visuales (p. ej. reparto de sorbos),
+    // pero quitar controles que alteran la partida.
+    copy.querySelectorAll('button').forEach(button => {
+      const action = (button.getAttribute('onclick') || '').toLowerCase();
+      const label = (button.textContent || '').trim().toLowerCase();
+      if (/nextturn|roll\(/.test(action) || /siguiente turno|tirar el dado/.test(label)) {
+        button.remove();
+      } else {
+        button.disabled = true;
+        button.removeAttribute('onclick');
+        button.setAttribute('aria-disabled', 'true');
+        button.style.cursor = 'default';
+      }
+    });
+
     copy.querySelectorAll('[style*="overflow"]').forEach(el => {
       el.style.maxHeight = 'none';
       el.style.overflow = 'visible';
     });
     return copy.innerHTML;
   },
-  
   showRemoteView(html) {
-    if (html === lastRemoteHtml) return;
+    if (typeof html !== 'string' || !html || html === lastRemoteHtml) return;
     lastRemoteHtml = html;
-
     document.body.dataset.role = 'player';
     document.body.dataset.screen = 'game';
     $('#setup').hidden = true;
     $('#sheetT').hidden = true;
-
-    requestAnimationFrame(() => {
-      const game = $('#game');
-      game.innerHTML = html;
-      game.hidden = false;
-      game.querySelector('#host')?.remove();
-    });
+    const game = $('#game');
+    game.innerHTML = html;
+    game.hidden = false;
+    game.querySelector('#host')?.remove();
   }
-  
+};
+
 document.body.dataset.screen='setup';
 renderRoster();draw();
 
@@ -2970,174 +2992,228 @@ renderRoster();draw();
 <script type="module">
 import {
   createRoom,
+  getRoom,
   joinRoom,
   publishState,
   watchRoom
 } from './multiplayer.js';
 
 const bridge = window.WachakaBridge;
+const $ = selector => document.querySelector(selector);
+const state = { role: null, code: null, stop: null, observer: null,
+  timer: null, publishing: false, publishAgain: false, lastSent: '' };
 
-let role = null;
-let roomCode = null;
-let roomPlayers = [];
-let unsubscribe = null;
-let publishTimer = null;
+if (!bridge) throw new Error('No se inicializó WachakaBridge. Revisa el script principal.');
 
-const $ = s => document.querySelector(s);
-
-const ui = document.createElement('section');
-ui.id = 'mp-entry';
-
-ui.innerHTML = `
-  <div style="
-    position:fixed;inset:0;z-index:9999;
-    background:var(--bg,#171513);
-    display:grid;place-content:center;
-    gap:16px;padding:24px;text-align:center;
-    color:var(--fg,#fff);
-  ">
-    <h1>WACHAKA</h1>
-    <p>Juego multijugador</p>
-    <button id="mp-host" class="btn pri">Hostear partida</button>
-    <button id="mp-join" class="btn">Unirse con código</button>
-  </div>
+const overlay = document.createElement('section');
+overlay.id = 'mp-entry';
+overlay.innerHTML = `
+  <div class="mp-cover">
+    <div class="mp-panel">
+      <div class="mp-mark">W</div>
+      <p class="mp-kicker">JUEGO DE CARRETE</p>
+      <h1>WACHAKA</h1>
+      <p class="mp-sub">Una mesa, varios celulares y una sola partida.</p>
+      <button id="mp-host" class="btn pri mp-action">Hostear partida</button>
+      <button id="mp-join" class="btn mp-action">Unirse con código</button>
+      <small class="mp-foot">No necesitan estar en el mismo Wi-Fi.</small>
+    </div>
+  </div>`;
+const style = document.createElement('style');
+style.textContent = `
+#mp-entry{position:relative;z-index:10000}.mp-cover{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:var(--bg,#171513);color:var(--fg,#fff)}
+.mp-panel{width:min(100%,390px);display:grid;gap:13px;text-align:center;padding:30px 24px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:22px;background:var(--card,#211e1b);box-shadow:0 24px 80px #0008}
+.mp-mark{margin:auto;width:58px;height:58px;display:grid;place-items:center;border-radius:18px;background:var(--accent,#d69b45);color:#171513;font-size:30px;font-weight:900}
+.mp-kicker{margin:8px 0 0;font-size:10px;letter-spacing:.22em;opacity:.65}.mp-panel h1{margin:0;font-size:clamp(38px,10vw,54px);letter-spacing:.08em}.mp-sub{margin:0 0 10px;opacity:.72}.mp-action{width:100%;min-height:48px}.mp-foot{margin-top:5px;opacity:.55}
+.mp-room{padding:14px;margin:0 0 14px}.mp-code{font-size:30px;letter-spacing:.18em;font-weight:900;margin:5px 0}.mp-status{font-size:13px;opacity:.75}.mp-row{display:flex;gap:8px;align-items:center}.mp-row input{min-width:0;flex:1;text-transform:uppercase}.mp-error{color:#e88b7e;font-size:13px;min-height:18px}
 `;
-
-document.body.prepend(ui);
+document.head.append(style);
+document.body.prepend(overlay);
 $('#setup').hidden = true;
 $('#game').hidden = true;
 
-// HOST
-$('#mp-host').onclick = async () => {
+function showError(target, error) {
+  const message = error?.message || String(error || 'Error desconocido');
+  const node = target?.querySelector('.mp-error');
+  if (node) node.textContent = message;
+  else alert(message);
+  console.error('[Wachaka MP]', error);
+}
+function setBusy(button, busy, label) {
+  if (!button) return;
+  if (busy) {
+    button.dataset.oldText = button.textContent;
+    button.disabled = true;
+    button.textContent = label || 'Conectando…';
+  } else {
+    button.disabled = false;
+    if (button.dataset.oldText) button.textContent = button.dataset.oldText;
+  }
+}
+function stopWatching() {
+  if (state.stop) state.stop();
+  state.stop = null;
+  if (state.observer) state.observer.disconnect();
+  state.observer = null;
+  clearTimeout(state.timer);
+}
+function roomCard(code, description) {
+  const card = document.createElement('section');
+  card.className = 'card mp-room';
+  card.innerHTML = `
+    <div class="mp-status">${description}</div>
+    <div class="mp-code"></div>
+    <div class="mp-row">
+      <button class="btn" type="button" id="mp-copy">Copiar código</button>
+      <button class="btn" type="button" id="mp-back">Salir</button>
+    </div>
+    <p class="mp-status" id="mp-count">Esperando jugadores…</p>
+    <p class="mp-error"></p>`;
+  card.querySelector('.mp-code').textContent = code;
+  card.querySelector('#mp-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(code); card.querySelector('#mp-copy').textContent = '¡Copiado!'; }
+    catch { card.querySelector('.mp-error').textContent = 'No se pudo copiar; comparte el código manualmente.'; }
+  };
+  card.querySelector('#mp-back').onclick = () => location.reload();
+  return card;
+}
+
+function showSetup() {
+  overlay.remove();
+  $('#setup').hidden = false;
+  $('#game').hidden = true;
+  document.body.dataset.role = state.role;
+  document.body.dataset.screen = 'setup';
+}
+
+// HOST: crea la sala y conserva el editor/controles originales.
+$('#mp-host').onclick = async event => {
+  const button = event.currentTarget;
+  setBusy(button, true, 'Creando sala…');
   try {
-    const room = await createRoom({});
-    role = 'host';
-    roomCode = room.code;
+    const room = await createRoom({ view: null });
+    state.role = 'host';
+    state.code = room.code;
+    showSetup();
+    const card = roomCard(room.code, 'Comparte este código para invitar jugadores');
+    $('#setup').prepend(card);
 
-    ui.remove();
-    $('#setup').hidden = false;
-
-    const info = document.createElement('div');
-    info.className = 'card';
-    info.style.padding = '14px';
-    info.innerHTML = `
-      <b>Sala: ${roomCode}</b>
-      <button class="btn" id="mp-copy">Copiar código</button>
-      <p>Esperando jugadores...</p>
-    `;
-    $('#setup').prepend(info);
-
-    $('#mp-copy').onclick = () =>
-      navigator.clipboard.writeText(roomCode);
-
-    unsubscribe = watchRoom(roomCode, data => {
-      if (data.status === 'lobby') {
-        roomPlayers = data.players || [];
-        bridge.setPlayers(roomPlayers);
+    state.stop = watchRoom(room.code, data => {
+      if (data.status === 'lobby' && Array.isArray(data.players)) {
+        bridge.setPlayers(data.players);
+        card.querySelector('#mp-count').textContent =
+          `${data.players.length} jugador${data.players.length === 1 ? '' : 'es'} conectado${data.players.length === 1 ? '' : 's'}`;
       }
     });
 
-    // Publicar al iniciar y ante cambios visuales de la partida
     const game = $('#game');
-    const observer = new MutationObserver(schedulePublish);
+    state.observer = new MutationObserver(schedulePublish);
+    state.observer.observe(game, { childList: true, subtree: true,
+      characterData: true, attributes: true });
 
-    observer.observe(game, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true
-    });
-
-  } catch (e) {
-    alert('Error creando sala: ' + e.message);
+    // El botón original de inicio sigue siendo del host.
+    const start = $('#go');
+    start?.addEventListener('click', () => setTimeout(() => {
+      document.body.dataset.role = 'host';
+      schedulePublish();
+    }, 100), true);
+  } catch (error) {
+    showError(overlay, error);
+    setBusy(button, false);
   }
 };
 
-// JUGADOR: primero crea su personaje
+// JUGADOR: personaliza primero; el código se introduce en el mismo paso.
 $('#mp-join').onclick = () => {
-  ui.remove();
-  role = 'player';
-
-  $('#setup').hidden = false;
+  state.role = 'player';
+  showSetup();
   $('#roster').hidden = true;
+  $('#go').hidden = true;
+  const panel = document.createElement('section');
+  panel.className = 'card mp-room';
+  panel.innerHTML = `
+    <h3>Tu personaje y la sala</h3>
+    <p class="mp-status">Personaliza tu personaje arriba, escribe el código y entra.</p>
+    <div class="mp-row">
+      <input id="mp-code" maxlength="5" autocomplete="off" placeholder="CÓDIGO" aria-label="Código de sala">
+      <button id="mp-enter" class="btn pri" type="button">Entrar</button>
+    </div>
+    <p class="mp-error"></p>`;
+  $('#setup').prepend(panel);
+  const input = panel.querySelector('#mp-code');
+  input.addEventListener('input', () => input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0,5));
+  input.addEventListener('keydown', event => { if (event.key === 'Enter') panel.querySelector('#mp-enter').click(); });
 
-  const joinBox = document.createElement('section');
-  joinBox.className = 'card';
-  joinBox.style.padding = '16px';
-  joinBox.innerHTML = `
-    <h3>Unirse al carrete</h3>
-    <input id="mp-code" maxlength="5"
-      placeholder="Código de sala"
-      style="text-transform:uppercase">
-    <button id="mp-enter" class="btn pri">
-      Entrar a la partida
-    </button>
-  `;
-
-  $('#setup').append(joinBox);
-
-  $('#mp-enter').onclick = async () => {
+  panel.querySelector('#mp-enter').onclick = async event => {
+    const button = event.currentTarget;
+    const code = input.value.trim();
+    const character = bridge.getCharacter();
+    if (!character?.name?.trim()) {
+      panel.querySelector('.mp-error').textContent = 'Primero escribe el nombre de tu personaje.';
+      return;
+    }
+    if (code.length !== 5) {
+      panel.querySelector('.mp-error').textContent = 'El código debe tener 5 caracteres.';
+      return;
+    }
+    setBusy(button, true, 'Entrando…');
     try {
-      const character = bridge.getCharacter();
-      if (!character.name.trim()) {
-        alert('Ponle nombre a tu personaje');
-        return;
-      }
-
-      const code = $('#mp-code').value.trim().toUpperCase();
-      if (!code) return;
-
-      const room = await joinRoom(code, character);
-      roomCode = code;
-
+      const currentRoom = await getRoom(code);
+      if (currentRoom.status !== 'lobby') throw new Error('La partida ya comenzó o terminó. Pide al host un nuevo código.');
+      const result = await joinRoom(code, character);
+      state.code = code;
+      const room = result.room || await getRoom(code);
+      panel.remove();
       $('#setup').hidden = true;
-
-      unsubscribe = watchRoom(roomCode, data => {
-        if (data.state?.view) {
-          bridge.showRemoteView(data.state.view);
-        }
+      state.stop = watchRoom(code, data => {
+        if (data.state?.view) bridge.showRemoteView(data.state.view);
       });
-
-      if (room.room.state?.view) {
-        bridge.showRemoteView(room.room.state.view);
+      if (room.state?.view) bridge.showRemoteView(room.state.view);
+      else {
+        const waiting = document.createElement('section');
+        waiting.className = 'card mp-room';
+        waiting.innerHTML = '<h3>Conectado a la sala</h3><p class="mp-status">Esperando que el host inicie la partida…</p>';
+        $('#game').hidden = false;
+        $('#game').replaceChildren(waiting);
       }
-
-    } catch (e) {
-      alert('No se pudo entrar: ' + e.message);
+    } catch (error) {
+      showError(panel, error);
+      setBusy(button, false);
     }
   };
 };
 
-// PUBLICACIÓN DEL HOST
 function schedulePublish() {
-  if (role !== 'host' || $('#game').hidden) return;
-
-  clearTimeout(publishTimer);
-  publishTimer = setTimeout(publish, 600);
+  if (state.role !== 'host' || $('#game').hidden) return;
+  clearTimeout(state.timer);
+  state.timer = setTimeout(publish, 650);
 }
-
-let lastPublished = '';
 async function publish() {
-  if (role !== 'host' || $('#game').hidden) return;
+  if (state.role !== 'host' || $('#game').hidden || !state.code) return;
+  if (state.publishing) { state.publishAgain = true; return; }
+  const view = bridge.getPublicView();
+  if (!view || view === state.lastSent) return;
+  state.publishing = true;
+  state.lastSent = view;
   try {
-    const view = bridge.getPublicView();
-    if (view === lastPublished) return; // evita mandar lo mismo
-    lastPublished = view;
-
-    const players = bridge.getPlayers().map((character, i) => ({
-      ...(roomPlayers[i] || {}),
-      character
+    const players = bridge.getPlayers().map((character, index) => ({
+      id: `host-player-${index}`, character
     }));
-    roomPlayers = players;
-    await publishState(roomCode, { view }, players, 'playing');
-  } catch (e) {
-    console.error('Error sincronizando Wachaka:', e);
+    await publishState(state.code, {
+      view,
+      revision: Date.now(),
+      updatedAt: new Date().toISOString()
+    }, players, 'playing');
+  } catch (error) {
+    state.lastSent = ''; // permite reintentar en el siguiente cambio
+    console.error('[Wachaka MP] No se pudo publicar el estado:', error);
+  } finally {
+    state.publishing = false;
+    if (state.publishAgain) { state.publishAgain = false; schedulePublish(); }
   }
 }
 
-window.addEventListener('beforeunload', () => {
-  unsubscribe?.();
-});
+window.addEventListener('pagehide', stopWatching);
 </script>  
   
 </body>
