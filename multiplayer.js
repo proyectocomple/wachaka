@@ -2,7 +2,7 @@
    nunca colocar una service_role aquí. */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const SUPABASE_URL = 'https://pzqnrtrddjniamjzdjcs.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_7qiGCTbbXEKlzmc688W2CA_NuVdiUdd';
+const SUPABASE_ANON_KEY = 'sb_publishable_7qiGCTbbXEKlzmc688W2CA_NuVdiUDd';
 let client;
 function db(){
   if(!client){
@@ -50,17 +50,23 @@ export async function publishEvents(code, hostKey, events) {
 }
 export function watchRoom(code,onUpdate,onError=console.error){
   let closed=false,busy=false;
-  const cleanCode = String(code || '').trim().toUpperCase();
-  const channel = db().channel('wachaka-room-' + cleanCode + '-' + makeToken())
-  .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wachaka_rooms', filter: 'code=eq.' + cleanCode }, () => void refresh())
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wachaka_events', filter: 'room_code=eq.' + cleanCode }, () => void refresh())
-  .subscribe(() => void refresh());
+  const cleanCode=String(code||'').trim().toUpperCase();
+  const refresh=async()=>{
+    if(closed||busy)return;
+    busy=true;
+    try{const room=await getRoom(cleanCode);if(!closed)onUpdate(room);}
+    catch(error){if(!closed)onError(error);}
+    finally{busy=false;}
+  };
+  const channel=db().channel('wachaka-room-'+cleanCode+'-'+makeToken())
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'wachaka_rooms',filter:'code=eq.'+cleanCode},()=>void refresh())
     .subscribe(()=>void refresh());
   const timer=setInterval(refresh,1800);void refresh();
   return ()=>{closed=true;clearInterval(timer);void db().removeChannel(channel);};
 }
 export function watchEvents(code,onRows,onError=console.error){
   let closed=false,busy=false,again=false,contiguous=0;
+  const cleanCode=String(code||'').trim().toUpperCase();
   const received=new Set();
   const accept=rows=>{
     if(closed)return;
@@ -75,9 +81,9 @@ export function watchEvents(code,onRows,onError=console.error){
       do {
         const before=contiguous;
         const {data,error}=await db().from('wachaka_events').select('seq,at_ms,kind,payload')
-          .eq('room_code',code).gt('seq',before).order('seq',{ascending:true}).limit(100);
+          .eq('room_code',cleanCode).gt('seq',before).order('seq',{ascending:true}).limit(100);
         if(error)throw error;accept(data||[]);
-        if(data.length<100||contiguous===before)break;
+        if((data||[]).length<100||contiguous===before)break;
       }while(!closed);
       if(!closed)onError(null);
     }catch(e){if(!closed)onError(e);}
