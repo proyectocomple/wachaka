@@ -1,8 +1,8 @@
 /* Wachaka multiplayer: capa de red inicial para demo. No modifica el juego original. */
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const SUPABASE_URL = 'PEGA_AQUI_TU_PROJECT_URL';
-const SUPABASE_ANON_KEY = 'PEGA_AQUI_TU_ANON_KEY';
+const SUPABASE_URL = 'https://pzqnrtrddjniamjzdjcs.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_7qiGCTbbXEKlzmc688W2CA_NuVdiUDd';
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const makeCode = () => Math.random().toString(36).slice(2, 7).toUpperCase();
