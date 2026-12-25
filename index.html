@@ -2918,9 +2918,227 @@ window.render_game_to_text=()=>JSON.stringify({
 });
 window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'}};
 
+// ===== WACHAKA MULTIPLAYER BRIDGE =====
+window.WachakaBridge = {
+  getCharacter: () => clean(S),
+
+  getPlayers: () => PL.map(p => ({...p})),
+
+  setPlayers(rows) {
+    PL = (rows || [])
+      .map(p => p.character)
+      .filter(Boolean)
+      .map(p => clean(p));
+
+    editing = -1;
+    renderRoster();
+    draw();
+  },
+
+  getPublicView() {
+    const copy = $('#game').cloneNode(true);
+
+    // Eliminar información y controles privados
+    copy.querySelector('#host')?.remove();
+    copy.querySelectorAll(
+      'button,input,select,textarea,dialog,[hidden],' +
+      '[data-secret],[data-answer],.secret,.answer'
+    ).forEach(el => el.remove());
+
+    return copy.innerHTML;
+  },
+
+  showRemoteView(html) {
+    $('#setup').hidden = true;
+    $('#game').innerHTML = html;
+    $('#game').hidden = false;
+    $('#host')?.remove();
+    $('#sheetT').hidden = true;
+    document.body.dataset.screen = 'game';
+  }
+};
+  
 document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
+
+<script type="module">
+import {
+  createRoom,
+  joinRoom,
+  publishState,
+  watchRoom
+} from './multiplayer.js';
+
+const bridge = window.WachakaBridge;
+
+let role = null;
+let roomCode = null;
+let roomPlayers = [];
+let unsubscribe = null;
+let publishTimer = null;
+
+const $ = s => document.querySelector(s);
+
+const ui = document.createElement('section');
+ui.id = 'mp-entry';
+
+ui.innerHTML = `
+  <div style="
+    position:fixed;inset:0;z-index:9999;
+    background:var(--bg,#171513);
+    display:grid;place-content:center;
+    gap:16px;padding:24px;text-align:center;
+    color:var(--fg,#fff);
+  ">
+    <h1>WACHAKA</h1>
+    <p>Juego multijugador</p>
+    <button id="mp-host" class="btn pri">Hostear partida</button>
+    <button id="mp-join" class="btn">Unirse con código</button>
+  </div>
+`;
+
+document.body.prepend(ui);
+$('#setup').hidden = true;
+$('#game').hidden = true;
+
+// HOST
+$('#mp-host').onclick = async () => {
+  try {
+    const room = await createRoom({});
+    role = 'host';
+    roomCode = room.code;
+
+    ui.remove();
+    $('#setup').hidden = false;
+
+    const info = document.createElement('div');
+    info.className = 'card';
+    info.style.padding = '14px';
+    info.innerHTML = `
+      <b>Sala: ${roomCode}</b>
+      <button class="btn" id="mp-copy">Copiar código</button>
+      <p>Esperando jugadores...</p>
+    `;
+    $('#setup').prepend(info);
+
+    $('#mp-copy').onclick = () =>
+      navigator.clipboard.writeText(roomCode);
+
+    unsubscribe = watchRoom(roomCode, data => {
+      if (data.status === 'lobby') {
+        roomPlayers = data.players || [];
+        bridge.setPlayers(roomPlayers);
+      }
+    });
+
+    // Publicar al iniciar y ante cambios visuales de la partida
+    const game = $('#game');
+    const observer = new MutationObserver(schedulePublish);
+
+    observer.observe(game, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true
+    });
+
+  } catch (e) {
+    alert('Error creando sala: ' + e.message);
+  }
+};
+
+// JUGADOR: primero crea su personaje
+$('#mp-join').onclick = () => {
+  ui.remove();
+  role = 'player';
+
+  $('#setup').hidden = false;
+  $('#roster').hidden = true;
+
+  const joinBox = document.createElement('section');
+  joinBox.className = 'card';
+  joinBox.style.padding = '16px';
+  joinBox.innerHTML = `
+    <h3>Unirse al carrete</h3>
+    <input id="mp-code" maxlength="5"
+      placeholder="Código de sala"
+      style="text-transform:uppercase">
+    <button id="mp-enter" class="btn pri">
+      Entrar a la partida
+    </button>
+  `;
+
+  $('#setup').append(joinBox);
+
+  $('#mp-enter').onclick = async () => {
+    try {
+      const character = bridge.getCharacter();
+      if (!character.name.trim()) {
+        alert('Ponle nombre a tu personaje');
+        return;
+      }
+
+      const code = $('#mp-code').value.trim().toUpperCase();
+      if (!code) return;
+
+      const room = await joinRoom(code, character);
+      roomCode = code;
+
+      $('#setup').hidden = true;
+
+      unsubscribe = watchRoom(roomCode, data => {
+        if (data.state?.view) {
+          bridge.showRemoteView(data.state.view);
+        }
+      });
+
+      if (room.room.state?.view) {
+        bridge.showRemoteView(room.room.state.view);
+      }
+
+    } catch (e) {
+      alert('No se pudo entrar: ' + e.message);
+    }
+  };
+};
+
+// PUBLICACIÓN DEL HOST
+function schedulePublish() {
+  if (role !== 'host' || $('#game').hidden) return;
+
+  clearTimeout(publishTimer);
+  publishTimer = setTimeout(publish, 250);
+}
+
+async function publish() {
+  if (role !== 'host' || $('#game').hidden) return;
+
+  try {
+    const players = bridge.getPlayers().map((character, i) => ({
+      ...(roomPlayers[i] || {}),
+      character
+    }));
+
+    roomPlayers = players;
+
+    await publishState(
+      roomCode,
+      { view: bridge.getPublicView() },
+      players,
+      'playing'
+    );
+
+  } catch (e) {
+    console.error('Error sincronizando Wachaka:', e);
+  }
+}
+
+window.addEventListener('beforeunload', () => {
+  unsubscribe?.();
+});
+</script>  
+  
 </body>
 </html>
