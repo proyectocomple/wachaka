@@ -47,3 +47,6 @@ El host transmite los eventos públicos mediante un canal Realtime firmado con u
 
 ## v3.4 · Interfaz
 Ambos tipos de reparto muestran los mismos avatares con nombre, cervezas y cantidad asignada. Seleccionar o deseleccionar mantiene las reglas originales: cantidad por persona o total a distribuir. El resumen muestra los sorbos de cada jugador. Se pulió la entrada, lobby, editor, panel de turno, cartas, controles, lista de jugadores, reglas y moderación, con ajustes compactos para móvil y tema oscuro. No cambia la arquitectura de sincronización ni requiere nuevo SQL.
+
+## v3.5 · Reparto limpio
+El selector vuelve a mostrar personajes sueltos, sin tarjetas, nombres visibles ni anillos. Al seleccionar, las cervezas aparecen a su lado con el número correspondiente. Se mantienen los nombres accesibles, ambos modos de reparto, el resumen compacto y todas las demás mejoras de interfaz.
