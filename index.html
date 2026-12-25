@@ -1874,8 +1874,10 @@ const pigSvg=h=>{const w=h*48/85;return `<svg class="av pigav" viewBox="-26 -43 
 const avx=(p,h,v)=>p&&p.pigOn?pigSvg(h):build(p,h,v).replace('role="img" aria-label="Personaje"','aria-hidden="true"');
 const IC=(k,s=20,c='currentColor')=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${c}" style="color:${c}" aria-hidden="true">${ICP[k]}</svg>`;
 
-let tt;const say=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)};
+let tt;const say=(m,ms)=>{mpEmit('toast',{message:String(m),ms:ms||2200});const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)};
 const toast=say;
+let mpSend=null, mpQuiet=false;
+const mpEmit=(kind,payload={})=>{if(mpSend&&!$('#game').hidden)mpSend(kind,payload)};
 
 /* =====================================================================
    Audio
@@ -2002,12 +2004,12 @@ function musicStep(s,off,sd){if(MUS.tr==='kio')return loungeStep(s,off,sd);const
 function musicTick(){if(!MUS.on)return;if(mute){musicStop(true);return}const sd=60/(MUS.tr==='kio'?96:102)/4;
  while(MUS.next<ACX.currentTime+.35){musicStep(MUS.step,MUS.next-ACX.currentTime,sd);MUS.step=(MUS.step+1)%(MUS.tr==='kio'?128:64);MUS.next+=sd}
  if(ACX.currentTime-MUS.began>26)musicStop()}
-function musicStart(tr){tr=tr||'boti';if(mute)return;if(MUS.on){if(MUS.tr===tr)return;musicStop(true)}try{actx();if(ACX.state!=='running')ACX.resume();const T=ACX.currentTime;
+function musicStart(tr){tr=tr||'boti';mpEmit('music',{track:tr});if(mute)return;if(MUS.on){if(MUS.tr===tr)return;musicStop(true)}try{actx();if(ACX.state!=='running')ACX.resume();const T=ACX.currentTime;
  MUS.tr=tr;MUS.on=1;MUS.step=0;MUS.next=T+.1;MUS.began=T;MB.gain.cancelScheduledValues(T);MB.gain.setValueAtTime(.0001,T);MB.gain.exponentialRampToValueAtTime(.8,T+.5);MUS.id=setInterval(musicTick,90);musicTick()}catch(e){MUS.on=0}}
-function musicStop(fast){if(!MUS.on)return;MUS.on=0;clearInterval(MUS.id);try{const T=ACX.currentTime;MB.gain.cancelScheduledValues(T);MB.gain.setValueAtTime(Math.max(.0001,MB.gain.value),T);MB.gain.exponentialRampToValueAtTime(.0001,T+(fast?.08:.9))}catch(e){}}
+function musicStop(fast){mpEmit('music',{track:null,fast:!!fast});if(!MUS.on)return;MUS.on=0;clearInterval(MUS.id);try{const T=ACX.currentTime;MB.gain.cancelScheduledValues(T);MB.gain.setValueAtTime(Math.max(.0001,MB.gain.value),T);MB.gain.exponentialRampToValueAtTime(.0001,T+(fast?.08:.9))}catch(e){}}
 
 const VIB={dl:[25],land:[18],cheers:[20,40,20],bad:[60],boom:[90],siren:[40,40,40],start:[30]};
-function sfx(n,k){if(mute||!SFX[n])return;if(VIB[n]&&navigator.vibrate)navigator.vibrate(VIB[n]);if(n==='sip'){const w=performance.now();if(w-SIPT<350)return;SIPT=w}try{actx();if(ACX.state!=='running')ACX.resume();SFX[n](k)}catch(e){}}
+function sfx(n,k){if(mpQuiet)return;mpEmit('sound',{name:n,arg:k});if(mute||!SFX[n])return;if(VIB[n]&&navigator.vibrate)navigator.vibrate(VIB[n]);if(n==='sip'){const w=performance.now();if(w-SIPT<350)return;SIPT=w}try{actx();if(ACX.state!=='running')ACX.resume();SFX[n](k)}catch(e){}}
 document.addEventListener('click',e=>{if(e.target.closest('.btn:not(:disabled),.pk,.tab'))sfx('tap')},true);
 $('#snd').onclick=()=>{mute=!mute;if(mute)musicStop(true);$('#snd').setAttribute('aria-pressed',String(!mute));$('#snd-i').setAttribute('href',mute?'#i-mute':'#i-sound');say(mute?'Sonido silenciado':'Sonido activado');if(!mute)sfx('pop')};
 
@@ -2295,7 +2297,7 @@ function placeAll(hopIdx=-1){if(!G)return;const by={};G.players.forEach((p,i)=>{
    pp&&pp.animate&&pp.animate([{transform:'scale(1.22,.8)'},{transform:'translateY(-34px) scale(1.1,1.28) rotate(-9deg)',offset:.38},{transform:'translateY(-24px) scale(1.18) rotate(8deg)',offset:.68},{transform:'scale(1.24,.78)',offset:.88},{transform:'none'}],{duration:480,easing:EA});
    sh&&sh.animate&&sh.animate([{transform:'scale(1)'},{transform:'scale(.5)',opacity:.1,offset:.4},{transform:'scale(1.15)',offset:.88},{transform:'none'}],{duration:480,easing:EA})}
  })}
- document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus()}
+ document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus();if(hopIdx<0)mpCapture('board')}
 
 /* =====================================================================
    Dado y cartas
@@ -2332,7 +2334,7 @@ function startGame(){if(!PL.length)return;musicStop(true);
  if(editing>=0){editing=-1;S.name=''}
  G={players:PL.map(p=>({...p,pos:0,sips:0,_s:0,items:[],joker:0,jail:0,pigOn:false,reto:null,seco:0,last:null})),cur:0,deck:mkDeck(),kings:0,rules:[],busy:0,cv:'',turns:0,casc:1,log:[],pigQ:[],patos:[],rbo:-1,hc:-1,gf:-1};
  $('#setup').hidden=true;$('#game').hidden=false;document.body.dataset.screen='game';
- buildBoard();sfx('start');turnUI();scrollTo(0,0)}
+ buildBoard();mpCapture('board');sfx('start');turnUI();scrollTo(0,0)}
 $('#go').onclick=startGame;
 function tkAv(p){return avx(p,118).replace(/style="height:([\d.]+)px;width:([\d.]+)px"/,(m,h,w)=>`height="${h}" width="${w}" x="${(-w/2).toFixed(1)}" y="${-h}"`)}
 function refreshTk(i){const e=$('#tk'+i);if(e&&G){const f=e.querySelector('.fl2');if(f)f.innerHTML=tkAv(G.players[i])}}
@@ -2368,23 +2370,23 @@ function renderSide(){
   const open=G.rbo===i&&p.reto?`<p class="rtx"><b>Reto:</b> ${esc(p.reto.t)}</p>`:'';
   const bb=p.seco?`<span class="bb" title="Al seco ×${p.seco}" aria-label="Al seco ${p.seco} veces">${'🍺'.repeat(p.seco)}</span>`:'';
   return `<li class="pl${i===G.cur?' cu':''}"><span class="face${G.away===i||G.back===i?' away':''}${p.jail?' caged':''}">${avx(p,78)}</span><span class="pn"><span class="nrw"><b>${esc(p.name)}</b>${its}</span>${i===G.cur?'<small>Su turno</small>':''}</span><span class="swr">${bb}<b class="sip${p.sips!==p._s?' bump':''}" aria-label="${p.sips} sorbos">${p.sips}</b></span><div class="pm">${ch.join('')}</div>${open}</li>`}).join('');
- $('#rls').innerHTML=G.rules.map((r,i)=>`<li${i===G.rules.length-1&&G.rc!==G.rs?' class="new"':''}><small>Regla ${i+1} · quedan ${Math.max(1,r.until-G.turns)} turnos</small>${r.t}</li>`).join('')||'<li class="empty">Todavía no hay reglas.</li>';G.rs=G.rc;G.players.forEach(p=>p._s=p.sips);renderHost();syncStatus()}
+ $('#rls').innerHTML=G.rules.map((r,i)=>`<li${i===G.rules.length-1&&G.rc!==G.rs?' class="new"':''}><small>Regla ${i+1} · quedan ${Math.max(1,r.until-G.turns)} turnos</small>${r.t}</li>`).join('')||'<li class="empty">Todavía no hay reglas.</li>';G.rs=G.rc;G.players.forEach(p=>p._s=p.sips);renderHost();syncStatus();mpCapture('side')}
 function renderHost(){if(!G)return;const n=G.players.length;
  $('#hsub').textContent=`Ronda ${Math.floor(G.turns/n)+1} · Cascada en ${G.casc} · Reyes ${G.kings}/4 · Mazo ${G.deck.length}`;
  $('#hgrid').innerHTML=G.players.map((p,i)=>`<div class="hrow"><span>${esc(p.name)}</span><button type="button" class="btn hb${G.hc===i?' arm':''}" data-h="${i}">${G.hc===i?'¿Confirmar +1?':'+1 sorbo'}</button></div>`).join('');
  $('#hlog').innerHTML=G.log.slice(-8).reverse().map(e=>{if(e.txt)return `<li class="sv">${e.txt}</li>`;const q=G.players[e.i],nm=q?esc(q.name):'?';return `<li>${nm} +${e.n}${e.seco?' (al seco)':''}${e.why?` · ${esc(e.why)}`:''}</li>`}).join('')||'<li>Sin movimientos todavía.</li>'}
 const tb=()=>{const p=cu(),nq=G.players[(G.cur+1)%G.players.length],nx=nq!==p?`<span class="nx">Luego: ${esc(nq.name)}</span>`:'';return `<div class="turnbar${G.nt?' in':''}"><div class="mini tba"${G.jmp?' style="opacity:0"':''}>${avx(p,120)}</div><div><small>Turno de</small><h2>${esc(p.name)}</h2>${nx}</div></div>`};
-const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function turnUI(){const p=cu();G.busy=0;renderSide();
  const tk=$('#tk'+G.cur);if(tk)tk.parentNode.appendChild(tk);
  placeAll();
  G.nt=1;G.jmp=1;show(p.jail?frame('bot',botScene('cage',p)+`<p>${esc(p.name)} sigue en la jaula por manejar ebrio. <b>Pierde este turno.</b></p>`)+`<button class="btn pri" type="button" onclick="freeJail()">Cumplir condena</button>`:`<div id="die">${die(1)}</div><button class="btn pri" type="button" onclick="roll()">Tirar dado</button>`);requestAnimationFrame(()=>requestAnimationFrame(()=>jumpTo(G.cur)))}
 function nextTurn(){musicStop();if(G.pigQ.length)return pigPrompt();const o=G.cur,s=document.querySelector('#bx .tba'),fr=s&&s.getBoundingClientRect();G.turns++;G.gf=-1;expire();G.cur=(G.cur+1)%G.players.length;sfx('turn');if(!G.cur&&G.players.length>1)say('Ronda '+(Math.floor(G.turns/G.players.length)+1));G.back=!SHEET()&&o!==G.cur&&fr&&fr.width?o:-1;turnUI();if(G.back===o)backJump(o,fr,PCOL[o%8])}
 async function roll(){if(G.busy)return;G.busy=1;const p=cu(),d=DBG.die||1+Math.random()*6|0;sfx('dice');
- const dz=$('#die');dz.classList.add('rolling');const rb=$('#bx .pri');if(rb)rb.disabled=true;
- for(let i=0;i<8;i++){dz.innerHTML=die(1+Math.random()*6|0);await sl(70)}
- dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');sfx('dl');const dst=$('#c'+((p.pos+d)%NC));dst&&dst.classList.add('dest');await sl(380);
- for(let i=0;i<d;i++){trailDot(p.pos,PCOL[G.cur%8]);p.pos=(p.pos+1)%NC;placeAll(G.cur);sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<d-1)toast(`${p.name} pasó por la Salida`);await sl(520)}
+ const dz=$('#die');dz.classList.add('rolling');mpEmit('dice',{phase:'start'});const rb=$('#bx .pri');if(rb)rb.disabled=true;
+ for(let i=0;i<8;i++){const face=1+Math.random()*6|0;dz.innerHTML=die(face);mpEmit('dice',{phase:'frame',face});await sl(70)}
+ dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');sfx('dl');const dst=$('#c'+((p.pos+d)%NC));dst&&dst.classList.add('dest');mpEmit('dice',{phase:'land',face:d,dest:(p.pos+d)%NC});await sl(380);
+ for(let i=0;i<d;i++){const from=p.pos;trailDot(from,PCOL[G.cur%8]);p.pos=(from+1)%NC;placeAll(G.cur);mpEmit('hop',{player:G.cur,from,to:p.pos});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<d-1)toast(`${p.name} pasó por la Salida`);await sl(520)}
  await sl(200);landFx(p.pos);resolve(MAP[p.pos])}
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
 const nb='<button class="btn pri" type="button" onclick="nextTurn()">Siguiente turno</button>';
@@ -2460,7 +2462,7 @@ function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck
   case 'nr':b=Math.random()<.5?`<p><b>Yo nunca nunca ${rnd(NUNCA)}.</b> Quienes sí lo han hecho toman 1.</p>`+pick(1)+nb:`<p><b>Rima con «${rnd(RIMAS)}».</b> Rimen en orden, sin repetir. Quien falle toma 2.</p>`+pick(2)+nb;break;
   case 'men':case 'women':{const ws=G.players.filter(q=>q.g===(d.k==='men'?0:1));ws.forEach(q=>drink(q,2));b=`<p>${d.t}</p><p class="ok-t">${ws.length?ws.map(q=>esc(q.name)).join(', ')+(ws.length>1?' toman':' toma')+' 2':'No hay jugadores en esa categoría'}</p>`+nb;break}
   case 'king':{const n=++G.kings;
-   if(n>=4){drink(p,4,{seco:1});G.kings=0;b=`<p><b>¡Cuarto Rey!</b> ${nm} se toma el vaso central al seco.</p><p class="ok-t">${nm} toma 4</p>`;sfx('boom');confetti();const bb=$('#bx');bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake')}
+   if(n>=4){drink(p,4,{seco:1});G.kings=0;b=`<p><b>¡Cuarto Rey!</b> ${nm} se toma el vaso central al seco.</p><p class="ok-t">${nm} toma 4</p>`;sfx('boom');confetti();const bb=$('#bx');bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');mpEmit('shake')}
    else b=`<p><b>Rey ${n} de 4.</b> Al cuarto Rey, vaso central al seco.</p>`;
    b+=nb;break}}
  rk('',b);renderHost()}
@@ -2479,7 +2481,7 @@ function kiosko(){musicStart('kio');const p=cu(),nm=esc(p.name);p.items=p.items|
  if(p.items.length>=3)b=`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span></div><p>${nm} llegó al kiosko, pero ya lleva <b>3 ítems</b> (el máximo). No puede cargar más.</p>`;
  else{const k=rnd(KPOOL),it=ITEMS[k];p.items.push(k);sfx('coin');b=`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div><div class="kitem">${it.svg(64)}<div><b>${it.n}</b><span>${it.d}</span></div></div><p>${nm} lo guarda. Tócalo junto a tu nombre cuando te toque tomar.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`}
  renderSide();show(frame('kio',b)+nb)}
-function itemFx(p,key,sub){const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
+function itemFx(p,key,sub){mpEmit('item',{name:p.name,key,sub});const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
 function useItem(pi,x){const p=G.players[pi],key=p&&p.items[x];if(!key)return;const L=p.last;
  if(key==='boleta')return useBoleta(pi,x);
  if(key!=='luca'&&!(L&&!L.used&&L.n>0&&G.turns-L.t<=1))return say(`${p.name}: no tienes sorbos recientes que evitar`);
@@ -2799,13 +2801,13 @@ function mm(g){const a=G.mm,b=1+Math.random()*13|0;let r,x='';
 
 /* Efectos del tablero */
 function stepFx(i){const c=$('#c'+i);if(!c)return;c.classList.remove('step');void c.getBoundingClientRect();c.classList.add('step')}
-function landFx(i){sfx('land');document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));const c=$('#c'+i),[x,y]=cellXY(i),T=TY[MAP[i]],cols=[T.c,'#D99E30','#FFFDF7','#C85A3A'];
+function landFx(i){mpEmit('land',{cell:i});sfx('land');document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));const c=$('#c'+i),[x,y]=cellXY(i),T=TY[MAP[i]],cols=[T.c,'#D99E30','#FFFDF7','#C85A3A'];
  if(c){c.classList.remove('land');void c.getBoundingClientRect();c.classList.add('land')}
  let g=`<g class="fxg" transform="translate(${x+45} ${y+45})"><circle class="ring" r="30" fill="none" stroke="${T.c}" stroke-width="5"/>`;
  for(let k=0;k<10;k++){const a=k/10*6.283+Math.random()*.4,d=44+Math.random()*26;g+=`<circle class="spk" r="${(2.5+Math.random()*2.5).toFixed(1)}" fill="${cols[k%4]}" stroke="${INK}" stroke-width="1" style="--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d).toFixed(0)}px"/>`}
  const sv=$('#sv');sv.insertAdjacentHTML('beforeend',g+'</g>');const e=sv.lastElementChild;setTimeout(()=>e.remove(),900);
  const ty=y===0?y+116:y-4,w=T.n.length*7.4+26,kk=PORT()?1.4:1,cx=Math.max(w*kk/2+6,Math.min(BW()-w*kk/2-6,x+45));sv.insertAdjacentHTML('beforeend',`<g transform="translate(${cx} ${ty}) scale(${kk})"><g class="pill"><rect x="${-w/2}" y="-22" width="${w}" height="24" rx="12"/><text y="-5">${T.n}</text></g></g>`);const pe=sv.lastElementChild;setTimeout(()=>pe.remove(),1600)}
-function confetti(){const b=document.querySelector('.board');if(!b)return;const cols=['#C85A3A','#D99E30','#2F6650','#357296','#6B5CA5','#FFFDF7'],w=document.createElement('div');w.className='conf';w.setAttribute('aria-hidden','true');
+function confetti(){mpEmit('confetti');const b=document.querySelector('.board');if(!b)return;const cols=['#C85A3A','#D99E30','#2F6650','#357296','#6B5CA5','#FFFDF7'],w=document.createElement('div');w.className='conf';w.setAttribute('aria-hidden','true');
  for(let k=0;k<44;k++){const e=document.createElement('i');e.style.cssText=`--x:${(Math.random()*2-1)*340|0}px;--y:${-(120+Math.random()*200)|0}px;--r:${Math.random()*720-360|0}deg;--d:${(Math.random()*.25).toFixed(2)}s;background:${cols[k%6]}`;w.appendChild(e)}
  b.appendChild(w);setTimeout(()=>w.remove(),2000)}
 
@@ -2820,15 +2822,15 @@ function flyAv(html,fr,tr,col,dur,done){
   if(now-ld>52&&r<.92){ld=now;const d=document.createElement('div');d.className='jump-dot';d.style.cssText=`--dc:${col};left:${fr.left+x+fr.width/2-4.5}px;top:${fr.top+y+fr.height/2-4.5}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),440)}
   if(r<1)requestAnimationFrame(st);else{w.remove();done&&done()}};
  requestAnimationFrame(st)}
-function jumpTo(i){const fs=document.querySelectorAll('#pls .face')[i],to=document.querySelector('#bx .tba');if(!G||!fs||!to)return;
- if(SHEET()){G.jmp=0;to.style.opacity='';to.classList.add('tb-pop');sfx('hop');return}
- const fr=fs.getBoundingClientRect(),tr=to.getBoundingClientRect(),land=()=>{G.jmp=0;const t=document.querySelector('#bx .tba');if(t){t.style.opacity='';t.classList.add('tb-pop')}sfx('hop')};
+function jumpTo(i){mpEmit('avatar',{player:i});const fs=document.querySelectorAll('#pls .face')[i],to=document.querySelector('#bx .tba');if(!G||!fs||!to)return;
+ if(SHEET()){G.jmp=0;to.style.opacity='';to.classList.add('tb-pop');if(document.body.dataset.role!=='player')sfx('hop');return}
+ const fr=fs.getBoundingClientRect(),tr=to.getBoundingClientRect(),land=()=>{G.jmp=0;const t=document.querySelector('#bx .tba');if(t){t.style.opacity='';t.classList.add('tb-pop')}if(document.body.dataset.role!=='player')sfx('hop')};
  if(!fr.width||!tr.width)return land();
  G.away=i;fs.classList.add('away');to.style.opacity=0;flyAv(fs.innerHTML,fr,tr,PCOL[i%8],520,land)}
-function backJump(o,fr,col){const f=document.querySelectorAll('#pls .face')[o];if(!f)return;
+function backJump(o,fr,col){mpEmit('avatarBack',{player:o});const f=document.querySelectorAll('#pls .face')[o];if(!f)return;
  flyAv(f.innerHTML,fr,f.getBoundingClientRect(),col,460,()=>{G.back=-1;const e=document.querySelectorAll('#pls .face')[o];if(e){e.classList.remove('away');const s=e.querySelector('svg');if(s){s.classList.remove('tb-pop');void s.getBoundingClientRect();s.classList.add('tb-pop')}}})}
 async function verdict(g){const c=document.querySelector('#bx .ev'),b=$('#bx');if(!c)return g?nextTurn():fail(3);
- b.style.pointerEvents='none';c.classList.add(g?'ok-p':'bad-s');if(g)sfx('ok');await sl(g?650:450);if(!G)return;g?nextTurn():fail(3)}
+ b.style.pointerEvents='none';c.classList.add(g?'ok-p':'bad-s');mpEmit('verdict',{good:g});if(g)sfx('ok');await sl(g?650:450);if(!G)return;g?nextTurn():fail(3)}
 function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdjacentHTML('beforebegin',`<circle class="tdot" cx="${x+45}" cy="${y+66}" r="7" fill="${k}" stroke="#FFFDF7" stroke-width="2.5"/>`);const e=t.previousElementSibling;setTimeout(()=>e.remove(),950)}
 
 
@@ -2873,9 +2875,9 @@ const DBG={die:0,card:'',pod:-1,bot:''};
   if(a==='item'){c.items=c.items||[];if(c.items.length>=3)say('Ya lleva 3 ítems');else{c.items.push($('#ditem').value);renderSide()}}
   if(a==='clr'){c.items=[];renderSide()}
   st()};
- window.dbgToggle=()=>{p.hidden=!p.hidden;st()};t.onclick=window.dbgToggle;st();setInterval(()=>{if(!p.hidden)st()},800)})();
+ window.dbgToggle=()=>{if(document.body.dataset.role==='player')return;p.hidden=!p.hidden;st()};t.onclick=window.dbgToggle;st();setInterval(()=>{if(!p.hidden)st()},800)})();
 
-const toggleHost=()=>{const h=$('#host');if($('#game').hidden)return;h.hidden=!h.hidden;say(h.hidden?'Modo Host oculto':'Modo Host visible');if(!h.hidden)h.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const toggleHost=()=>{if(document.body.dataset.role==='player')return;const h=$('#host');if($('#game').hidden)return;h.hidden=!h.hidden;say(h.hidden?'Modo Host oculto':'Modo Host visible');if(!h.hidden)h.scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#hostB').onclick=toggleHost;
 $('#bx').addEventListener('click',e=>{if(e.target.closest('#die'))document.querySelector('#bx .btn.pri')?.click()});
 /* Atajos: M sonido, F pantalla completa */
@@ -2883,6 +2885,7 @@ addEventListener('keydown',e=>{
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key.toLowerCase();
  if(k==='m')$('#snd').click();
+ if(document.body.dataset.role==='player'&&k!=='f')return;
  if(k==='d')dbgToggle();
  if(k==='h')toggleHost();
  if((k===' '||k==='enter')&&e.target===document.body&&!$('#game').hidden&&!document.querySelector('dialog[open]')){const b=document.querySelector('#bx .btn.pri:not(:disabled)');if(b){e.preventDefault();b.click()}}
@@ -2918,70 +2921,165 @@ window.render_game_to_text=()=>JSON.stringify({
 });
 window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'}};
 
-// ===== WACHAKA MULTIPLAYER BRIDGE =====
-let lastRemoteHtml = '';
-window.WachakaBridge = {
-  getCharacter() {
-    return clean(S);
-  },
-  getPlayers() {
-    return PL.map(p => clean(p));
-  },
-  setPlayers(rows) {
-    // La sala almacena { id, character, joined_at }.
-    PL = (Array.isArray(rows) ? rows : [])
-      .map(row => row && (row.character || row))
-      .filter(Boolean)
-      .map(character => clean(character));
-    editing = -1;
-    renderRoster();
-    draw();
-  },
-  getPublicView() {
-    const source = $('#game');
-    if (!source || source.hidden) return '';
-    const copy = source.cloneNode(true);
-
-    // Nunca transmitir el panel de moderación ni elementos privados.
-    copy.querySelector('#host')?.remove();
-    copy.querySelectorAll(
-      '[hidden], [data-secret], [data-answer], [data-private], ' +
-      '.secret, .answer, .private, dialog, input, textarea, select, form'
-    ).forEach(el => el.remove());
-
-    // Mantener los elementos visuales (p. ej. reparto de sorbos),
-    // pero quitar controles que alteran la partida.
-    copy.querySelectorAll('button').forEach(button => {
-      const action = (button.getAttribute('onclick') || '').toLowerCase();
-      const label = (button.textContent || '').trim().toLowerCase();
-      if (/nextturn|roll\(/.test(action) || /siguiente turno|tirar el dado/.test(label)) {
-        button.remove();
-      } else {
-        button.disabled = true;
-        button.removeAttribute('onclick');
-        button.setAttribute('aria-disabled', 'true');
-        button.style.cursor = 'default';
-      }
-    });
-
-    copy.querySelectorAll('[style*="overflow"]').forEach(el => {
-      el.style.maxHeight = 'none';
-      el.style.overflow = 'visible';
-    });
-    return copy.innerHTML;
-  },
-  showRemoteView(html) {
-    if (typeof html !== 'string' || !html || html === lastRemoteHtml) return;
-    lastRemoteHtml = html;
-    document.body.dataset.role = 'player';
-    document.body.dataset.screen = 'game';
-    $('#setup').hidden = true;
-    $('#sheetT').hidden = true;
-    const game = $('#game');
-    game.innerHTML = html;
-    game.hidden = false;
-    game.querySelector('#host')?.remove();
+// ===== WACHAKA MULTIPLAYER V2: estado público + eventos visuales =====
+// Nunca se envía el mazo, DBG, las funciones, ni el panel del host.
+const mpLast={board:'',side:'',scene:''};
+const mpBoard=()=>G?{cur:G.cur,players:G.players.map(p=>({
+ ...clean(p),pos:p.pos,jail:p.jail||0,pigOn:!!p.pigOn,reto:p.reto?{t:String(p.reto.t)}:null
+}))}:null;
+function mpCleanDOM(root){
+ root.querySelectorAll('#host,[hidden],[data-secret],[data-answer],[data-private],.secret,.answer,.private,dialog,input,textarea,select,form,script,iframe,object,embed,link,style,foreignObject').forEach(e=>e.remove());
+ root.querySelectorAll('*').forEach(e=>{
+  for(const a of [...e.attributes]){
+   const n=a.name.toLowerCase(),v=a.value;
+   if(n.startsWith('on')||n==='srcdoc'||n==='src'||((n==='href'||n==='xlink:href')&&!v.startsWith('#'))||(n==='style'&&/url\(\s*['"]?(?!#)[^)]/i.test(v)))e.removeAttribute(a.name);
   }
+  if(e.tagName==='BUTTON'){
+   const label=(e.textContent||'').trim().toLowerCase();
+   if(/siguiente turno|tirar (el )?dado/.test(label)){e.remove();return;}
+   e.disabled=true;e.setAttribute('aria-disabled','true');e.style.cursor='default';
+  }
+ });
+ return root;
+}
+const mpSafeHTML=html=>{const t=document.createElement('template');t.innerHTML=String(html||'');mpCleanDOM(t.content);return t.content};
+function mpHTML(id){
+ const copy=mpCleanDOM($('#'+id).cloneNode(true));
+ // Los dados y el avatar tienen sus propios eventos, no se vuelven a
+ // montar al cambiar un contador o una animación ajena.
+ if(id==='bx'){
+  const dz=copy.querySelector('#die');if(dz){dz.className='';dz.innerHTML=die(1);}
+  copy.querySelector('.tba')?.removeAttribute('style');
+  copy.querySelector('.tba')?.classList.remove('tb-pop');
+ }
+ if(id==='pls')copy.querySelectorAll('.face.away').forEach(e=>e.classList.remove('away'));
+ return copy.innerHTML;
+}
+function mpCapture(mode='patch'){
+ if(!mpSend||!G||$('#game').hidden)return;
+ const board=mpBoard(),boardJson=JSON.stringify(board);
+ if(mpLast.board!==boardJson){
+  mpLast.board=boardJson;mpEmit('board',board);
+ }
+ if(mode==='board')return;
+ const side={players:mpHTML('pls'),rules:mpHTML('rls')},sideJson=JSON.stringify(side);
+ if(mpLast.side!==sideJson){mpLast.side=sideJson;mpEmit('side',side)}
+ const scene=mpHTML('bx');
+ if(mode==='scene'||mpLast.scene!==scene){mpLast.scene=scene;mpEmit(mode==='scene'?'scene':'patch',{html:scene})}
+}
+function mpPatch(dst,src,preserveDice=true){
+ // Actualizar solamente los nodos que realmente cambiaron. Así las
+ // animaciones CSS de una escena no se reinician al variar un contador.
+ if(dst.nodeType!==src.nodeType||dst.nodeName!==src.nodeName){dst.replaceWith(src.cloneNode(true));return}
+ if(dst.nodeType===3){if(dst.data!==src.data)dst.data=src.data;return}
+ if(dst.nodeType!==1)return;
+ if(preserveDice&&(dst.id==='die'||dst.classList.contains('tba')))return;
+ if(dst.isEqualNode(src))return;
+ for(const a of [...dst.attributes])if(!src.hasAttribute(a.name))dst.removeAttribute(a.name);
+ for(const a of [...src.attributes])if(dst.getAttribute(a.name)!==a.value)dst.setAttribute(a.name,a.value);
+ mpPatchChildren(dst,src,preserveDice);
+}
+function mpPatchChildren(dst,src,preserveDice=true){
+ const wanted=[...src.childNodes];
+ for(let i=0;i<wanted.length;i++){
+  const old=dst.childNodes[i];
+  if(!old)dst.append(wanted[i].cloneNode(true));else mpPatch(old,wanted[i],preserveDice);
+ }
+ while(dst.childNodes.length>wanted.length)dst.lastChild.remove();
+}
+function mpApplyHTML(id,html,replace=false){
+ const target=$('#'+id),fragment=mpSafeHTML(html);
+ if(replace)target.replaceChildren(fragment);else mpPatchChildren(target,fragment);
+}
+let mpRemoteTurn=-1,mpLobbyRemote=new Set(),mpLobbySignature='';
+function mpSetBoard(data){
+ if(!data||!Array.isArray(data.players)||!data.players.length)return;
+ const incoming=data.players.slice(0,8).map(p=>({...clean(p),pos:Math.max(0,Math.min(25,p.pos|0)),jail:p.jail?1:0,pigOn:!!p.pigOn,reto:p.reto?{t:String(p.reto.t||'')}:null}));
+ const rebuild=!G||G.players.length!==incoming.length;
+ const old=G?.players;
+ G={...G,players:incoming,cur:Math.max(0,Math.min(incoming.length-1,data.cur|0)),jmp:0,away:-1,back:-1};
+ if(rebuild)buildBoard();else incoming.forEach((p,i)=>{if(JSON.stringify(clean(p))!==JSON.stringify(clean(old[i]))||p.pigOn!==old[i].pigOn)refreshTk(i)});
+ const tk=$('#tk'+G.cur);if(tk&&tk.parentNode.lastElementChild!==tk)tk.parentNode.appendChild(tk);
+ placeAll();
+ if(mpRemoteTurn!==G.cur){mpRemoteTurn=G.cur;setTimeout(focusCell,90)}
+}
+function mpReplay(row){
+ const d=row.payload||{};
+ // Solo se invocan efectos visuales locales, no las reglas de negocio.
+ mpQuiet=row.kind!=='sound';
+ try{
+  switch(row.kind){
+   case 'board':
+    $('#mp-wait')?.remove();$('#game').hidden=false;document.body.dataset.screen='game';mpSetBoard(d);syncSheet();break;
+   case 'side':{
+    const prev=[...$('#pls').querySelectorAll('.sip')].map(e=>e.textContent);
+    mpApplyHTML('pls',d.players);mpApplyHTML('rls',d.rules);
+    $('#pls').querySelectorAll('.sip.bump').forEach(e=>{
+     const i=[...$('#pls').querySelectorAll('.sip')].indexOf(e);
+     if(prev[i]!==e.textContent){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
+    });break;
+   }
+   case 'scene':
+    mpApplyHTML('bx',d.html,true);$('#bx').classList.remove('min');syncSheet();setTimeout(focusCell,90);break;
+   case 'patch':mpApplyHTML('bx',d.html);break;
+   case 'dice':{
+    const z=$('#die');if(!z)break;
+    if(d.phase==='start'){z.classList.remove('land');z.classList.add('rolling')}
+    else if(d.phase==='frame'&&PIPS[d.face])z.innerHTML=die(d.face);
+    else if(d.phase==='land'&&PIPS[d.face]){
+     z.classList.remove('rolling','land');z.innerHTML=die(d.face);void z.offsetWidth;z.classList.add('land');
+     $('#c'+d.dest)?.classList.add('dest');
+    }
+    break;
+   }
+   case 'hop':{
+    const p=G?.players[d.player];if(!p||!Number.isInteger(d.to)||d.to<0||d.to>=NC)break;
+    trailDot(p.pos,PCOL[d.player%8]);p.pos=d.to;placeAll(d.player);stepFx(p.pos);focusCell();break;
+   }
+   case 'land':if(G&&Number.isInteger(d.cell)&&d.cell>=0&&d.cell<NC)landFx(d.cell);break;
+   case 'avatar':if(G?.players[d.player])jumpTo(d.player);break;
+   case 'avatarBack':{
+    const face=document.querySelectorAll('#pls .face')[d.player],from=$('#bx .tba');
+    if(!SHEET()&&face&&from&&face.getBoundingClientRect().width)backJump(d.player,from.getBoundingClientRect(),PCOL[d.player%8]);break;
+   }
+   case 'verdict':{const e=$('#bx .ev');if(e){e.classList.remove('ok-p','bad-s');void e.offsetWidth;e.classList.add(d.good?'ok-p':'bad-s')}break;}
+   case 'confetti':confetti();break;
+   case 'shake':{const b=$('#bx');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');break;}
+   case 'item':if(ITEMS[d.key])itemFx({name:String(d.name||'')},d.key,String(d.sub||''));break;
+   case 'toast':say(String(d.message||''),d.ms);break;
+   case 'sound':if(Object.hasOwn(SFX,d.name))sfx(d.name,d.arg);break;
+   case 'music':if(d.track==='kio'||d.track==='boti')musicStart(d.track);else if(d.track===null)musicStop(d.fast);break;
+  }
+ }finally{mpQuiet=false}
+}
+window.WachakaBridge={
+ getCharacter:()=>clean(S),
+ getPlayers:()=>PL.map(p=>clean(p)),
+ setPlayers(rows){
+  const remote=(Array.isArray(rows)?rows:[]).filter(Boolean),sig=JSON.stringify(remote);
+  if(sig===mpLobbySignature)return;mpLobbySignature=sig;
+  const local=PL.filter(p=>!mpLobbyRemote.has(p));
+  const next=remote.map(row=>clean(row.character||row));mpLobbyRemote=new Set(next);
+  PL=[...local,...next].slice(0,8);editing=-1;renderRoster();draw()
+ },
+ record(send){mpSend=send},
+ stopRecording(){mpSend=null},
+ capture(){mpCapture()},
+ apply:mpReplay,
+ unlockAudio(){try{actx();ACX.resume().catch(()=>{})}catch{}},
+ preparePlayer(){
+  document.body.dataset.role='player';document.body.dataset.screen='game';
+  $('#setup').hidden=true;$('#host').hidden=true;$('#hostB').hidden=true;$('#dbg').hidden=true;
+  document.body.classList.add('mp-readonly');
+  $('#game').hidden=false;
+  const wait=document.createElement('div');wait.id='mp-wait';wait.className='card';wait.style.cssText='padding:30px;text-align:center;position:fixed;inset:20% 8% auto;z-index:9000';
+  wait.innerHTML='<h3>Conectado a la sala</h3><p>Esperando que el host inicie la partida…</p>';
+  document.body.append(wait);
+  // Los controles originales permanecen montados, pero no se permite
+  // ejecutar acciones de juego desde el espectador.
+  $('#game').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation()},true);
+  try{actx();ACX.resume().catch(()=>{})}catch{}
+ }
 };
 
 document.body.dataset.screen='setup';
@@ -2994,14 +3092,15 @@ import {
   createRoom,
   getRoom,
   joinRoom,
-  publishState,
+  publishEvents,
+  watchEvents,
   watchRoom
 } from './multiplayer.js';
+import { EventWriter, EventPlayer } from './timeline.js';
 
 const bridge = window.WachakaBridge;
 const $ = selector => document.querySelector(selector);
-const state = { role: null, code: null, stop: null, observer: null,
-  timer: null, publishing: false, publishAgain: false, lastSent: '' };
+const state = { role:null,code:null,stop:null,observer:null,writer:null,reader:null,player:null };
 
 if (!bridge) throw new Error('No se inicializó WachakaBridge. Revisa el script principal.');
 
@@ -3055,7 +3154,7 @@ function stopWatching() {
   state.stop = null;
   if (state.observer) state.observer.disconnect();
   state.observer = null;
-  clearTimeout(state.timer);
+  state.writer?.close();state.reader?.close();state.player?.close();bridge.stopRecording();
 }
 function roomCard(code, description) {
   const card = document.createElement('section');
@@ -3095,11 +3194,13 @@ $('#mp-host').onclick = async event => {
     state.role = 'host';
     state.code = room.code;
     showSetup();
+    state.writer=new EventWriter(events=>publishEvents(room.code,room.hostKey,events),{onError:error=>networkStatus(error,'host')});
+    bridge.record((kind,payload)=>state.writer.event(kind,payload));
     const card = roomCard(room.code, 'Comparte este código para invitar jugadores');
     $('#setup').prepend(card);
 
     state.stop = watchRoom(room.code, data => {
-      if (data.status === 'lobby' && Array.isArray(data.players)) {
+      if (data.status === 'lobby' && $('#game').hidden && Array.isArray(data.players)) {
         bridge.setPlayers(data.players);
         card.querySelector('#mp-count').textContent =
           `${data.players.length} jugador${data.players.length === 1 ? '' : 'es'} conectado${data.players.length === 1 ? '' : 's'}`;
@@ -3107,16 +3208,10 @@ $('#mp-host').onclick = async event => {
     });
 
     const game = $('#game');
-    state.observer = new MutationObserver(schedulePublish);
+    state.observer = new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('#sv,#host,#die,.tba')||r.target.nodeType===3))bridge.capture()});
     state.observer.observe(game, { childList: true, subtree: true,
       characterData: true, attributes: true });
 
-    // El botón original de inicio sigue siendo del host.
-    const start = $('#go');
-    start?.addEventListener('click', () => setTimeout(() => {
-      document.body.dataset.role = 'host';
-      schedulePublish();
-    }, 100), true);
   } catch (error) {
     showError(overlay, error);
     setBusy(button, false);
@@ -3145,6 +3240,7 @@ $('#mp-join').onclick = () => {
   input.addEventListener('keydown', event => { if (event.key === 'Enter') panel.querySelector('#mp-enter').click(); });
 
   panel.querySelector('#mp-enter').onclick = async event => {
+    bridge.unlockAudio();
     const button = event.currentTarget;
     const code = input.value.trim();
     const character = bridge.getCharacter();
@@ -3165,17 +3261,10 @@ $('#mp-join').onclick = () => {
       const room = result.room || await getRoom(code);
       panel.remove();
       $('#setup').hidden = true;
-      state.stop = watchRoom(code, data => {
-        if (data.state?.view) bridge.showRemoteView(data.state.view);
-      });
-      if (room.state?.view) bridge.showRemoteView(room.state.view);
-      else {
-        const waiting = document.createElement('section');
-        waiting.className = 'card mp-room';
-        waiting.innerHTML = '<h3>Conectado a la sala</h3><p class="mp-status">Esperando que el host inicie la partida…</p>';
-        $('#game').hidden = false;
-        $('#game').replaceChildren(waiting);
-      }
+      bridge.preparePlayer();
+      state.player=new EventPlayer(row=>bridge.apply(row),{onGap:()=>state.reader?.refresh(),onError:(error,row)=>{console.error('[Wachaka MP] Error en evento',row.seq,error);networkStatus(error,'player')}});
+      state.reader=watchEvents(code,rows=>state.player.push(rows),error=>networkStatus(error,'player'));
+      networkStatus(null,'player');
     } catch (error) {
       showError(panel, error);
       setBusy(button, false);
@@ -3183,36 +3272,16 @@ $('#mp-join').onclick = () => {
   };
 };
 
-function schedulePublish() {
-  if (state.role !== 'host' || $('#game').hidden) return;
-  clearTimeout(state.timer);
-  state.timer = setTimeout(publish, 650);
-}
-async function publish() {
-  if (state.role !== 'host' || $('#game').hidden || !state.code) return;
-  if (state.publishing) { state.publishAgain = true; return; }
-  const view = bridge.getPublicView();
-  if (!view || view === state.lastSent) return;
-  state.publishing = true;
-  state.lastSent = view;
-  try {
-    const players = bridge.getPlayers().map((character, index) => ({
-      id: `host-player-${index}`, character
-    }));
-    await publishState(state.code, {
-      view,
-      revision: Date.now(),
-      updatedAt: new Date().toISOString()
-    }, players, 'playing');
-  } catch (error) {
-    state.lastSent = ''; // permite reintentar en el siguiente cambio
-    console.error('[Wachaka MP] No se pudo publicar el estado:', error);
-  } finally {
-    state.publishing = false;
-    if (state.publishAgain) { state.publishAgain = false; schedulePublish(); }
+function networkStatus(error,role){
+  let note=$('#mp-network');
+  if(!note){
+    note=document.createElement('div');note.id='mp-network';note.setAttribute('role','status');
+    note.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:10000;background:var(--sf);color:var(--tx);border:2px solid var(--ln);border-radius:12px;padding:8px 12px;font-size:13px;max-width:90vw;text-align:center';
+    document.body.append(note);
   }
+  note.hidden=!error;
+  note.textContent=error?(role==='host'?'Conexión interrumpida. Guardando eventos y reintentando…':'Reconectando; recuperando eventos pendientes…'):'';
 }
-
 window.addEventListener('pagehide', stopWatching);
 </script>  
   

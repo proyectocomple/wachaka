@@ -1,0 +1,100 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const server=http.createServer((req,res)=>{
+ const file=path.join(root,req.url==='/'?'index.html':req.url.split('?')[0]);
+ if(!file.startsWith(root)||!fs.existsSync(file)){res.writeHead(404);return res.end()}
+ res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':'text/html');
+ res.end(fs.readFileSync(file));
+});
+const mock=`
+const call=(kind,...args)=>window.testBackend(kind,args);
+export const createRoom=(...x)=>call('create',...x);
+export const getRoom=(...x)=>call('get',...x);
+export const joinRoom=(...x)=>call('join',...x);
+export const publishEvents=(...x)=>call('publish',...x);
+export function watchRoom(code,fn){const refresh=async()=>fn(await getRoom(code));refresh();const t=setInterval(refresh,120);return()=>clearInterval(t)}
+export function watchEvents(code,fn,onError){let closed=false;const refresh=async()=>{if(closed)return;try{const rows=await call('events',code);fn(rows);onError(null)}catch(e){onError(e)}};refresh();const t=setInterval(refresh,110);return {refresh,close(){closed=true;clearInterval(t)}}}
+`;
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port;
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox']});
+ try{
+ let room,rows=[],throwOnce=true,readCount=0,attempts=0;
+ const backend=async (_,kind,args)=>{
+  switch(kind){
+    case 'create':room={code:'ABCDE',hostKey:'test',status:'lobby',players:[]};return {...room};
+    case 'get':return structuredClone(room);
+    case 'join':{const player={id:'p'+room.players.length,character:args[1]};room.players.push(player);return {room:structuredClone(room)}}
+    case 'publish':{
+      attempts++;await new Promise(r=>setTimeout(r,80+Math.random()*110));
+      const batch=args[2];
+      for(const e of batch){if(rows.some(x=>x.seq===e.seq))continue;assert.equal(e.seq,rows.length+1);rows.push(structuredClone(e))}
+      room.status='playing';
+      if(throwOnce&&rows.some(x=>x.kind==='dice')){throwOnce=false;throw new Error('respuesta perdida tras guardar')}
+      return;
+    }
+    case 'events':{
+      readCount++;
+      // deliberately omit a sequence from the next packet and return duplicates
+      if(readCount%4===1)return rows.filter(r=>r.seq%3!==1).reverse();
+      return rows.slice().reverse().concat(rows.slice(-2));
+    }
+  }
+ };
+ async function page(width,height){
+  const context=await browser.newContext({viewport:{width,height}});
+  await context.exposeBinding('testBackend',backend);
+  await context.route('**/multiplayer.js',route=>route.fulfill({contentType:'text/javascript',body:mock}));
+  await context.route('https://**/*',route=>route.abort());
+  const p=await context.newPage();
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error'&&m.text().includes('Wachaka MP'))errors.push(m.text())});
+  await p.goto(url);await p.locator('#mp-host').waitFor();
+  return p;
+ }
+ const errors=[];
+ const host=await page(1200,850), a=await page(390,844), b=await page(900,750);
+ await host.locator('#mp-host').click();
+ await host.locator('.mp-code').waitFor();
+ for(const [p,name] of [[a,'Ana'],[b,'Beto']]){
+  await p.locator('#mp-join').click();
+  await p.locator('#nm').fill(name);
+  await p.locator('#mp-code').fill('ABCDE');
+ }
+ await Promise.all([a.locator('#mp-enter').click(),b.locator('#mp-enter').click()]);
+ await host.waitForFunction(()=>document.querySelector('#mp-count').textContent.includes('2 jugadores'));
+ for(const p of [a,b]){
+  await p.locator('#mp-wait').waitFor();
+  await p.evaluate(()=>{
+    window.replay=[];
+    const old=WachakaBridge.apply;
+    WachakaBridge.apply=row=>{old(row);window.replay.push({seq:row.seq,kind:row.kind,payload:row.payload,time:performance.now(),pos:document.querySelector('#tk0')?.style.transform,scene:document.querySelector('#bx .ev .tg')?.textContent})};
+  });
+ }
+ await host.locator('#go').click();
+ await a.waitForFunction(()=>document.querySelector('#tk0')&&document.querySelector('#die'));
+ await b.waitForFunction(()=>document.querySelector('#tk0')&&document.querySelector('#die'));
+ await host.evaluate(()=>{DBG.die=5;DBG.card='A'});
+ await host.locator('#bx .pri').click();
+ await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.replay.some(e=>e.kind==='scene'&&/Rey/.test(e.scene||'')),{},{timeout:25000})));
+ for(const p of [a,b]){
+  const r=await p.evaluate(()=>window.replay);
+  const hops=r.filter(e=>e.kind==='hop'),dice=r.filter(e=>e.kind==='dice');
+  assert.deepEqual(hops.map(e=>e.payload.to),[1,2,3,4,5]);
+  assert.equal(dice.filter(e=>e.payload.phase==='frame').length,8);
+  assert.equal(dice.find(e=>e.payload.phase==='land').payload.face,5);
+  assert.equal(new Set(r.map(e=>e.seq)).size,r.length);
+  assert.deepEqual(r.map(e=>e.seq),Array.from({length:r.length},(_,i)=>i+1));
+  const gap=hops.slice(1).map((e,i)=>Math.round(e.time-hops[i].time));
+  assert(gap.every(x=>x>=450),JSON.stringify(gap));
+  assert.equal(await p.locator('#host').isHidden(),true);
+  assert.equal(await p.locator('#bx button:not(:disabled)').count(),0);
+  assert.equal(await p.locator('#sv').getAttribute('viewBox'),p===a?'0 0 540 810':'0 0 810 540');
+  console.log('PASS',p===a?'mobile':'desktop','5 hops, 8 dice frames, ordered',gap,'ms');
+ }
+ assert.equal(throwOnce,false);assert.equal(errors.length,0,errors.join('\n'));
+ console.log('PASS retry after acknowledged commit, out-of-order packets, duplicates;',rows.length,'events;',attempts,'publish attempts');
+ }finally{await browser.close();server.close()}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1});

@@ -1,27 +1,27 @@
-# Wachaka — demo multijugador (base)
+# Wachaka multiplayer · Event based v2
 
-## Arquitectura
-- `index.html`: juego original, sin alterar.
-- GitHub Pages: publica la web.
-- Supabase: salas, estado persistente y actualizaciones en tiempo real.
-- No requiere misma red Wi-Fi: se entra con código de sala.
+Parte del HTML más reciente de Wachaka (25 de diciembre), conserva el juego y las animaciones originales. Reemplaza el mirror de pantalla por un diario de eventos.
 
-## Configuración mínima
-1. Crea un proyecto en https://supabase.com/.
-2. En SQL Editor ejecuta `supabase/schema.sql`.
-3. En Project Settings → API copia Project URL y anon/public key.
-4. Pega ambos valores en `multiplayer.js`.
-5. Sube todo el contenido del proyecto a un repositorio GitHub.
-6. En Settings → Pages activa Deploy from branch → `main` → `/root`.
+## Actualizar tu proyecto
+1. Haz una copia de tu proyecto actual.
+2. En el SQL Editor de **tu mismo Supabase**, ejecuta el contenido de `supabase/schema.sql`. Es una migración de la demo anterior; agrega `wachaka_events`, funciones SQL y políticas. No borra salas antiguas. Comprueba que ambas tablas estén en la publicación Realtime.
+3. En el nuevo `multiplayer.js`, copia **tu URL de proyecto y anon/public key** de tu archivo anterior (nunca la clave service_role). No venían configuradas en el ZIP original.
+4. Reemplaza `index.html`, `multiplayer.js`, y agrega `timeline.js` en el mismo directorio. Publica mediante el mismo GitHub Pages que ya uses.
+5. Abre la web por HTTPS, crea una **sala nueva**, entra desde otro celular con el código. Los clientes v1 no son compatibles con salas v2. No abras el HTML como `file://` porque usa módulos JavaScript.
 
-## Importante: esto es el esqueleto de red, no el multijugador terminado
-El HTML original sigue funcionando como juego local. Para completar la demo hay que conectar sus funciones existentes con `multiplayer.js`:
-- `S` / editor de personaje: conservar el personaje creado por cada invitado antes de unirse.
-- `PL` y `addPlayer()`: importar al lobby los personajes de la sala.
-- `startGame()` y objeto global `G`: el host inicia y publica el estado inicial.
-- `roll()`, `resolve()`, `nextTurn()`, `drink()`, `drinkAll()` y acciones del host: después de cada cambio, publicar el estado.
-- Los invitados reciben cambios con `watchRoom()` y solo renderizan; no ejecutan acciones de host.
-- Añadir una vista móvil de espectador y filtrar contenido privado (respuestas/pistas ocultas) antes de publicar eventos.
+## Cómo funciona
+- El host es la única autoridad en azar, reglas, resultados y turnos.
+- Cada evento tiene una secuencia creciente y tiempo relativo al reloj monotónico del host. Dado (8 caras intermedias y resultado), saltos individuales, aterrizaje, cambio de turno, sonidos, música existente, efectos, cartas y escenas se registran explícitamente. Los invitados reconstruyen el tablero según su pantalla y reproducen animaciones localmente.
+- El servidor guarda eventos en orden mediante una operación idempotente, por lotes cortos. Realtime entrega los eventos y una consulta periódica recupera los pendientes si se interrumpe la conexión. Se descartan solo duplicados, no animaciones.
+- El reproductor espera los eventos que faltan y usa un pequeño búfer (320 ms) para reproducir las pausas originales. Un evento tardío desplaza la cola; no elimina saltos ni cartas. No promete latencia cero entre redes distintas.
+- Las escenas complejas siguen usando su HTML/CSS público original como carga de un evento independiente. Las modificaciones pequeñas se aplican por nodos, sin reemplazar el tablero ni reiniciar una escena por cambios en otra sección.
+- El host no envía el mazo, controles de moderación ni atributos privados. Los invitados no ejecutan lógica de juego y sus tableros se ajustan a su propia pantalla.
+- Esta versión es para una sesión activa: si el jugador recarga completamente deberá volver a entrar en una sala nueva. Un corte temporal de red sin recargar se recupera automáticamente. Si el host cierra la página se pierde el control de esa sala.
 
-## Seguridad
-La política SQL está abierta para facilitar una demo rápida. Cualquier persona con acceso al proyecto podría leer/modificar salas. No usar con datos personales ni publicar como producto real. Para producción, implementar autenticación y políticas RLS que validen host/jugador del lado servidor.
+## Pruebas
+- `node tests/timeline.test.mjs`: prueba secuencia, duplicados, respuesta de publicación perdida y conservación de pausas.
+- `node tests/browser.cjs`: prueba integral preparada con Playwright (host, invitado móvil y escritorio, transporte simulado con retrasos y duplicados). Necesita Node, Playwright y Chromium instalados. Puedes indicar `CHROMIUM_PATH`; si no, usa el navegador de Playwright. 
+- Para probar Supabase real, configura tus claves, aplica la migración y prueba dos dispositivos. No se ha verificado con tu instancia real.
+
+## Seguridad y limpieza
+Es una demo pública por código, no un producto con autenticación. Las escrituras de eventos requieren la clave del host y las de lobby son atómicas; las lecturas siguen siendo anónimas y no hay control de acceso por usuario o limpieza automática. No guardar información personal ni usar este esquema abierto para producción.

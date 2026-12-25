@@ -1,0 +1,20 @@
+import {EventWriter,EventPlayer} from '../timeline.js';
+import assert from 'node:assert/strict';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const received=[],calls=[];
+const writer=new EventWriter(async batch=>{
+ calls.push(batch.map(e=>e.seq));
+ for(const e of batch)if(!received.some(x=>x.seq===e.seq))received.push(e);
+ if(calls.length===1)throw Error('simulated lost response');
+},{batchMs:1,retryMs:5});
+writer.event('dice',{face:5});await sleep(10);writer.event('hop',{from:0,to:1});await sleep(10);writer.event('scene',{html:'card'});
+await sleep(100);writer.close();
+assert.deepEqual(received.map(e=>e.seq),[1,2,3]);assert(calls.length>=2);
+const played=[];const player=new EventPlayer(e=>played.push({seq:e.seq,now:performance.now()}),{bufferMs:5});
+player.push([{seq:3,at_ms:90,kind:'scene'},{seq:1,at_ms:0,kind:'dice'}]);await sleep(35);
+assert.deepEqual(played.map(e=>e.seq),[1]);
+player.push([{seq:2,at_ms:45,kind:'hop'},{seq:2,at_ms:45,kind:'hop'},{seq:1,at_ms:0,kind:'dice'}]);
+await sleep(140);player.close();
+assert.deepEqual(played.map(e=>e.seq),[1,2,3]);
+assert(played[1].now-played[0].now>=40);assert(played[2].now-played[1].now>=40);
+console.log('PASS: retry idempotente, orden 1-2-3, duplicados ignorados y pausas conservadas.');
