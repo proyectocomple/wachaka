@@ -5,8 +5,8 @@ const src=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const start=src.indexOf('const hx=h=>'),end=src.indexOf('const av=(p,h)=>',start);
 assert(start>0&&end>start);
 const ctx=vm.createContext({});
-vm.runInContext(src.slice(start,end)+'\nglobalThis.art={build,HAIR,HAIR_REFINED,DEF,N,SK,SKN,HC,CC,PC};',ctx);
-const {build,HAIR,HAIR_REFINED,DEF,N,SK,SKN,HC,CC,PC}=ctx.art;
+vm.runInContext(src.slice(start,end)+'\nglobalThis.art={build,HAIR,HAIR_REFINED,DEF,N,SK,SKN,HC,CC,PC,CCN,PCN};',ctx);
+const {build,HAIR,HAIR_REFINED,DEF,N,SK,SKN,HC,CC,PC,CCN,PCN}=ctx.art;
 assert.equal(N.hair.length,14);
 assert.equal(N.fit.length,7);
 assert.equal(N.pants.length,7);
@@ -18,6 +18,18 @@ assert.deepEqual([...SK].slice(0,8),["#FCE6D4","#F2BF9C","#E5AD84","#D2966A","#B
 assert.equal(SK[8],"#C3865C");
 assert(src.includes("skin:[[0,1,2,3,8,4,5,6,7],[0,1,2,3,8,4,5,6,7]]"));
 assert(src.includes("skin:SK.length"));
+assert.equal(CC.length,42); assert.equal(PC.length,38);
+assert.equal(CCN.length,CC.length); assert.equal(PCN.length,PC.length);
+assert.deepEqual([...CC].slice(0,24),["#2D2C31","#45494F","#573626","#7A5033","#B38A5C","#C9924F","#DCC8A8","#F4E7CE","#EFEBE2","#A1A6AD","#434B5C","#27385C","#5575D0","#98BFDB","#2A6650","#68763F","#ADD9BC","#7A2E40","#94354D","#C0643F","#EC6E58","#E4B047","#EE9BB0","#9878D6"]);
+assert.deepEqual([...PC].slice(0,20),["#46598C","#2B3A5C","#2B2A2F","#45494F","#573626","#7A5033","#B38A5C","#948060","#DCCDB0","#F4EAD5","#F2F4F8","#9096A0","#273656","#68763F","#2F6F5E","#6A2234","#B85650","#76658A","#93ADE8","#D0A235"]);
+assert(src.includes('fc:CC.length,pants:7,pc:PC.length'));
+assert(src.includes('const wt=W*.9,wb=W*.62'));
+assert(src.includes('const capeHem=Array.from({length:7}'));
+for(let i=0;i<CC.length;i++)for(let j=0;j<PC.length;j++) {
+ const svg=build({...DEF,fc:i,pc:j,fit:2,pants:3},118);
+ assert(!/NaN|undefined/.test(svg));
+ assert(svg.includes(CC[i])&&svg.includes(PC[j]));
+}
 const changed=new Set([3,6,7,8,10,12]);
 for(let i=0;i<N.hair.length;i++){
  const old=HAIR('#F7CB45')[i],now=HAIR_REFINED('#F7CB45')[i];
@@ -41,5 +53,5 @@ for(let p=0;p<N.pants.length;p++)for(let f=0;f<N.fit.length;f++)for(let h=0;h<N.
  assert(!/NaN|undefined/.test(head));
 }
 assert(src.includes('class="bgm" viewBox="0 0 1440 900"'));
-assert(src.includes('./ui.css?v=361'));
+assert(src.includes('./ui.css?v=362'));
 console.log('PASS: índices y paletas, seis peinados mate y tono nuevo, 686 combinaciones, tamaño de ficha, vistas de editor y fondo.');
