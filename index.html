@@ -1650,20 +1650,20 @@ const SCENE=`<svg class="scene-bg" viewBox="0 0 360 420" preserveAspectRatio="xM
 const hx=h=>(h.length<5?'#'+[...h.slice(1)].map(x=>x+x).join(''):h).slice(1).match(/../g).map(v=>parseInt(v,16));
 const mix=(a,b,t)=>'#'+hx(a).map((v,i)=>Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
 const lum=h=>{const[r,g,b]=hx(h);return(r*.3+g*.59+b*.11)/255};
-const SK=['#FCE6D4','#F2BF9C','#E5AD84','#D2966A','#B3764E','#8E583A','#734730','#593828'];
+const SK=['#FCE6D4','#F2BF9C','#E5AD84','#D2966A','#B3764E','#8E583A','#734730','#593828','#C3865C'];
 const HC=['#33262A','#232532','#5E3426','#7F4424','#A45F32','#CC6830','#E3B04A','#F0DB98'];
 const CC=['#2D2C31','#45494F','#573626','#7A5033','#B38A5C','#C9924F','#DCC8A8','#F4E7CE','#EFEBE2','#A1A6AD','#434B5C','#27385C','#5575D0','#98BFDB','#2A6650','#68763F','#ADD9BC','#7A2E40','#94354D','#C0643F','#EC6E58','#E4B047','#EE9BB0','#9878D6'];
 const PC=['#46598C','#2B3A5C','#2B2A2F','#45494F','#573626','#7A5033','#B38A5C','#948060','#DCCDB0','#F4EAD5','#F2F4F8','#9096A0','#273656','#68763F','#2F6F5E','#6A2234','#B85650','#76658A','#93ADE8','#D0A235'];
 const AC=['#F7CB45','#5575D0','#94354D','#68763F','#F4B9CA','#F4F6FB','#2E2A30','#5F8E98','#F59A48','#3BBFB2','#B78AEB','#A5DB6E','#F0DB98','#7F4424','#A5AAB2'];
 
 const SHC=['#F4F6FB','#2E2A30','#E4604F','#5575D0','#68763F','#8F5C3C','#A5AAB2','#EDE2CD','#D9B382','#573626','#27385C','#98BFDB','#F7CB45','#F4B9CA','#9878D6','#7A2E40','#2F6F5E'];
-const SKN=['Porcelana','Durazno','Trigo','Canela','Miel','Café','Nogal','Ébano'],HCN=['Negro','Azabache','Castaño','Caoba','Cobre','Pelirrojo','Rubio','Paja'],CCN=['Negro','Carbón','Chocolate','Café','Camel','Caramelo','Beige','Crema','Hueso','Gris','Grafito','Marino','Azul','Celeste','Pino','Oliva','Menta','Burdeo','Vino','Terracota','Coral','Mostaza','Rosa','Lila'],PCN=['Jeans','Jeans oscuro','Negro','Carbón','Chocolate','Café','Camel','Caqui','Beige','Crema','Blanco','Gris','Marino','Oliva','Pino','Burdeos','Teja','Ciruela','Celeste','Mostaza'],ACN=['Amarillo','Azul','Vino','Musgo','Rosa pastel','Blanco','Negro','Teal','Naranja','Turquesa','Lavanda','Lima','Paja','Caoba','Plata'],SHN=['Blancas','Negras','Rojas','Azules','Verdes','Café','Plata','Crema','Camel','Chocolate','Marino','Celeste','Mostaza','Rosa','Lila','Burdeo','Pino'];
+const SKN=['Porcelana','Durazno','Trigo','Canela','Miel','Café','Nogal','Ébano','Caramelo'],HCN=['Negro','Azabache','Castaño','Caoba','Cobre','Pelirrojo','Rubio','Paja'],CCN=['Negro','Carbón','Chocolate','Café','Camel','Caramelo','Beige','Crema','Hueso','Gris','Grafito','Marino','Azul','Celeste','Pino','Oliva','Menta','Burdeo','Vino','Terracota','Coral','Mostaza','Rosa','Lila'],PCN=['Jeans','Jeans oscuro','Negro','Carbón','Chocolate','Café','Camel','Caqui','Beige','Crema','Blanco','Gris','Marino','Oliva','Pino','Burdeos','Teja','Ciruela','Celeste','Mostaza'],ACN=['Amarillo','Azul','Vino','Musgo','Rosa pastel','Blanco','Negro','Teal','Naranja','Turquesa','Lavanda','Lima','Paja','Caoba','Plata'],SHN=['Blancas','Negras','Rojas','Azules','Verdes','Café','Plata','Crema','Camel','Chocolate','Marino','Celeste','Mostaza','Rosa','Lila','Burdeo','Pino'];
 const EC=['#3E2A20','#26252B','#3A55A8','#33724A','#BA6C25','#12868F'],ECN=['Café','Negro','Azul','Verde','Miel','Turquesa'];
 const BCL=['linear-gradient(135deg,#F4F6FB 50%,#8a8a8a 50%)',...HC],BCN=['Igual que el pelo',...HCN];
 const N={
  hair:['Melena','Melena chasquilla','Coleta','Trenzas','Bob','Rulos medios','Mullet rulos','Corto','Modcut','Vidal','Wolfcut largo','Calvo','Wolfcut chasquilla','Rizos cortos'],
- fit:['Polerón','Puffer','Poncho','Peto','Camiseta','Chaqueta','Camisa'],
- pants:['Baggy','Cargo','Recto','Jogger','Shorts','Acampanado','Falda'],
+ fit:['Polerón','Puffer','Poncho','Overol','Camiseta','Chaqueta','Camisa'],
+ pants:['Baggy','Cargo','Recto','Calza','Shorts','Acampanado','Falda'],
  body:['Delgado','Piola','Waton'],
  eyes:['Ovalitos','Rajitas','Cerrados','Felices','Tristes','Blancos'],
  beard:['Sin barba','Corta','Bigote','Mosquetero','Patillas','Barba de 3 días'],
@@ -1782,6 +1782,8 @@ const HAIR_REFINED=a=>{
   ],
   h:c=>stroke('M-10.7-15.5L-10.8-10.1M10.8-15.2L10.7-10.1',toned(c),.65)
  };
+ // Wolfcuts: matte, sin sombras superpuestas sobre las mejillas ni brillo ovalado.
+ for(const i of [10,12]){list[i].f=list[i].f.filter(shape=>!shape.includes('fill="#000"'));list[i].h=()=>'';}
  return list;
 };
 
@@ -1803,7 +1805,7 @@ function build(lk,h,view){
  const P=o.pants,skirt=P===6,bare=dress||P===4||skirt;
  if(bare)[-1,1].forEach(s=>{legG.push(`<rect x="${s*lc-2.5}" y="12.2" width="5" height="14.2" rx="2.2" fill="${sk}"/>`,`<rect x="${s*lc-2.7}" y="23.6" width="5.4" height="2.8" rx="1.2" fill="#F4F6FB"/>`)});
  if(!dress&&!skirt)[-1,1].forEach(s=>{const m=s*lc;
-  if(P===0){const w=W*1.06,x0=s<0?m-w*.42:.5,x1=s<0?-.5:m+w*.42;legG.push(`<path d="M${m-w*.5} 9.8H${m+w*.5}C${m+w*.68} 15 ${m+w*.66} 21 ${m+w*.56} 25.8Q${m} 27.4 ${m-w*.56} 25.8C${m-w*.66} 21 ${m-w*.68} 15 ${m-w*.5} 9.8Z" fill="${pcol}"/>`,ln(`M${x0} 24Q${(x0+x1)/2} 25.4 ${x1} 24`,pa,1.8))}
+  if(P===0){const w=W*1.06;legG.push(`<path d="M${m-w*.5} 9.8H${m+w*.5}C${m+w*.68} 15 ${m+w*.66} 21 ${m+w*.56} 25.8Q${m} 27.4 ${m-w*.56} 25.8C${m-w*.66} 21 ${m-w*.68} 15 ${m-w*.5} 9.8Z" fill="${pcol}"/>`)}
   if(P===1){const w=W*.91;legG.push(`<path d="M${m-w*.52} 9.8H${m+w*.52}L${m+w*.56} 25.8Q${m} 26.8 ${m-w*.56} 25.8Z" fill="${pcol}"/>`);const px=s<0?m-w*.62:m+w*.18;legG.push(`<rect x="${px}" y="15.2" width="3.9" height="5.6" rx="1.1" fill="${pa}"/>`)}
   /* Pantalón recto 100% sólido (sin transparencia) */
   if(P===2){
@@ -1816,11 +1818,11 @@ function build(lk,h,view){
     `<path d="M${m-wb*.46} 23.6Q${m} 24.9 ${m+wb*.46} 23.6" fill="none" stroke="${pHem}" stroke-width="1.1" stroke-linecap="round"/>`
    );
   }
-  if(P===3){const wt=W*.9,wb=W*.62;legG.push(`<path d="M${m-wt/2} 9.8H${m+wt/2}Q${m+wt/2+.6} 18.2 ${m+wb/2} 23.4L${m+wb*.45} 26H${m-wb*.45}L${m-wb/2} 23.4Q${m-wt/2-.6} 18.2 ${m-wt/2} 9.8Z" fill="${pcol}"/>`,`<rect x="${m-wb/2}" y="23.2" width="${wb}" height="3" rx="1.5" fill="${pa}"/>`)}
+  if(P===3){const wt=W*.76,wb=W*.53;legG.push(`<path d="M${m-wt/2} 9.8H${m+wt/2}Q${m+wt*.48} 16 ${m+wb*.53} 22L${m+wb*.51} 26Q${m} 26.8 ${m-wb*.51} 26L${m-wb*.53} 22Q${m-wt*.48} 16 ${m-wt/2} 9.8Z" fill="${pcol}"/>`)}
   if(P===4){const w=W*.9;legG.push(`<path d="M${m-w/2} 9.8H${m+w/2}L${m+w*.55} 18.8Q${m} 19.8 ${m-w*.55} 18.8Z" fill="${pcol}"/>`,ln(`M${m-w*.45} 17.2Q${m} 18.2 ${m+w*.45} 17.2`,pa,1.8))}
   if(P===5){const wt=W*.74,wb=W*1.14;legG.push(`<path d="M${m-wt/2} 9.8H${m+wt/2}L${m+wb/2} 26Q${m} 27.3 ${m-wb/2} 26Z" fill="${pcol}"/>`,ln(`M${m-wb*.43} 24.8Q${m} 26 ${m+wb*.43} 24.8`,pa,1.8))}
  });
- if(!dress&&!skirt){const yc=P===4?15.2:P===2?15.8:P===0?15.4:17.6,g=lc+.8;legG.push(`<path d="M${-g} 9.8H${g}V${yc}Q0 ${yc+1.8} ${-g} ${yc}Z" fill="${pcol}"/>`);if(P===0)legG.push(ln(`M0 ${yc+1}V26`,pa,1.3))}
+ if(!dress&&!skirt){const yc=P===4?15.2:P===2?15.8:P===0?15.4:P===3?14.5:17.6,g=lc+.8;legG.push(`<path d="M${-g} 9.8H${g}V${yc}Q0 ${yc+1.8} ${-g} ${yc}Z" fill="${pcol}"/>`);if(P===0)legG.push(ln(`M0 ${yc+1}V26`,pa,1.3))}
  if(skirt&&!dress){
   const sw=W*1.16;
   legG.push(`<path d="M${-sw} 10H${sw}L${W*1.36} 18.4Q0 20.6 ${-W*1.36} 18.4Z" fill="${pcol}"/>`,`<rect x="${-sw}" y="9.8" width="${sw*2}" height="2.6" rx="1.1" fill="${pa}"/>`,`<path d="M${-W*.5} 13.2L${-W*.58} 18.8" fill="none" stroke="${pHem}" stroke-width="1.1" stroke-linecap="round"/>`,`<path d="M${W*.5} 13.2L${W*.58} 18.8" fill="none" stroke="${pHem}" stroke-width="1.1" stroke-linecap="round"/>`);
@@ -1833,10 +1835,8 @@ function build(lk,h,view){
    const m=s*lc;
    const end=P===4?18.6:25.7;
    const outer=m+s*(P===5?W*.43:W*.30);
-   if(P===0)legG.push(detailLine(`M${m-W*.44} 24.2Q${m} 25.1 ${m+W*.44} 24.2`,pHem,1.05));
    if(P===1){const x=s<0?m-W*.49:m+W*.13;legG.push(`<path d="M${x} 15.4h${W*.34}v2.2q${-W*.17} .9 ${-W*.34} 0Z" fill="${mix(pcol,'#000000',.09)}"/>`,detailLine(`M${x+.45} 17.5h${W*.24}`,pLn,.7));}
    if(P===2)legG.push(detailLine(`M${m-W*.35} 16.4L${m-W*.15} 15.5`,legHi,.75));
-   if(P===3)legG.push(detailLine(`M${m+s*W*.23} 14.4L${m+s*W*.16} 22.9`,legHi,.8),detailLine(`M${m-W*.22} 24.2h${W*.44}`,mix(pcol,'#000000',.25),.6));
    if(P===4)legG.push(detailLine(`M${m-W*.31} 18.1Q${m} 18.8 ${m+W*.31} 18.1`,legHi,.65));
    if(P===5)legG.push(detailLine(`M${m-s*W*.13} 16L${m-s*W*.28} 24.6`,pLn,.7));
   }
@@ -1860,7 +1860,9 @@ function build(lk,h,view){
  const X=W*1.68,xe=y=>4+(X-4)*(y+4)/(Bt+4);
  const bg=(t,m,hm)=>`M${-W*t}-4Q${-W*m} -2.5 ${-W*m*.98} 4.5L${-W*hm} ${Bt-2.2}Q${-W*hm} ${Bt} ${-W*hm+2.2} ${Bt}H${W*hm-2.2}Q${W*hm} ${Bt} ${W*hm} ${Bt-2.2}L${W*m*.98} 4.5Q${W*m} -2.5 ${W*t}-4Z`;
  // Preserve the original silhouette: no arms or protruding sleeves.
- const SH=[bg(.98,1.16,1.2),bg(1,1.22,1.26),`M-4.6-4Q0-6.6 4.6-4L${X} ${Bt}${sc(X,-X,Bt,5,3.4)}Z`,bg(.96,1.14,1.2),bg(.98,1.16,1.22),
+ const puff=`M${-W*.78} -4Q${-W*1.20} -4 ${-W*1.24} 1.5Q${-W*1.32} 3.5 ${-W*1.23} 5Q${-W*1.34} 7.6 ${-W*1.24} 10Q${-W*1.34} 13.1 ${-W*1.16} ${Bt-1}Q0 ${Bt+.45} ${W*1.16} ${Bt-1}Q${W*1.34} 13.1 ${W*1.24} 10Q${W*1.34} 7.6 ${W*1.23} 5Q${W*1.32} 3.5 ${W*1.24} 1.5Q${W*1.20} -4 ${W*.78} -4Z`;
+ const cape=`M${-W*.78} -4Q0 -6 ${W*.78} -4Q${W*.99} -1 ${W*1.13} 3.2L${X} ${Bt-1.6}Q${X} ${Bt} ${X-1.8} ${Bt}Q0 ${Bt+1.6} ${-X+1.8} ${Bt}Q${-X} ${Bt} ${-X} ${Bt-1.6}L${-W*1.13} 3.2Q${-W*.99} -1 ${-W*.78} -4Z`;
+ const SH=[bg(.98,1.16,1.2),puff,cape,bg(.96,1.14,1.2),bg(.98,1.16,1.22),
   bg(1,1.2,1.3),bg(.97,1.15,1.22)][fit];
  const ci=`clip-path="url(#${id}c)"`;
  add(`<path d="${SH}" fill="${c}"/>`);
@@ -1868,7 +1870,7 @@ function build(lk,h,view){
  const D=[],Pp=(d,f,extra='')=>`<path d="${d}" fill="${f}" ${extra}/>`,st=(d,col=lineColor,w=.9,extra='')=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`,dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
  const band=(y,depth,col)=>Pp(`M${-W*1.55} ${y}Q0 ${y+1} ${W*1.55} ${y}V${y+depth}Q0 ${y+depth+1.1} ${-W*1.55} ${y+depth}Z`,col);
  // Soft side shadows and highlight panels preserve the original flat, sticker-like art.
- D.push(Pp(`M${W*.73}-3Q${W*1.25}2 ${W*1.4}9L${W*1.5} ${Bt+3}H${W*.69}Q${W*.95}8 ${W*.73}-3Z`,shadow),
+ if(fit!==2)D.push(Pp(`M${W*.73}-3Q${W*1.25}2 ${W*1.4}9L${W*1.5} ${Bt+3}H${W*.69}Q${W*.95}8 ${W*.73}-3Z`,shadow),
   Pp(`M${-W*1.2}0Q${-W*.9}-2 ${-W*.68}-2L${-W*.76}6Q${-W*.98}8 ${-W*1.2}7Z`,soft,'opacity=".4"'));
  if(fit===0){
   // Hoodie: layered hood, inset sleeves, laces, kangaroo pocket and ribbed hem.
@@ -1879,31 +1881,34 @@ function build(lk,h,view){
    band(Bt-2.3,2.5,dark));
  }
  if(fit===1){
-  // Puffer: raised collar, padded panels and central zip.
-  D.push(Pp('M-7.6-3.5L-5-5Q0-3 5-5L7.6-3.5L6 1H-6Z',dark),
-   Pp('M-5.3-3.4Q0-1 5.3-3.4L4.4-.6H-4.4Z',soft),
-   band(3.6,3.3,soft),band(9.1,3.4,soft),
-   st(`M${-W*1.25}3.9Q0 5.1 ${W*1.25}3.9M${-W*1.3}9.2Q0 10.5 ${W*1.3}9.2`,dark,1.15),
-   st(`M0 .5V${Bt-1}`,lineColor,1.25),Pp('M-.7 1H.7L.5 3H-.5Z',light),band(Bt-1.9,2.5,dark));
+  // Puffer: rounded padded compartments, matte seams and a tidy zip.
+  const q1=Bt*.28,q2=Bt*.59,q3=Bt*.87;
+  D.push(Pp('M-6.8-3.8Q0-5.2 6.8-3.8L5.7.9Q0 2-5.7.9Z',dark),
+   Pp(`M${-W*1.27} ${q1}Q0 ${q1+1.05} ${W*1.27} ${q1}V${q2-.7}Q0 ${q2+.1} ${-W*1.27} ${q2-.7}Z`,soft),
+   Pp(`M${-W*1.3} ${q2}Q0 ${q2+1.04} ${W*1.3} ${q2}V${q3-.6}Q0 ${q3+.2} ${-W*1.3} ${q3-.6}Z`,shadow),
+   st(`M${-W*1.24} ${q1}Q0 ${q1+1.2} ${W*1.24} ${q1}M${-W*1.25} ${q2}Q0 ${q2+1.1} ${W*1.25} ${q2}`,dark,1.1),
+   band(q3,Math.max(1.2,Bt-q3+.4),dark),
+   st(`M0 .6V${Bt-.9}`,lineColor,1.25),Pp('M-.8 1.3H.8L.5 3.5H-.5Z',dark));
  }
  if(fit===2){
-  // Poncho: two woven bands with a muted diamond motif, and short fringe.
-  D.push(Pp('M-4.6-4L4.6-4L2.6 1Q0 2.8-2.6 1Z',dark),
-   band(4.4,2,shadow),band(7.2,3.1,light),band(10.35,1.4,dark),band(Bt-2.1,2.4,dark));
-  for(let x=-X;x<=X;x+=4.5)D.push(Pp(`M${x} 7.55l1.2 1.3-1.2 1.3-1.2-1.3Z`,dark));
-  for(let x=-X+1;x<X;x+=2.5)D.push(st(`M${x} ${Bt-1.5}l.3 1.8`,light,.65));
+  // Poncho: a single geometric woven row, centered between equal borders.
+  const y=Bt*.5,bandH=Bt*.18,step=W*.43,hw=step*.31;
+  D.push(Pp(`M${-X} ${y}H${X}V${y+bandH}H${-X}Z`,shadow));
+  for(const k of [-2,-1,0,1,2]){
+   const x=k*step;
+   D.push(Pp(`M${x-hw} ${y+bandH*.79}L${x} ${y+bandH*.23}L${x+hw} ${y+bandH*.79}Z`,dark));
+  }
+  D.push(band(Bt-1.55,1.7,shadow));
  }
  if(fit===3){
-  // Overalls: shirt underneath, contrasting denim bib, straps and pocket.
-  const bib=pcol,bd=mix(bib,'#000000',.26),bl=mix(bib,'#000000',.14);
-  D.push(st('M-4-3.5Q0-.2 4-3.5',dark,1),
-   Pp(`M${-W*.92}7.2Q0 8.2 ${W*.92}7.2L${W*.98} ${Bt}H${-W*.98}Z`,bib),
-   Pp('M-5.4 1.7Q0 .7 5.4 1.7L6.2 8.6Q0 10-6.2 8.6Z',bib),
-   st('M-5.6-4L-3.8 3.2M5.6-4L3.8 3.2',bd,2.8),
-   st('M-5.6-3.8L-3.8 3.1M5.6-3.8L3.8 3.1',bib,1.7),
-   dot(-3.8,3.2,.85,bl),dot(3.8,3.2,.85,bl),
-   Pp('M-3.4 4.6H3.4V8Q0 9.3-3.4 8Z',bd),
-   st('M-2.6 5.3H2.6',bl,.65),st(`M${-W*.78}10.5L${-W*.78} ${Bt-1.5}M${W*.78}10.5L${W*.78} ${Bt-1.5}`,bl,.7));
+  // Overol: a clean one-piece denim silhouette with rounded straps and a single front pocket.
+  const bib=pcol,bd=mix(bib,'#000000',.24),bw=W*.66,bh2=Bt*.42;
+  D.push(st('M-4-3.5Q0-.2 4-3.5',dark,.85),
+   Pp(`M${-W*.97} ${bh2}Q0 ${bh2+.6} ${W*.97} ${bh2}L${W*1.04} ${Bt}H${-W*1.04}Z`,bib),
+   Pp(`M${-bw} 1.5Q0 .2 ${bw} 1.5L${bw+.65} ${bh2+2.0}Q0 ${bh2+3} ${-bw-.65} ${bh2+2}Z`,bib),
+   Pp(`M${-W*.66} -4H${-W*.40}L${-bw*.68} 4Q${-bw*.85} 4.7 ${-bw*.97} 3.9Z M${W*.66} -4H${W*.40}L${bw*.68} 4Q${bw*.85} 4.7 ${bw*.97} 3.9Z`,bib),
+   dot(-bw*.8,3.2,.7,bd),dot(bw*.8,3.2,.7,bd),
+   Pp(`M${-bw*.62} 5.1H${bw*.62}V8.1Q0 9.3 ${-bw*.62} 8.1Z`,bd));
  }
  if(fit===4){
   // T-shirt: actual short sleeves, crew neck and discreet chest pocket.
@@ -1928,8 +1933,8 @@ function build(lk,h,view){
    Pp('M5.8-3.8L0 .2L3.8 3.3L7.4-1.6Z',dark),
    Pp(`M-1.2.7H1.2V${Bt-.3}H-1.2Z`,shadow),
    st(`M.9 1V${Bt-.7}`,light,.65),...[5.3,9.2,13].map(y=>dot(0,y,.75,lineColor)),
-   Pp(`M${-W*.78}5.2H${-W*.30}V9.2Q${-W*.54}10.2 ${-W*.78}9.2Z`,shadow),
-   st(`M${-W*.76}5.7H${-W*.32}`,light,.75),
+   Pp(`M${-W*.76} 5.2H${-W*.27}L${-W*.3} 8.9Q${-W*.51} 9.8 ${-W*.73} 8.9Z`,dark),
+   st(`M${-W*.73} 5.8H${-W*.3}`,shadow,.7),
    st(`M${-W*.9} ${Bt-1.2}Q0 ${Bt+.4} ${W*.9} ${Bt-1.2}`,dark,.8));
  }
  L.push(`<g ${ci}>${D.join('')}</g>`);
@@ -2166,7 +2171,7 @@ $('#th').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'l
 /* =====================================================================
    Editor de personajes
    ===================================================================== */
-const LIM={g:2,skin:8,hair:14,hc:8,body:3,fit:7,fc:24,pants:7,pc:20,sh:17,eyes:6,acc:11,ac:15,beard:6,blush:2,bc:9,ec:6},KEY='wachaka_look_v1',MAXP=8;
+const LIM={g:2,skin:SK.length,hair:14,hc:8,body:3,fit:7,fc:24,pants:7,pc:20,sh:17,eyes:6,acc:11,ac:15,beard:6,blush:2,bc:9,ec:6},KEY='wachaka_look_v1',MAXP=8;
 const clean=l=>{l=l||{};const r={};for(const k in DEF){let v=+l[k];if(!Number.isFinite(v))v=DEF[k];r[k]=k==='bh'?Math.min(1.22,Math.max(.82,v)):Math.min(LIM[k]-1,Math.max(0,v|0))}r.name=String(l.name||'').slice(0,16);return r};
 let S=clean(),T=0;try{S=clean(JSON.parse(localStorage.getItem(KEY)));S.name=''}catch(e){}
 let PL=[],editing=-1;
@@ -2198,7 +2203,7 @@ const TABS=[
  ['Extras',[
    {t:'Accesorio',k:'acc',list:N.acc,ty:'th',x:'head'},
    {t:'Color de accesorio',k:'ac',list:AC,ty:'sw',x:ACN}]]];
-const GORD={hair:[[7,8,13,9,6,10,12,5,0,1,2,3,4,11],[0,1,2,3,4,5,10,12,6,8,7,9,13,11]],fit:[[0,4,6,1,5,3,2],[4,6,0,3,5,1,2]],pants:[[2,0,1,3,4,5,6],[6,2,5,0,4,3,1]],acc:[[0,2,1,3,9,10,4,6,7,8,5],[0,5,8,6,9,4,10,1,2,3,7]]},ord=cfg=>GORD[cfg.k]?.[S.g]??cfg.list.map((_,i)=>i);
+const GORD={skin:[[0,1,2,3,8,4,5,6,7],[0,1,2,3,8,4,5,6,7]],hair:[[7,8,13,9,6,10,12,5,0,1,2,3,4,11],[0,1,2,3,4,5,10,12,6,8,7,9,13,11]],fit:[[0,4,6,1,5,3,2],[4,6,0,3,5,1,2]],pants:[[2,0,1,3,4,5,6],[6,2,5,0,4,3,1]],acc:[[0,2,1,3,9,10,4,6,7,8,5],[0,5,8,6,9,4,10,1,2,3,7]]},ord=cfg=>GORD[cfg.k]?.[S.g]??cfg.list.map((_,i)=>i);
 const TI=['<circle cx="12" cy="7" r="3.2"/><path d="M5.5 20.5c.6-4.2 3.2-6.5 6.5-6.5s5.9 2.3 6.5 6.5"/>','<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14c1 1.6 2.2 2.3 3.5 2.3s2.5-.7 3.5-2.3M9 9.6h.01M15 9.6h.01"/>','<path d="M5 14c0-5.5 3-9.5 7-9.5s7 4 7 9.5"/><path d="M5 14c2.6.4 4.8-.8 6.4-3.2 1.4 2.4 4 3.6 7.6 3.2M9 20v-3M15 20v-3"/>','<path d="M8.5 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4.500-3c-.6 1.300-1.900 2-3.500 2S9.100 5.300 8.500 4z"/>','<path d="m12 3 2.100 5.400L20 10l-5.900 1.600L12 17l-2.100-5.400L4 10l5.900-1.600zM18 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>'];
 
 function syncPreview(){
@@ -2249,7 +2254,7 @@ $('#ed').addEventListener('change',e=>{if(e.target.matches('input[type=range]'))
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){T=+b.dataset.t;draw()}});
 $('#tabs').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();T=(T+d+TABS.length)%TABS.length;draw();$('#tab'+T).focus()});
 const rn=n=>Math.random()*n|0;
-$('#rnd').onclick=()=>{snap();sfx('card');S=clean({skin:rn(8),hair:rn(14),hc:rn(HC.length),body:rn(3),bh:+(0.9+Math.random()*0.22).toFixed(2),fit:rn(7),fc:rn(CC.length),pants:rn(7),pc:rn(PC.length),sh:rn(7),eyes:rn(6),acc:rn(11),ac:rn(15),beard:S.g===1||Math.random()<.65?0:1+rn(5),bc:Math.random()<.7?0:1+rn(HC.length),ec:rn(EC.length),blush:rn(2),g:S.g,name:S.name});draw()};
+$('#rnd').onclick=()=>{snap();sfx('card');S=clean({skin:rn(SK.length),hair:rn(14),hc:rn(HC.length),body:rn(3),bh:+(0.9+Math.random()*0.22).toFixed(2),fit:rn(7),fc:rn(CC.length),pants:rn(7),pc:rn(PC.length),sh:rn(7),eyes:rn(6),acc:rn(11),ac:rn(15),beard:S.g===1||Math.random()<.65?0:1+rn(5),bc:Math.random()<.7?0:1+rn(HC.length),ec:rn(EC.length),blush:rn(2),g:S.g,name:S.name});draw()};
 $('#rst').onclick=()=>{snap();S=clean({g:S.g,name:S.name});draw()};
 $('#und').onclick=undo;$('#red').onclick=redo;
 $('#nm').oninput=e=>{S.name=e.target.value.slice(0,16)};
