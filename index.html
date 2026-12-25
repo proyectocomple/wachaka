@@ -1462,6 +1462,7 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
+<link rel="stylesheet" href="./ui.css?v=34">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2391,13 +2392,23 @@ async function roll(){if(G.busy)return;G.busy=1;const p=cu(),d=DBG.die||1+Math.r
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
 const nb='<button class="btn pri" type="button" onclick="nextTurn()">Siguiente turno</button>';
 /* g: 0 = preselecciona personajes hombre, 1 = mujer (se puede ajustar a mano) */
-const pick=(n,g,gv)=>`<div class="pkw" data-n="${n}" ><small>${gv?`Reparte <b>${n}</b> sorbos. Toca para dar 1 a cada jugador · quedan <b class="gl">${n}</b>:`:`Toca a quienes toman <b>${n}</b> sorbo${n>1?'s':''}${g===undefined?'':' (marqué según el personaje; ajusta si hace falta)'}:`}</small><div class="pks">${G.players.map((q,i)=>`<button type="button" class="pk${gv?' gv':''}${g!==undefined&&q.g===g?' on':''}" data-i="${i}" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span>${gv?'<i class="gc"></i>':''}</button>`).join('')}</div><div class="two"><button class="btn ok" type="button" onclick="applyPick(${n})"${gv?' disabled':''}>Aplicar sorbos</button>${gv?'<button class="btn" type="button" onclick="giveReset()">Borrar</button>':''}</div></div>`;
-$('#bx').addEventListener('click',e=>{const b=e.target.closest('.pk');if(b)b.classList.contains('gv')?giveTap(b):b.classList.toggle('on')});
+const pick=(n,g,gv)=>`<div class="pkw" data-n="${n}" data-mode="${gv?'total':'fixed'}"><div class="pkw-head"><div class="pkw-copy"><strong class="pkw-title">${gv?'Reparte los sorbos':'Elige quién recibe sorbos'}</strong><small>${gv?'Toca cada personaje para sumar 1.':'Toca para seleccionar o quitar a un jugador.'}${g===undefined?'':' Preselección automática.'}</small></div><span class="pkw-stat"><b class="${gv?'gl':''}">${n}</b><small>${gv?'por repartir':'por persona'}</small></span></div><div class="pks">${G.players.map((q,i)=>{const count=!gv&&g!==undefined&&q.g===g?n:0;return `<button type="button" class="pk${gv?' gv':''}${count?' on':''}" data-i="${i}" data-c="${count}" aria-label="${esc(q.name)}" aria-pressed="${!!count}" aria-description="${count} sorbos asignados" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span><span class="pk-name">${esc(q.name)}</span><span class="gc" data-count="${count}">${beerCounter(count)}</span></button>`}).join('')}</div><div class="two"><button class="btn ok" type="button" onclick="applyPick(${n})"${gv?' disabled':''}>Aplicar sorbos</button><button class="btn" type="button" onclick="giveReset()">Borrar</button></div></div>`;
+$('#bx').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b||b.disabled)return;if(b.classList.contains('gv'))giveTap(b);else{const w=b.closest('.pkw');if(w)setPickCount(b,b.classList.contains('on')?0:Number(w.dataset.n));else b.classList.toggle('on')}});
 const BEER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h2.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H17" fill="none" stroke="#231D22" stroke-width="2"/><path d="M4.5 8h12.5l-.8 12.5a1.5 1.5 0 0 1-1.500 1.400H6.800a1.500 1.500 0 0 1-1.500-1.400z" fill="#F4B63A" stroke="#231D22" stroke-width="1.800" stroke-linejoin="round"/><path d="M9 11v7M12.500 11v7" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/><path d="M3.800 8.300c-.4-2.200 1.200-3.500 3-3 .7-1.700 3.500-1.800 4.300-.2 1.800-.8 3.700.3 3.600 2 .9.300 1.600 1.100 1.300 1.700z" fill="#FFFDF7" stroke="#231D22" stroke-width="1.600" stroke-linejoin="round"/></svg>';
-function giveSync(w){const n=+w.dataset.n,g=[...w.querySelectorAll('.gv')],u=g.reduce((s,x)=>s+(+x.dataset.c||0),0);g.forEach(x=>{const c=+x.dataset.c||0;x.querySelector('.gc').innerHTML=BEER.repeat(c);x.classList.toggle('on',c>0)});w.querySelector('.gl').textContent=n-u;w.querySelector('.btn.ok').disabled=n-u>0}
-function giveTap(b){const w=b.closest('.pkw'),n=+w.dataset.n,u=[...w.querySelectorAll('.gv')].reduce((s,x)=>s+(+x.dataset.c||0),0),c=+b.dataset.c||0;b.dataset.c=u<n?c+1:0;giveSync(w)}
-function giveReset(){const w=document.querySelector('.pkw');w.querySelectorAll('.gv').forEach(x=>x.dataset.c=0);giveSync(w)}
-function applyPick(n){const on=[...document.querySelectorAll('.pk.on')];SIPT=performance.now()+700;on.forEach(b=>drink(G.players[+b.dataset.i],+b.dataset.c||n));const ev=document.querySelector('#bx .ev');if(ev&&on.length){ev.classList.remove('bad-s');void ev.offsetWidth;ev.classList.add('bad-s')}$('.pkw').innerHTML=on.length?(on[0].dataset.c?`<p class="ok-t">${on.map(b=>esc(G.players[+b.dataset.i].name)+' '+b.dataset.c).join(' · ')} sorbos</p>`:`<p class="ok-t">${on.map(b=>esc(G.players[+b.dataset.i].name)).join(', ')} ${on.length>1?'toman':'toma'} ${n}</p>`):'<p class="ok-t">Nadie tomó</p>';sfx(on.length?'salud':'pop')}
+function beerCounter(n){n=Math.max(0,Math.floor(Number(n)||0));return n?`<span class="beer-icons" aria-hidden="true">${BEER.repeat(Math.min(3,n))}</span><b class="beer-num">×${n}</b>`:'<span class="beer-empty" aria-hidden="true">—</span>'}
+function setPickCount(b,n){n=Math.max(0,Math.floor(Number(n)||0));b.dataset.c=String(n);b.classList.toggle('on',n>0);b.setAttribute('aria-pressed',String(n>0));b.setAttribute('aria-description',n+' sorbos asignados');const c=b.querySelector('.gc');if(c&&c.dataset.count!==String(n)){c.dataset.count=String(n);c.innerHTML=beerCounter(n)}}
+function giveSync(w){const n=Number(w.dataset.n),buttons=[...w.querySelectorAll('.gv')],total=buttons.reduce((s,b)=>s+(Number(b.dataset.c)||0),0);buttons.forEach(b=>setPickCount(b,Number(b.dataset.c)||0));const left=w.querySelector('.gl');if(left)left.textContent=String(Math.max(0,n-total));const apply=w.querySelector('.btn.ok');if(apply)apply.disabled=total!==n}
+function giveTap(b){const w=b.closest('.pkw'),n=Number(w.dataset.n),u=[...w.querySelectorAll('.gv')].reduce((s,x)=>s+(Number(x.dataset.c)||0),0),c=Number(b.dataset.c)||0;setPickCount(b,u<n?c+1:0);giveSync(w)}
+function giveReset(){const w=document.querySelector('.pkw');if(!w)return;w.querySelectorAll('.pk[data-i]').forEach(x=>setPickCount(x,0));if(w.dataset.mode==='total')giveSync(w)}
+function applyPick(n){
+ const w=document.querySelector('#bx .pkw');if(!w)return;const distribute=w.dataset.mode==='total';
+ const chosen=[...w.querySelectorAll('.pk.on[data-i]')].map(b=>({player:G.players[Number(b.dataset.i)],n:distribute?Number(b.dataset.c):Number(n)})).filter(x=>x.player&&x.n>0);
+ const total=chosen.reduce((sum,x)=>sum+x.n,0);if(distribute&&total!==Number(n))return;
+ SIPT=performance.now()+700;chosen.forEach(x=>drink(x.player,x.n));
+ const ev=document.querySelector('#bx .ev');if(ev&&chosen.length){ev.classList.remove('bad-s');void ev.offsetWidth;ev.classList.add('bad-s')}
+ w.innerHTML=chosen.length?`<div class="ok-t pick-result"><div class="pick-result-title">Reparto confirmado <span>${total} sorbo${total===1?'':'s'} en total</span></div><div class="pick-result-list">${chosen.map(x=>`<div class="pick-result-row"><span>${esc(x.player.name)}</span><span class="pick-result-count" aria-label="${x.n} sorbo${x.n===1?'':'s'}">${beerCounter(x.n)}</span></div>`).join('')}</div></div>`:'<p class="ok-t">Nadie tomó</p>';
+ sfx(chosen.length?'salud':'pop')
+}
 const okFail=`<div class="two"><button class="btn ok" type="button" onclick="verdict(1)">Cumplió</button><button class="btn bad" type="button" onclick="verdict(0)">Se le hizo (toma 3)</button></div>`;
 function fail(n){drink(cu(),n);sfx('bad');toast(`${cu().name} toma ${n} sorbos`);nextTurn()}
 const cardV=c=>{const red=c.s==='♥'||c.s==='♦',cr=`<span class="cr">${c.r}<br>${c.s}</span>`;return `<div class="pcard${red?' r':''}" role="img" aria-label="Carta: ${c.r} de ${c.s}">${cr}<b>${c.s}</b>${cr.replace('"cr"','"cr bt"')}</div>`};
@@ -3087,7 +3098,7 @@ document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
-<script src="./interaction.js?v=33"></script>
+<script src="./interaction.js?v=34"></script>
 <script type="module">
 import {
   createRoom,

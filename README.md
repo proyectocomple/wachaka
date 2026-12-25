@@ -44,3 +44,6 @@ Esta revisión utiliza la misma migración de v3: si ya la ejecutaste, no necesi
 
 ## v3.3 · Vía rápida firmada
 El host transmite los eventos públicos mediante un canal Realtime firmado con una clave efímera ECDSA, en paralelo a la escritura persistente. El cliente verifica la firma y la sala antes de reproducirlos; si falla la firma, la red o el tamaño del paquete, el diario de Supabase sigue siendo el respaldo. Los jugadores registran su clave pública a través del RPC autenticado y sus acciones no textuales también pueden llegar al host sin esperar a Postgres. El host sigue validando el jugador y la etapa, deduplica la misma acción y nunca recibe secretos por el canal público. Las cartas privadas y los textos personalizados conservan sus canales autenticados. No requiere migraciones nuevas.
+
+## v3.4 · Interfaz
+Ambos tipos de reparto muestran los mismos avatares con nombre, cervezas y cantidad asignada. Seleccionar o deseleccionar mantiene las reglas originales: cantidad por persona o total a distribuir. El resumen muestra los sorbos de cada jugador. Se pulió la entrada, lobby, editor, panel de turno, cartas, controles, lista de jugadores, reglas y moderación, con ajustes compactos para móvil y tema oscuro. No cambia la arquitectura de sincronización ni requiere nuevo SQL.

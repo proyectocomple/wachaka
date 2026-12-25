@@ -86,7 +86,7 @@
   }else{
    const picker=q('#bx .pkw'),buttons=picker&&qa('.pk[data-i]',picker);if(!buttons||buttons.length!==a.values.length)return;
    if(d.kind==='distribute'){buttons.forEach((b,i)=>b.dataset.c=a.values[i]);giveSync(picker)}
-   else buttons.forEach((b,i)=>b.classList.toggle('on',a.values[i]===1));
+   else buttons.forEach((b,i)=>setPickCount(b,a.values[i]===1?d.n:0));
    current=null;signature='';applyPick(d.n);capture();
   }
  }
@@ -106,8 +106,8 @@
    const distributed=d.kind==='distribute';
    qa('[data-mp-pick]',bx).forEach(b=>{
     const i=Number(b.dataset.mpPick);if(!isIndex(i,selection.length))return;
-    active(b,true);const n=selection[i]||0;b.classList.toggle('on',n>0);
-    b.dataset.c=String(n);const g=q('.gc',b);if(g)g.innerHTML=BEER.repeat(n);
+    active(b,true);const count=selection[i]||0;
+    setPickCount(b,distributed?count:(count?d.n:0));
    });
    const total=selection.reduce((a,b)=>a+b,0),remaining=q('.gl',bx);if(remaining)remaining.textContent=String(Math.max(0,d.n-total));
    qa('[data-mp-pick-action]',bx).forEach(b=>active(b,b.dataset.mpPickAction==='reset'||!distributed||total===d.n));
