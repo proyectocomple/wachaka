@@ -1,0 +1,13 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';
+const css=fs.readFileSync(new URL('../mobile.css',import.meta.url),'utf8'),html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const stable=css.slice(css.indexOf('/* Tablero estable:'));
+assert.match(stable,/--mobile-dock-h:clamp/);
+assert.match(stable,/#bcol\{[\s\S]*grid-template-rows:44px minmax\(0,1fr\)/);
+assert.match(stable,/#side\{[\s\S]*flex:0 0 calc\(var\(--mobile-dock-h\) \+ var\(--mobile-roster-h\)/);
+assert.match(stable,/#plc\{[\s\S]*position:absolute;inset:auto 9px 7px 9px/);
+assert.match(stable,/#bx\{[\s\S]*position:absolute;left:9px;right:9px;top:auto;[\s\S]*bottom:calc\(7px \+ var\(--mobile-roster-h\)/);
+assert.match(stable,/#bx\.min\{\s*min-height:54px;max-height:64px/);
+assert.match(stable,/overflow-y:auto/);
+assert.match(stable,/body\[data-screen="game"\]:not\(\[data-session-ended="true"\]\) #game:not\(\.moon-active\)/);
+assert.match(html,/mobile.css\?v=4/);assert.match(html,/Minimizar tarjeta para ver el tablero/);
+console.log('PASS: reserva fija del tablero, tarjetas fuera del flujo, fila de jugadores fija, hoja minimizable, espacio interno para contenido y exclusión de Luna/final.');

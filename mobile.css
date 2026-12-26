@@ -1,5 +1,5 @@
-/* Wachaka · mando móvil. El tablero, inventario y turno comparten el espacio;
-   ninguna acción se superpone a las casillas. No se altera el anillo. */
+/* Wachaka · mando móvil. Tablero estable y hoja de eventos superpuesta;
+   no se altera el anillo ni los mandos de minijuegos. */
 #mobile-tools{display:none}
 @media(max-width:700px){
  body[data-screen=game]:not([data-session-ended="true"]):not(:has(#game.moon-active)){
@@ -206,4 +206,71 @@
  #game.moon-active[data-moon-mode="micro"] #bx .moon-dpad .moon-btn{min-height:57px}
  #game.moon-active[data-moon-mode="semaforo"] #bx [data-moon-input="go"],
  #game.moon-active[data-moon-mode="tug"] #bx [data-moon-input="tap"]{min-height:84px}
+}
+
+/* Tablero estable: el espacio reservado depende del dispositivo, no de la
+   altura de la carta. La tarjeta es una hoja superpuesta no modal. La fila de
+   jugadores queda anclada abajo, siempre disponible para usar los ítems. */
+@media(max-width:700px){
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){
+  --mobile-dock-h:clamp(112px,16dvh,132px);
+  --mobile-roster-h:75px;
+  --mobile-gap:5px;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bcol{
+  flex:1 1 0%;grid-template-rows:44px minmax(0,1fr);position:static;min-height:0;
+ }
+ /* Sacar la fila y la hoja del flujo: su contenido no puede reescalar #sv. */
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #side{
+  flex:0 0 calc(var(--mobile-dock-h) + var(--mobile-roster-h) + var(--mobile-gap));
+  height:calc(var(--mobile-dock-h) + var(--mobile-roster-h) + var(--mobile-gap));
+  min-height:0;position:static;pointer-events:none;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #side>.card{pointer-events:auto}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #plc{
+  position:absolute;inset:auto 9px 7px 9px;height:var(--mobile-roster-h);max-height:var(--mobile-roster-h);
+  display:flex;flex-direction:column;min-height:0;z-index:5;overflow:hidden;pointer-events:auto;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls{
+  flex:1 1 auto;min-height:0;height:100%;align-items:stretch;padding-bottom:4px;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls .pl{
+  min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;
+  max-width:min(87vw,280px);scrollbar-width:none;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls .pl .pn .nrw{
+  flex-wrap:nowrap;max-width:none;min-width:0;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls .pl .pm{
+  flex-wrap:nowrap;overflow:auto;min-width:0;scrollbar-width:none;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls .pl .pn b{max-width:84px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #pls .pl .rtx{max-width:168px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx{
+  position:absolute;left:9px;right:9px;top:auto;
+  bottom:calc(7px + var(--mobile-roster-h) + var(--mobile-gap));
+  width:auto;height:auto;min-height:var(--mobile-dock-h);
+  max-height:min(52dvh,400px,calc(100% - var(--mobile-roster-h) - 58px));
+  margin:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  z-index:4;background:var(--sf);box-shadow:0 2px 0 var(--ln),0 -5px 18px #19162024;
+  scroll-padding-top:55px;scroll-padding-bottom:12px;pointer-events:auto;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx:has(.ev) .turnbar{
+  position:sticky;top:0;z-index:4;background:var(--sf);margin-bottom:5px;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx.min{
+  min-height:54px;max-height:64px;overflow:hidden;
+ }
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx.min .turnbar{position:static;min-height:42px}
+ /* La barra superior nunca queda tapada por la hoja. */
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #mobile-tools{position:relative;z-index:8}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #session-strip{height:44px;min-height:44px}
+}
+@media(max-width:700px) and (max-height:710px){
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:112px;--mobile-roster-h:67px}
+}
+@media(max-width:700px) and (max-height:540px){
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:100px;--mobile-roster-h:58px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #plc>.gh{display:none}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx{min-height:95px;max-height:min(57dvh,calc(100% - var(--mobile-roster-h) - 54px))}
 }

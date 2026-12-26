@@ -84,3 +84,6 @@ Las animaciones de cartas, dado, fichas, reparto y resultados se pulieron sin ca
 El botón de la cabecera cambia entre automático (según el sistema), completo y reducido. El enlace `?motion=full` activa y guarda localmente las animaciones completas; `?motion=auto` vuelve a respetar el sistema. No cambia los ajustes de Windows ni la sala.
 
 Cascada cuenta las vueltas físicas del jugador que cae en esa casilla (1 punto o sorbo opcional por vuelta en curso, con tope de 3 por evento), no el número de veces que se activa. Los boletos y pases actualizan el progreso por casilla; pasar y retroceder por Salida no duplica vueltas. La animación de olas se reproduce localmente con un evento visual.
+
+### Tablero móvil estable
+La altura de la zona del tablero depende del tamaño de pantalla, no de cuántos botones, tarjetas ni ítems tenga el turno. Las tarjetas crecen hacia arriba como una hoja superpuesta con desplazamiento interno; el control Tablero/Turno minimiza o recupera la hoja sin cambiar de escala. La fila de jugadores permanece fija en la parte inferior, con inventario accesible. Luna conserva su arena a pantalla completa.

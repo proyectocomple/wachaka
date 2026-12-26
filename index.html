@@ -1495,7 +1495,7 @@ body:not([data-screen=game]) #hostB{display:none}
 <link rel="stylesheet" href="./gameplay.css?v=2">
 <link rel="stylesheet" href="./animations.css?v=7">
 <link rel="stylesheet" href="./immersion-random.css?v=3">
-<link rel="stylesheet" href="./mobile.css?v=3">
+<link rel="stylesheet" href="./mobile.css?v=4">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -3358,8 +3358,8 @@ function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdja
 /* v4.14 · celular: la casilla activa siempre queda visible sobre el panel del turno */
 function focusCell(){/* El tablero móvil se ajusta al espacio real sin ocultar casillas bajo un panel fijo. */}
 function closeMobileRules(){const game=$('#game'),btn=$('#mobile-rules-toggle');if(!game||!btn)return;game.dataset.rulesOpen='false';btn.setAttribute('aria-expanded','false');}
-function setMobileSheet(expanded){const b=$('#bx'),t=$('#sheetT');if(!b||!t)return;b.classList.toggle('min',!expanded);t.setAttribute('aria-expanded',String(expanded));const label=expanded?'Mostrar tablero completo':'Mostrar panel de turno';t.setAttribute('aria-label',label);t.title=label;const name=t.querySelector('span');if(name)name.textContent=expanded?'Tablero':'Turno';}
-function syncSheet(){const active=SHEET()&&!$('#game').hidden;document.documentElement.style.setProperty('--sh',active?$('#bx').offsetHeight+8+'px':'0px');const count=$('#mobile-rule-count'),n=$('#rls')?.querySelectorAll('li:not(.empty)').length||0;if(count&&count.textContent!==String(n))count.textContent=String(n);}
+function setMobileSheet(expanded){const b=$('#bx'),t=$('#sheetT');if(!b||!t)return;b.classList.toggle('min',!expanded);t.setAttribute('aria-expanded',String(expanded));const label=expanded?'Minimizar tarjeta para ver el tablero':'Abrir tarjeta del turno';t.setAttribute('aria-label',label);t.title=label;const name=t.querySelector('span');if(name)name.textContent=expanded?'Tablero':'Turno';}
+function syncSheet(){const active=SHEET()&&!$('#game').hidden;document.documentElement.style.setProperty('--sh',active?$('#bx').offsetHeight+($('#game').classList.contains('moon-active')?0:$('#plc').offsetHeight)+13+'px':'0px');const count=$('#mobile-rule-count'),n=$('#rls')?.querySelectorAll('li:not(.empty)').length||0;if(count&&count.textContent!==String(n))count.textContent=String(n);}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSheet)).observe($('#bx'));
 if(window.MutationObserver)new MutationObserver(syncSheet).observe($('#rls'),{childList:true,subtree:true});
 $('#sheetT').onclick=()=>{closeMobileRules();setMobileSheet($('#bx').classList.contains('min'));};
