@@ -1463,9 +1463,9 @@ body:not([data-screen=game]) #hostB{display:none}
 <link rel="stylesheet" href="./moon.css?v=6">
 <link rel="stylesheet" href="./probable.css?v=1">
 <link rel="stylesheet" href="./session.css?v=1">
-<link rel="stylesheet" href="./immersion.css?v=2">
+<link rel="stylesheet" href="./immersion.css?v=3">
 <link rel="stylesheet" href="./gameplay.css?v=1">
-<link rel="stylesheet" href="./animations.css?v=2">
+<link rel="stylesheet" href="./animations.css?v=3">
 <link rel="stylesheet" href="./immersion-random.css?v=2">
 <link rel="stylesheet" href="./mobile.css?v=2">
 </head>
@@ -2634,8 +2634,8 @@ async function roll(){
  if(!G||cu()!==p||G.ended)return;
  window.WachakaSession?.dice?.(G,p,dist);
  document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));$('#c'+((p.pos+dist)%NC))?.classList.add('dest');
- for(let i=0;i<dist;i++){const from=p.pos,last=i===dist-1,ms=last?490:325;p.pos=(from+1)%NC;trailDot(from,PCOL[index%8]);placeAll(index,ms-25,from);mpEmit('hop',{player:index,from,to:p.pos,ms:ms-25});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<dist-1)toast(p.name+' pasó por la Salida');await sl(ms);}
- await sl(140);landFx(p.pos);resolve(MAP[p.pos]);
+ for(let i=0;i<dist;i++){const from=p.pos,ms=520;p.pos=(from+1)%NC;trailDot(from,PCOL[index%8]);placeAll(index,480,from);mpEmit('hop',{player:index,from,to:p.pos,ms:480});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<dist-1)toast(p.name+' pasó por la Salida');await sl(ms);}
+ await sl(200);landFx(p.pos);resolve(MAP[p.pos]);
 }
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
 const nb='<button class="btn pri" type="button" onclick="nextTurn()">Siguiente turno</button>';
@@ -3481,7 +3481,7 @@ renderRoster();draw();
 </script>
 <script src="./seating.js?v=4"></script>
 <script src="./session.js?v=1"></script>
-<script src="./immersion.js?v=2"></script>
+<script src="./immersion.js?v=3"></script>
 <script src="./immersion-random.js?v=2"></script>
 <script src="./probable.js?v=1"></script>
 <script src="./impostor.js?v=2"></script>

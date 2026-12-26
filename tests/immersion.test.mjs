@@ -23,7 +23,7 @@ const window={matchMedia:()=>({matches:reduce})};
 vm.runInNewContext(source,{window,document,performance,setTimeout,clearTimeout,getComputedStyle:()=>({transform:'matrix(1, 0, 0, 1, 45, 78)'})});
 const I=window.WachakaImmersion;
 for(const portrait of [false,true]){
- const b=portrait?{w:540,h:810}:{w:810,h:540};assert.match(I.cityArt(portrait),/imm-walker/);
+ const b=portrait?{w:540,h:810}:{w:810,h:540};assert.doesNotMatch(I.cityArt(portrait),/imm-walker|imm-leg|imm-walk-bob/);assert.match(I.cityArt(portrait),/imm-pigeon/);
  for(const k of ['bot','podcast','kio']){
   const to=I.sceneTarget(k,portrait);assert(to.x>=90&&to.x<=b.w-90&&to.y>=90&&to.y<=b.h-90);
   const frames=I.travelFrames({x:45,y:78},to,k);assert.equal(frames.length,9);assert.equal(frames[0].transform,frames.at(-1).transform);assert(frames.every(f=>!(/NaN|undefined/.test(f.transform))));

@@ -18,7 +18,7 @@ assert.equal(a.style['--fx'],-1);assert.equal(a.style['--hop-ms'],'465ms');asser
 const t=[...timers.values()][0];assert.equal(t.ms,481);t.fn();timers.clear();assert(!a.classList.contains('hop'));
 reduce=true;G.players[0].pos=3;sandbox.placeAll(0,300,0);assert(!a.classList.contains('hop'));assert.equal(a.style.transitionDuration,'0ms');assert.equal(timers.size,0);
 assert.match(css,/#sv \.tk\.hop \.puppet\{animation:wa-board-walk var\(--hop-ms,480ms\)/);
-assert.match(css,/@keyframes wa-board-walk\{[\s\S]*22%\{transform:translateY\(-13px\)[\s\S]*74%\{transform:translateY\(-14px\)/);
+assert.match(css,/@keyframes wa-board-walk\{[\s\S]*38%\{transform:translateY\(-34px\)[\s\S]*68%\{transform:translateY\(-24px\)/);
 assert.match(index,/placeAll\(d\.player,[^;]+d\.from[^;]+\);stepFx/);
-assert.match(index,/placeAll\(index,ms-25,from\);mpEmit\('hop'/);
+assert.match(index,/placeAll\(index,480,from\);mpEmit\('hop'/);
 console.log('PASS: caminata real en cada salto, reinicio fiable en SVG, dirección, duración local/remota, estados durante movimiento, limpieza y movimiento reducido.');

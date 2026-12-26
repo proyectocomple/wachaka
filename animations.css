@@ -27,20 +27,19 @@
 }
 /* Board: compact impact, less distortion, fade instead of blooming light.
    Token position and step duration are owned by placeAll on host and guest. */
-/* Two visible steps per tile, rather than sliding in a single short jump.
-   Override the idle animation only while the token is walking. */
-#sv .tk.hop{transition-timing-function:linear}
-#sv .tk.hop .puppet{animation:wa-board-walk var(--hop-ms,480ms) linear both;transform-box:fill-box;transform-origin:50% 100%}
-#sv .tk.hop .shd{animation:wa-board-shadow var(--hop-ms,480ms) linear both;transform-box:fill-box;transform-origin:center}
+/* El salto original del tablero: anticipación, arco alto, caída y rebote.
+   Una sola animación por ficha y por casilla, con exactamente el ritmo anterior. */
+#sv .tk.hop{transition-timing-function:cubic-bezier(.28,.92,.32,1)}
+#sv .tk.hop .puppet{animation:wa-board-walk var(--hop-ms,480ms) cubic-bezier(.28,.92,.32,1) both;transform-box:fill-box;transform-origin:50% 100%}
+#sv .tk.hop .shd{animation:wa-board-shadow var(--hop-ms,480ms) cubic-bezier(.28,.92,.32,1) both;transform-box:fill-box;transform-origin:center}
 @keyframes wa-board-walk{
- 0%{transform:rotate(-7deg) scale(1.06,.94)}
- 22%{transform:translateY(-13px) rotate(-4deg) scale(.97,1.06)}
- 50%{transform:rotate(7deg) scale(1.06,.94)}
- 74%{transform:translateY(-14px) rotate(4deg) scale(.97,1.06)}
- 92%{transform:scale(1.045,.955)}
+ 0%{transform:scale(1.22,.8)}
+ 38%{transform:translateY(-34px) scale(1.1,1.28) rotate(-9deg)}
+ 68%{transform:translateY(-24px) scale(1.18) rotate(8deg)}
+ 88%{transform:scale(1.24,.78)}
  100%{transform:none}
 }
-@keyframes wa-board-shadow{0%,50%,100%{transform:scale(1);opacity:.28}22%,74%{transform:scale(.72);opacity:.14}}
+@keyframes wa-board-shadow{0%,100%{transform:scale(1);opacity:.28}40%{transform:scale(.5);opacity:.1}88%{transform:scale(1.15);opacity:.28}}
 #sv .cell.step{animation:wa-cell-step .30s var(--wa-out)}
 #sv .cell.land{animation:wa-cell-land .65s var(--wa-out)}
 #sv .fxg .ring{stroke-width:3.5;animation:wa-ring .70s var(--wa-out) forwards}

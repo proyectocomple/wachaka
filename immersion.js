@@ -80,13 +80,10 @@
    <g class="imm-door"><rect width="40" height="56" rx="1" fill="${door}" stroke="#302B2B" stroke-width="1.5"/><path d="M6 6H34V28H6Z" fill="#82918C" stroke="#302B2B" stroke-width="1.2"/><path d="M20 6V28M6 17H34" stroke="#55534B" stroke-width="2"/><path d="M7 35H32V49H7Z" fill="none" stroke="#302B2B" stroke-width="1" opacity=".45"/><circle cx="32" cy="34" r="2" fill="#C7A05D"/></g>
    <path d="M-1 56V-1H41V56" fill="none" stroke="#302B2B" stroke-width="2" stroke-linejoin="round"/></g>`;
  }
- const stroller=(x,y,d,shirt,hair,speed,delay,flip=1)=>`<g transform="translate(${x} ${y})"><g class="imm-walker" style="--walk:${d}px;--walk-time:${speed}s;--walk-delay:${delay}s"><g transform="scale(${flip} 1)"><ellipse cx="0" cy="1" rx="7" ry="2.1" fill="#302929" opacity=".15"/><g class="imm-walk-bob"><path d="M-5-9Q-6-14-1-15H1Q6-14 5-9L4-4H-4Z" fill="${shirt}" stroke="#45362f" stroke-width=".8"/><circle cx="0" cy="-18" r="5" fill="#CDA88D"/><path d="M-5-18Q-6-24 0-24Q6-24 5-19L1-21L-3-19Z" fill="${hair}"/><path class="imm-leg-a" d="M-2-4L-2-.4" stroke="#514840" stroke-width="2.6" stroke-linecap="round"/><path class="imm-leg-b" d="M2-4L2-.4" stroke="#514840" stroke-width="2.6" stroke-linecap="round"/><circle cx="2" cy="-17.7" r=".65" fill="#503d35"/></g></g></g></g>`;
  const pigeon=(x,y,delay)=>`<g transform="translate(${x} ${y})"><g class="imm-pigeon" style="--bird-delay:${delay}s"><ellipse cy="1" rx="6" ry="1.7" opacity=".14" fill="#302929"/><ellipse cx="-1.4" cy="-2.9" rx="5.6" ry="3.2" fill="#78858A"/><path d="M-4-4L-9-3L-6-1Z" fill="#65747D"/><g class="imm-peck"><circle cx="3.6" cy="-5.8" r="2.8" fill="#879899"/><path d="M6-6l2.7.7L6-4.9Z" fill="#B59C6B"/><circle cx="4.3" cy="-6.2" r=".5" fill="#382e28"/></g><path d="M-1 .2v1.3M2 .2v1.3" stroke="#886853" stroke-width=".8"/></g></g>`;
  function cityArt(p){
-  const y=p?365:315,start=p?101:102,end=p?437:708,width=end-start;
-  const walkers=stroller(start-14,y,width+28,'#B6705B','#4D382C',26,-6,1)+stroller(end+14,y+15,-width-28,'#729287','#51433A',31,-13,-1);
   const birds=(p?pigeon(205,552,-.4)+pigeon(226,560,-1.6):pigeon(302,438,-.4)+pigeon(323,441,-1.6));
-  return `<g id="imm-city" aria-hidden="true">${walkers}${birds}</g>`;
+  return `<g id="imm-city" aria-hidden="true">${birds}</g>`;
  }
  function decorate(){
   const sv=board();if(!sv)return false;
