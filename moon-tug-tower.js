@@ -3,9 +3,14 @@
  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
  const color=(H,i)=>H.colors?.[i]||'#e6a449';
  const teamColors=['#51c7bc','#f2a768'],teamNames=['Turquesa','Naranja'];
- function board(title){
-  return '<defs><linearGradient id="mtNight" x2="0" y2="1"><stop stop-color="#212942"/><stop offset="1" stop-color="#35344f"/></linearGradient></defs><rect width="640" height="360" rx="15" fill="url(#mtNight)"/><g fill="#e9dda6" opacity=".72"><circle cx="42" cy="45" r="2"/><circle cx="105" cy="29" r="1.6"/><circle cx="190" cy="56" r="2"/><circle cx="425" cy="32" r="1.8"/><circle cx="499" cy="49" r="2"/><circle cx="584" cy="26" r="1.7"/></g><path d="M0 124L130 55 220 114 320 72 425 122 542 64 640 122V360H0Z" fill="#292d43"/><path d="M0 290H640V360H0Z" fill="#262b41"/><path d="M0 290H640" stroke="#565e72" stroke-width="2"/><text x="320" y="29" fill="#f9edce" font-size="13" font-weight="800" text-anchor="middle" letter-spacing="2">'+title+'</text>';
+ function board(title,kind='tug'){
+  const stack=kind==='tower',hills='<path d="M0 130 Q70 67 145 115T280 111Q362 47 442 113T640 97V190H0Z" fill="#354258"/><path d="M0 143 Q75 102 170 145T320 143Q421 96 545 143T640 135V205H0Z" fill="#263847"/>';
+  const shore=Array.from({length:12},(_,j)=>{const x=j*57-6,y=151-((j*31)%32),w=38+(j%3)*5;return '<g fill="#27404c"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(180-y)+'" rx="2"/><path d="M'+x+' '+y+'l'+w/2+' -13 '+w/2+' 13Z" fill="#3a4f5a"/><rect x="'+(x+w*.28)+'" y="'+(y+5)+'" width="4" height="5" rx="1" fill="#efd595" opacity=".65"/></g>'}).join('');
+  const planks=Array.from({length:9},(_,j)=>'<path d="M'+(j*80-20)+' 189L'+(j*95-60)+' 360" stroke="#f4d4aa" stroke-width="1.2" opacity=".095"/>').join('');
+  return '<defs><linearGradient id="mtSky" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#18233e"/><stop offset=".68" stop-color="#56616f"/><stop offset="1" stop-color="#9b7b7b"/></linearGradient><linearGradient id="mtSea" x2="0%" y2="100%"><stop stop-color="#477d88"/><stop offset="1" stop-color="#244e64"/></linearGradient><linearGradient id="mtDeck" x2="0%" y2="100%"><stop stop-color="#495451"/><stop offset="1" stop-color="#343d43"/></linearGradient></defs><rect width="640" height="360" rx="15" fill="url(#mtSky)"/><circle cx="515" cy="67" r="28" fill="#f8dfa4" opacity=".83"/><path d="M524 43a27 27 0 1 0 15 42 27 27 0 0 1-15-42" fill="#b9ad91" opacity=".17"/><g fill="#fff1bd" opacity=".7"><circle cx="44" cy="50" r="1.6"/><circle cx="113" cy="27" r="2"/><circle cx="178" cy="53" r="1.5"/><circle cx="400" cy="34" r="1.8"/><circle cx="471" cy="43" r="1.4"/><circle cx="598" cy="56" r="1.9"/></g>'+hills+shore+'<rect y="180" width="640" height="100" fill="url(#mtSea)"/><g stroke="#bbd5d3" stroke-width="2" stroke-linecap="round" opacity=".18"><path d="M16 192h56m28 8h27m62-11h50m125 10h49m51-7h32m34 18h77"/><path d="M0 224h112m41-12h63m110 14h68m100-11h75"/></g><path d="M0 210L640 210V360H0Z" fill="url(#mtDeck)"/>'+planks+'<path d="M0 211H640M0 218H640" stroke="#182d38" stroke-width="3"/><path d="M0 210H640" stroke="#d7b48b" stroke-width="2"/><g fill="#785e43" stroke="#302c31" stroke-width="1.5"><rect x="15" y="194" width="9" height="30" rx="2"/><rect x="124" y="194" width="9" height="30" rx="2"/><rect x="503" y="194" width="9" height="30" rx="2"/><rect x="616" y="194" width="9" height="30" rx="2"/></g><path d="M0 337H640V360H0Z" fill="#222b36" opacity=".76"/><text x="320" y="26" fill="#f9edce" font-size="15" font-weight="900" text-anchor="middle" letter-spacing="1.6">'+title+'</text>'+(stack?'<path d="M20 100h600" stroke="#e9d9b6" stroke-width="3" opacity=".4"/><path d="M20 105h600" stroke="#242d3a" stroke-width="1.5" opacity=".65"/>':'');
  }
+ const short=(H,i,limit=9)=>{const n=String(H.players?.[i]?.name||'');return H.esc&&n.length>limit?H.esc(n.slice(0,limit-1)+'…'):H.name(i)};
+ const star=(x,y,r,fill,opacity=1)=>'<path d="M'+x+' '+(y-r)+'L'+(x+r*.32)+' '+(y-r*.32)+' '+(x+r)+' '+y+' '+(x+r*.32)+' '+(y+r*.32)+' '+x+' '+(y+r)+' '+(x-r*.32)+' '+(y+r*.32)+' '+(x-r)+' '+y+' '+(x-r*.32)+' '+(y-r*.32)+'Z" fill="'+fill+'" opacity="'+opacity+'"/>';
  const teamScore=(s,ctx,k)=>{const a=s.taps.filter((_,i)=>ctx.teams[i]===k);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0;};
  modes.tug={
   title:'Tirón de cuerda',hint:'¡Pulsa lo más rápido que puedas! El marcador se equilibra por integrantes.',duration:22000,min:2,team:true,
@@ -20,24 +25,33 @@
   scores(s,ctx){return ctx.teams.map(k=>teamScore(s,ctx,k));},
   render(v,t,H){
    if(!v)return board('TIRÓN DE CUERDA');
-   let out=board('TIRÓN DE CUERDA'),center=320+v.p*78,x0=center-160,x1=center+160;
-   out+='<rect x="78" y="298" width="484" height="14" rx="7" fill="#1b2031" stroke="#596178"/><rect x="81" y="301" width="'+(239+v.p*105)+'" height="8" rx="4" fill="'+teamColors[0]+'" opacity=".85"/><rect x="'+(320+v.p*105)+'" y="301" width="'+(239-v.p*105)+'" height="8" rx="4" fill="'+teamColors[1]+'" opacity=".85"/><path d="M320 294V316" stroke="#f4e2b6" stroke-width="2"/><circle cx="'+(320+v.p*105)+'" cy="305" r="8" fill="#f7e8c2" stroke="#1c2030" stroke-width="2"/>';
-   out+='<path d="M320 94V286" stroke="#d9cfae" stroke-dasharray="6 9" stroke-width="2" opacity=".32"/><ellipse cx="320" cy="283" rx="232" ry="7" fill="#171d2d" opacity=".36"/>';
+   const left=H.teams.map((x,i)=>x===0?i:-1).filter(i=>i>=0),right=H.teams.map((x,i)=>x===1?i:-1).filter(i=>i>=0),teams=[left,right];
+   const center=320+v.p*65,ropeY=222,span=max=>Math.max(0,max-1)*47, x0=Math.max(13,center-79-span(left.length)-23),x1=Math.min(627,center+79+span(right.length)+23),sag=3+Math.sin(t*.016)*2;
+   let out=board('TIRÓN DE CUERDA');
+   out+='<path d="M320 131V303" stroke="#f6d98d" stroke-dasharray="7 9" stroke-width="2" opacity=".65"/><path d="M304 302l16-14 16 14" fill="none" stroke="#f6d98d" stroke-width="2" opacity=".6"/><ellipse cx="320" cy="290" rx="295" ry="12" fill="#121b2b" opacity=".35"/>';
    for(let k=0;k<2;k++){
-    const indices=H.teams.map((x,i)=>x===k?i:-1).filter(i=>i>=0),n=indices.length;
-    out+='<g><rect x="'+(k===0?34:468)+'" y="50" width="138" height="52" rx="11" fill="'+teamColors[k]+'" opacity=".17" stroke="'+teamColors[k]+'"/><text x="'+(k===0?103:537)+'" y="67" text-anchor="middle" fill="'+teamColors[k]+'" font-size="12" font-weight="800">'+teamNames[k]+'</text><text x="'+(k===0?103:537)+'" y="91" text-anchor="middle" fill="#fcf7e9" font-size="25" font-weight="900">'+v.team[k].toFixed(1)+'</text></g>';
-    for(let j=0;j<n;j++){
-     const i=indices[j], direction=k===0?-1:1, bx=center+direction*(62+j*(n===1?0:45)), x=clamp(bx,34,606), y=252-(j%2)*8;
-     const pulse=Math.max(0,1-(t-v.hit[i])/330), bob=(pulse*Math.sin((t-v.hit[i])/45))*6;
-     out+='<ellipse cx="'+x+'" cy="'+(y+4)+'" rx="25" ry="5" fill="#141a2a" opacity=".58"/><circle cx="'+x+'" cy="'+(y-38)+'" r="27" fill="'+teamColors[k]+'" opacity=".15"/>'+H.avatar(i,x,y+bob,68);
-     out+='<rect x="'+(x-25)+'" y="'+(y+7)+'" width="50" height="4" rx="2" fill="'+teamColors[k]+'"/><text x="'+x+'" y="'+(y+26)+'" text-anchor="middle" font-size="10.5" fill="#f3eddb" font-weight="700">'+H.name(i)+'</text>';
-     if(pulse>.02)out+='<circle cx="'+x+'" cy="'+(y-37)+'" r="'+(27+(1-pulse)*9)+'" fill="none" stroke="'+teamColors[k]+'" stroke-width="2.5" opacity="'+pulse.toFixed(2)+'"/>';
+    const x=k?525:115,tc=teamColors[k],n=teams[k].length,vv=v.team[k],lead=vv>v.team[1-k],tie=v.team[0]===v.team[1];
+    out+='<g><rect x="'+(x-88)+'" y="42" width="176" height="71" rx="13" fill="#182337" stroke="'+tc+'" stroke-width="'+(lead?2.5:1.2)+'"/><rect x="'+(x-88)+'" y="42" width="176" height="22" rx="11" fill="'+tc+'" opacity=".26"/><text x="'+x+'" y="57" fill="'+tc+'" font-size="14" font-weight="900" text-anchor="middle">EQUIPO '+teamNames[k].toUpperCase()+'</text><text x="'+x+'" y="88" fill="#fff6da" font-size="29" font-weight="900" text-anchor="middle">'+(Number.isInteger(vv)?vv:vv.toFixed(1))+'</text><text x="'+x+'" y="103" fill="'+(lead?tc:'#c9d1d6')+'" font-size="10" font-weight="700" text-anchor="middle">'+(lead?'¡EN CABEZA!':tie?'EMPATE':n+' JUGADORES')+'</text></g>';
+   }
+   const lead=Math.abs(v.team[0]-v.team[1]),leadColor=lead<.001?'#f9e7bd':teamColors[v.team[0]>v.team[1]?0:1];
+   out+='<text x="320" y="61" fill="#efe9d6" text-anchor="middle" font-size="11" letter-spacing="1.2" font-weight="900">DIFERENCIA</text><text x="320" y="90" fill="'+leadColor+'" text-anchor="middle" font-size="29" font-weight="900">'+(lead<.001?'0':lead.toFixed(1))+'</text><text x="320" y="104" fill="#b9c5d3" text-anchor="middle" font-size="10">MEDIA POR JUGADOR</text>';
+   const rope='M'+x0+' '+ropeY+'Q'+(center-65)+' '+(ropeY+sag)+' '+center+' '+ropeY+'T'+x1+' '+ropeY;
+   out+='<path d="'+rope+'" stroke="#302840" stroke-width="12" stroke-linecap="round" fill="none"/><path d="'+rope+'" stroke="#c6975b" stroke-width="8" stroke-linecap="round" fill="none"/><path d="'+rope+'" stroke="#fce2a3" stroke-width="2.6" stroke-dasharray="3 6" stroke-linecap="round" fill="none"/>';
+   for(let k=0;k<2;k++){const n=teams[k].length,d=k===0?-1:1,tc=teamColors[k];
+    for(let j=n-1;j>=0;j--){
+     const i=teams[k][j],x=clamp(center+d*(79+j*47),32,608),y=260-(j%2)*8,height=n>3?74:n>2?82:94,pulse=clamp(1-(t-v.hit[i])/290,0,1),bob=4*Math.sin(t*.02+i)*pulse,tilt=d*(9+7*pulse),cnt=v.a[i]||0;
+     out+='<ellipse cx="'+x+'" cy="'+(y+6)+'" rx="'+height*.22+'" ry="5" fill="#111b27" opacity=".65"/><ellipse cx="'+x+'" cy="'+(y+5)+'" rx="'+height*.28+'" ry="7" fill="'+tc+'" opacity=".35"/><g transform="rotate('+tilt+' '+x+' '+y+')">'+H.avatar(i,x+d*3*pulse,y+bob,height)+'</g><text x="'+x+'" y="'+(y+22)+'" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff8e3" stroke="#26303b" stroke-width="2.5" paint-order="stroke">'+short(H,i,n>3?7:10)+'</text><text x="'+x+'" y="'+(y+33)+'" text-anchor="middle" font-size="10" font-weight="800" fill="'+tc+'" stroke="#26303b" stroke-width="2" paint-order="stroke">'+cnt+'</text>';
+     if(pulse>.02){out+=star(x+d*(26+(1-pulse)*9),y-45,5,tc,pulse*.83)+star(x-d*18,y-70,4,'#fff0a5',pulse*.8)+'<text x="'+x+'" y="'+(y-height-4-13*(1-pulse))+'" font-size="11" text-anchor="middle" font-weight="900" fill="'+tc+'" opacity="'+pulse.toFixed(2)+'">+1</text>';}
     }
    }
-   out+='<path d="M'+x0+' 216Q'+(center-80)+' 211 '+center+' 216T'+x1+' 216" fill="none" stroke="#472f29" stroke-width="11" stroke-linecap="round"/><path d="M'+x0+' 214Q'+(center-80)+' 209 '+center+' 214T'+x1+' 214" fill="none" stroke="#c49b63" stroke-width="6" stroke-linecap="round"/><path d="M'+x0+' 214Q'+(center-80)+' 209 '+center+' 214T'+x1+' 214" fill="none" stroke="#efd39a" stroke-width="2.5" stroke-dasharray="4 5" stroke-linecap="round"/><path d="M'+center+' 196v37l16-8-16-8" fill="#f3ce54" stroke="#302a28" stroke-width="2" stroke-linejoin="round"/><circle cx="'+center+'" cy="215" r="5" fill="#ffeda6" stroke="#604727" stroke-width="1.5"/>';
-   return out+'<text x="320" y="335" text-anchor="middle" fill="#d6d9e1" font-size="11">PUNTOS POR PERSONA · TODOS TIRAN</text>';
+   out+='<g transform="translate('+center+' '+ropeY+')"><path d="M0 0V-35l23 6-23 10" stroke="#302b3b" stroke-width="3" stroke-linejoin="round" fill="#f3ce54"/><circle r="7" fill="#faf0b8" stroke="#604727" stroke-width="2"/></g>';
+   const px=320+v.p*247,meterW=Math.abs(px-320);
+   out+='<rect x="62" y="308" width="516" height="18" rx="9" fill="#182331" stroke="#747a7f" stroke-width="1.5"/><rect x="68" y="313" width="248" height="8" rx="4" fill="'+teamColors[0]+'" opacity=".23"/><rect x="324" y="313" width="248" height="8" rx="4" fill="'+teamColors[1]+'" opacity=".23"/><rect x="'+Math.min(320,px)+'" y="313" width="'+meterW+'" height="8" rx="4" fill="'+leadColor+'"/><path d="M320 303V331" stroke="#f4e5b6" stroke-width="2"/><circle cx="'+px+'" cy="317" r="8" fill="#fff2be" stroke="#242939" stroke-width="2"/><text x="320" y="349" text-anchor="middle" fill="#e5e6df" font-size="12" font-weight="800">¡CADA PULSACIÓN CUENTA!</text>';
+   return out;
   },
-  controls(v,i,H){return '<div style="text-align:center;margin:4px 0"><strong style="color:'+teamColors[H.teams[i]||0]+'">Equipo '+teamNames[H.teams[i]||0]+'</strong> · '+(v?.a?.[i]||0)+' pulsaciones</div>'+H.btn('¡TIRAR!','tap');}
+  controls(v,i,H){const k=H.teams[i]===1?1:0,a=v?.team?.[k]||0,b=v?.team?.[1-k]||0,rate=a+b?100*a/(a+b):50,c=teamColors[k];
+   return '<div style="width:100%;text-align:center;color:var(--fg,#f7ead5);padding:4px 0 2px"><strong style="display:block;font-size:16px;color:'+c+'">Equipo '+teamNames[k]+'</strong><div style="display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:800;margin:4px 0"><span>Mis pulsaciones: '+(v?.a?.[i]||0)+'</span><span style="color:'+c+'">'+(a===b?'Empate':a>b?'¡En cabeza!':'¡Remonta!')+'</span></div><div style="width:100%;height:9px;background:'+teamColors[1-k]+';border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px #0004"><i style="display:block;background:'+c+';width:'+rate.toFixed(1)+'%;height:100%;transition:width .12s linear"></i></div></div>'+H.btn('¡TIRAR!','tap')+'<small style="text-align:center;display:block;width:100%;opacity:.8">¡Pulsa sin parar hasta el final!</small>';
+  }
  };
  const wave=(i,t)=>.88*Math.sin(t*Math.PI*2/2800);
  const blocks=['#ecb356','#76babb','#de8b9f','#a9a2dd','#d6bd91'];
@@ -62,17 +76,32 @@
   snapshot(s,t,ctx){return {t:Math.round(t),p:s.p.map(p=>({s:p.stack.slice(),points:p.score,h:Math.round(p.hit),g:p.good,k:p.kind,l:Math.round(p.last)}))};},
   scores(s){return s.p.map(p=>p.score);},
   render(v,t,H){
-   let out=board('EQUILIBRIO');if(!v)return out;
-   const n=H.n,lane=580/n,w=Math.min(56,lane*.69),base=270;
+   let out=board('EQUILIBRIO','tower');if(!v)return out;
+   const n=Math.max(1,H.n),lane=596/n,w=Math.min(76,lane*.74),base=272,h=13,amp=Math.min(29,lane*.21);
    v.p.forEach((p,i)=>{
-    const x=30+lane*(i+.5),h=13,top=base-p.s.length*h,target=p.s.length?p.s[p.s.length-1]:0,amp=Math.min(22,lane*.19),pos=wave(i,t),cx=x+pos*amp,bx=x+target*amp,pulse=Math.max(0,1-(t-p.h)/610),ready=t-p.l>=720;
-    out+='<g><path d="M'+(x+lane/2)+' 104V284" stroke="#77829e" stroke-dasharray="3 10" opacity=".16"/><rect x="'+(x-lane*.43)+'" y="57" width="'+(lane*.86)+'" height="37" rx="8" fill="#19202f" stroke="'+color(H,i)+'" opacity=".95"/><text x="'+x+'" y="70" fill="#e6dfd4" text-anchor="middle" font-weight="700" font-size="9.5">'+H.name(i)+'</text><text x="'+x+'" y="87" fill="#ffd976" text-anchor="middle" font-size="19" font-weight="900">'+p.points+'</text><ellipse cx="'+x+'" cy="'+(base+5)+'" rx="'+(w/2+8)+'" ry="5" fill="#161c2a" opacity=".5"/><rect x="'+(x-w/2-3)+'" y="'+base+'" width="'+(w+6)+'" height="7" rx="2" fill="'+color(H,i)+'" stroke="#302a36" stroke-width="1"/>';
-    p.s.forEach((offset,j)=>out+=stackBlock(x+offset*amp,base-(j+1)*h,w,h,p.k-p.s.length+j));
-    out+='<path d="M'+(Math.max(x-lane*.42,bx-w*.4))+' '+(top-5)+'H'+Math.min(x+lane*.42,bx+w*.4)+'" stroke="#fff2aa" stroke-width="3" stroke-dasharray="4 4" opacity=".85"/><path d="M'+bx+' '+(top-37)+'V'+(top-5)+'" stroke="#f5dfad" stroke-width="1" stroke-dasharray="3 4" opacity=".5"/>'+stackBlock(cx,top-34,w,h,p.k,!ready)+'<path d="M'+cx+' '+(top-46)+'v9" stroke="'+(Math.abs(pos-target)<=.2?'#8ff3ae':'#ffdd8b')+'" stroke-width="2" stroke-linecap="round"/>';
-    if(pulse>0){const lab=p.g===-1?'¡UP!':p.g===3?'¡PERFECTO!':'+'+p.g;out+='<text x="'+x+'" y="'+(Math.max(105,top-51)-14*(1-pulse))+'" text-anchor="middle" fill="'+(p.g===-1?'#fa9898':'#baf9a7')+'" stroke="#252335" stroke-width="2.5" paint-order="stroke" opacity="'+pulse.toFixed(2)+'" font-weight="900" font-size="10.5">'+lab+'</text>';}
-    out+=H.avatar(i,x,342,Math.min(62,lane*.89))+'</g>';
+    const x=22+lane*(i+.5),top=base-p.s.length*h,target=p.s.length?p.s[p.s.length-1]:0,pos=wave(i,t),cx=x+pos*amp,bx=x+target*amp,age=Math.max(0,t-p.h),pulse=clamp(1-age/620,0,1),ready=t-p.l>=720,err=Math.abs(pos-target),perfect=err<=.2,good=err<=.46,ci=color(H,i);
+    out+='<g><path d="M'+(x+lane/2)+' 102V282" stroke="#b4bcb9" stroke-dasharray="3 8" opacity=".17"/><rect x="'+(x-lane*.43)+'" y="35" width="'+(lane*.86)+'" height="53" rx="9" fill="#202b3b" stroke="'+ci+'" stroke-width="1.6"/><rect x="'+(x-lane*.43)+'" y="35" width="'+(lane*.86)+'" height="19" rx="8" fill="'+ci+'" opacity=".19"/><text x="'+x+'" y="48" fill="#f6e9d6" text-anchor="middle" font-weight="900" font-size="11">'+short(H,i,n>5?8:12)+'</text><text x="'+x+'" y="74" fill="#f8d783" text-anchor="middle" font-size="24" font-weight="900">'+p.points+'</text><ellipse cx="'+x+'" cy="'+(base+6)+'" rx="'+(w/2+8)+'" ry="6" fill="#161c2a" opacity=".56"/><rect x="'+(x-w/2-5)+'" y="'+base+'" width="'+(w+10)+'" height="8" rx="2" fill="'+ci+'" stroke="#302a36" stroke-width="1.5"/><path d="M'+(x-w/2)+' '+(base+5)+'H'+(x+w/2)+'" stroke="#fff6" stroke-width="1.4"/>';
+    const fieldColor=perfect?'#a2f4a8':good?'#f9db82':'#e6b994';
+    out+='<rect x="'+(bx-w*.36)+'" y="'+(top-5)+'" width="'+(w*.72)+'" height="7" rx="3" fill="'+fieldColor+'" opacity=".45"/><path d="M'+bx+' '+(top-31)+'V'+(top-5)+'" stroke="'+fieldColor+'" stroke-width="1.5" stroke-dasharray="2 4" opacity=".72"/>';
+    p.s.forEach((offset,j)=>{
+     const topmost=j===p.s.length-1,y=base-(j+1)*h-((topmost&&p.g>0)?clamp(1-age/155,0,1)*15:0);
+     out+=stackBlock(x+offset*amp,y,w,h,p.k-p.s.length+j);
+    });
+    const lift=top-30,rail=98;
+    out+='<path d="M'+(x-amp*1.1)+' '+rail+'H'+(x+amp*1.1)+'" stroke="#dfc19b" stroke-width="2.5" stroke-linecap="round" opacity=".62"/><rect x="'+(cx-7)+'" y="'+(rail-4)+'" width="14" height="9" rx="2" fill="#ad956b" stroke="#3c3339"/><path d="M'+cx+' '+(rail+5)+'V'+(lift-4)+'" stroke="#d9c3a3" stroke-width="1.6" opacity=".8"/><path d="M'+(cx-4)+' '+(lift-3)+'q4 5 8 0" stroke="#e5be74" stroke-width="2" fill="none"/>'+stackBlock(cx,lift,w,h,p.k,!ready)+'<path d="M'+(cx-4)+' '+(lift-9)+'l4 4 4-4" fill="none" stroke="'+fieldColor+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1"/>';
+    if(pulse>0&&p.g){
+     const lab=p.g===-1?'¡UY!':p.g===3?'¡PERFECTO!':'+'+p.g,fg=p.g===-1?'#f7a0a0':'#c8f6a6',y=Math.max(114,top-43)-11*(1-pulse);
+     out+='<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+fg+'" stroke="#242638" stroke-width="3" paint-order="stroke" opacity="'+pulse.toFixed(2)+'" font-weight="900" font-size="10.5">'+lab+'</text>';
+     if(p.g===-1){const fallX=x+Math.min(lane*.32,age*.042),fallY=top+Math.min(42,age*.085);out+='<g transform="rotate('+(age*.18)+' '+fallX+' '+fallY+')" opacity="'+pulse.toFixed(2)+'">'+stackBlock(fallX,fallY,w*.86,h,p.k,true)+'</g>';}
+     else out+=star(bx-w*.55,top-8-age*.02,4,fg,pulse)+star(bx+w*.55,top-7-age*.028,5,fg,pulse)+star(bx,top-4,4,fg,pulse*.8);
+    }
+    const avatarH=Math.min(70,lane*.94),sy=341;
+    out+='<ellipse cx="'+x+'" cy="'+(sy+3)+'" rx="'+avatarH*.27+'" ry="5" fill="#192535" opacity=".7"/>'+H.avatar(i,x,sy,avatarH)+'<rect x="'+(x-avatarH*.28)+'" y="'+(sy+7)+'" width="'+avatarH*.56+'" height="3" rx="1.5" fill="'+ci+'"/></g>';
    });return out;
   },
-  controls(v,i,H){const p=v?.p?.[i];return '<div style="text-align:center;margin:4px 0"><strong>'+(p?.points||0)+' pts</strong> · '+(p?.s?.length||0)+' piezas</div>'+H.btn('SOLTAR','drop',undefined,false);}
+  controls(v,i,H){const p=v?.p?.[i],elapsed=v?.t??0,target=p?.s?.length?p.s[p.s.length-1]:0,pos=wave(i,elapsed),map=x=>160+132*x,err=Math.abs(pos-target),ready=elapsed-(p?.l??-1000)>=720,match=err<=.2;
+   const meter='<svg role="img" aria-label="Alinea la pieza móvil dentro de la zona verde" viewBox="0 0 320 48" style="display:block;width:100%;max-width:440px;margin:4px auto 0"><rect x="9" y="9" width="302" height="28" rx="14" fill="#26364a" stroke="#71808a" stroke-width="1.5"/><rect x="'+map(target-.46)+'" y="12" width="'+(132*.92)+'" height="22" rx="11" fill="#e2bc7b" opacity=".45"/><rect x="'+map(target-.2)+'" y="12" width="'+(132*.4)+'" height="22" rx="11" fill="#91d6a3" opacity=".8"/><path d="M'+map(target)+' 9V37" stroke="#fbf0bb" stroke-width="1.5" stroke-dasharray="2 3"/><rect x="'+(map(pos)-12)+'" y="9" width="24" height="28" rx="6" fill="'+(match?'#b9f5b1':'#fbe1a6')+'" stroke="#192839" stroke-width="2.4" style="transition:x .14s linear"/><path d="M'+(map(pos)-5)+' 16h10" stroke="#fff9e1" stroke-width="2" stroke-linecap="round"/></svg>';
+   return '<div style="width:100%;text-align:center;padding:3px 0"><div style="display:flex;align-items:center;justify-content:center;gap:16px;font-size:14px;font-weight:800"><strong style="color:#e6c568;font-size:20px">'+(p?.points||0)+' pts</strong><span>'+(p?.s?.length||0)+' piezas</span></div>'+meter+'<small style="display:block;font-size:13px;font-weight:800;color:'+(match?'#9de8ad':'#f2d7a6')+'">'+(ready?(match?'¡AHORA!':'Alinea la pieza con el centro'):'Preparando la siguiente…')+'</small></div>'+H.btn(ready?'SOLTAR PIEZA':'PREPARANDO…','drop',undefined,!ready);
+  }
  };
 })();

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const window={};vm.runInNewContext(fs.readFileSync(new URL('../moon-memory-find.js',import.meta.url),'utf8'),{window});
+const {luces,encuentra}=window.WachakaMoonModes,players=[{name:'A'},{name:'B'},{name:'C'}],ctx=m=>({n:3,players,random:()=>.25,duration:m.duration});
+const H={n:3,players,colors:['#aaa','#bbb','#ccc'],esc:String,avatar:(i,x,y,h)=>`<use href="#p${i}" x="${x}" y="${y}" height="${h}"/>`,btn:(l,k,v,d)=>`<button data-moon-input="${k}" data-moon-v="${v}" ${d?'disabled':''}>${l}</button>`};
+const a=luces.init(ctx(luces));assert.equal(a.seq.length,4);assert.equal(luces.snapshot(a,100).phase,'show');assert(!luces.input(a,0,{k:'color',v:a.seq[0][0]},100,ctx(luces)));assert(!Object.hasOwn(luces.snapshot(a,100),'seq'));
+assert(luces.controls(luces.snapshot(a,100),0,H).includes('is-lit'));const ok=a.seq[0];ok.forEach((v,i)=>assert(luces.input(a,0,{k:'color',v},1800+i*120,ctx(luces))));assert.equal(luces.scores(a)[0],1);assert(!luces.input(a,0,{k:'color',v:ok[0]},2300,ctx(luces)));
+const m=luces.snapshot(a,a.ms-100);assert.equal(m.phase,'feedback');assert.equal(m.status[1].timedOut,true);assert.equal(m.status[0].ok,true);assert.match(luces.render(m,a.ms-100,H),/RONDA CERRADA/);
+const b=encuentra.init(ctx(encuentra));assert(b.round.every(r=>r.tiles.filter(x=>x.mark===r.mark).length===1));let v=encuentra.snapshot(b,100);assert.equal(v.correct,null);assert.equal(v.status[0].picked,null);const html=encuentra.controls(v,0,H);assert.equal((html.match(/data-moon-input="find"/g)||[]).length,12);assert(html.includes('moon-find-target')&&html.includes('<svg'));
+const exact=b.round[0].correct+1;assert(encuentra.input(b,0,{k:'find',v:exact},100,ctx(encuentra)));assert.equal(encuentra.scores(b)[0],1);assert.equal(encuentra.snapshot(b,150).status[0].picked,null);assert(!encuentra.input(b,0,{k:'find',v:exact},200,ctx(encuentra)));
+v=encuentra.snapshot(b,b.ms-100);assert.equal(v.correct,exact-1);assert.equal(v.status[0].picked,exact);assert.equal(v.status[1].timedOut,true);assert.match(encuentra.controls(v,0,H),/find-hit/);assert.match(encuentra.render(v,b.ms-100,H),/ERA LA FICHA/);
+console.log('PASS: Luces/Encuentra fases, aciertos, timeout, puntaje, información oculta y mandos visuales.');

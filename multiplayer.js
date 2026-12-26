@@ -101,10 +101,16 @@ function registerFastPlayer(code){
 }
 const secretMoonGuess=a=>a?.type==='moon-input'&&Array.isArray(a.actions)&&a.actions.some(x=>x?.k==='guess');
 async function broadcastAction(code,stage,action,request){
- const signer=guestSigners.get(code);if(!signer?.registered||action?.text||action?.type==='imp-vote'||secretMoonGuess(action))return; // texto y votos secretos solo por RPC autenticado
+ const signer=guestSigners.get(code);if(!signer?.registered||!roomSignal(code).ready||action?.text||action?.type==='imp-vote'||secretMoonGuess(action))return false; // texto y votos secretos solo por RPC autenticado
  const row={seq:1,at_ms:0,kind:'action',payload:{playerId:signer.id,stage,action,request}};
  const packet=await packFastEvents(code,[row],signer.identity.privateKey);
- if(packet)roomSignal(code).send('fast-action',{...packet,playerId:signer.id});
+ if(packet){roomSignal(code).send('fast-action',{...packet,playerId:signer.id});return true;}return false;
+}
+// Mandos de Luna: el host confirma el último input en su frame firmado.
+// Sin confirmación se reenvía y, si falla Realtime, se usa el RPC normal.
+export function submitFastMoonAction(code,stage,action){
+ if(action?.type!=='moon-input'||secretMoonGuess(action))return Promise.resolve(false);
+ return broadcastAction(code,stage,action,makeToken());
 }
 
 // Mesa previa al juego: el host publica el orden firmado, repetido para

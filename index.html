@@ -1460,7 +1460,7 @@ body:not([data-screen=game]) #hostB{display:none}
 </style>
 <link rel="stylesheet" href="./ui.css?v=37">
 <link rel="stylesheet" href="./seating.css?v=3">
-<link rel="stylesheet" href="./moon.css?v=1">
+<link rel="stylesheet" href="./moon.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -3089,7 +3089,7 @@ function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdja
 
 
 /* v4.14 · celular: la casilla activa siempre queda visible sobre el panel del turno */
-function focusCell(){if(!G||!SHEET()||$('#game').hidden)return;const moon=$('#game.moon-active #moon-arena'),b=$('#bx');if(moon){const r=moon.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10;if(r.bottom>lim||r.top<5)scrollBy({top:r.top-Math.max(6,(lim-r.height)/2),behavior:'smooth'});return;}const c=$('#c'+cu().pos);if(!c)return;
+function focusCell(){if(!G||!SHEET()||$('#game').hidden)return;const moon=$('#game.moon-active #moon-arena'),b=$('#bx');if(moon){if($('#game').classList.contains('moon-cropped'))return;const r=moon.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10;if(r.bottom>lim||r.top<5)scrollBy({top:r.top-Math.max(6,(lim-r.height)/2),behavior:'smooth'});return;}const c=$('#c'+cu().pos);if(!c)return;
  const r=c.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10,m=r.height*.15,t0=r.top-r.height*.6;
  if(r.bottom+m>lim)scrollBy({top:r.bottom+m-lim,behavior:'smooth'});else if(t0<6)scrollBy({top:t0-6,behavior:'smooth'})}
 const syncSheet=()=>document.documentElement.style.setProperty('--sh',(SHEET()&&!$('#game').hidden?$('#bx').offsetHeight+8:0)+'px');
@@ -3358,11 +3358,11 @@ renderRoster();draw();
 </script>
 <script src="./seating.js?v=3"></script>
 <script src="./impostor.js?v=1"></script>
-<script src="./moon-arcade.js?v=1"></script>
-<script src="./moon-memory-find.js?v=1"></script>
-<script src="./moon-tug-tower.js?v=1"></script>
-<script src="./moon-drawing.js?v=1"></script>
-<script src="./moon.js?v=2"></script>
+<script src="./moon-arcade.js?v=2"></script>
+<script src="./moon-memory-find.js?v=2"></script>
+<script src="./moon-tug-tower.js?v=2"></script>
+<script src="./moon-drawing.js?v=2"></script>
+<script src="./moon.js?v=3"></script>
 <script src="./interaction.js?v=39"></script>
 <script type="module">
 import {
@@ -3371,8 +3371,8 @@ import {
   joinRoom,
   publishEvents,
   watchEvents,
-  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents,broadcastLobbyTable,watchLobbyTable,watchLobbyRequests,broadcastMoonFrame,watchMoonFrames
-} from './multiplayer.js?v=39';
+  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents,broadcastLobbyTable,watchLobbyTable,watchLobbyRequests,broadcastMoonFrame,watchMoonFrames,submitFastMoonAction
+} from './multiplayer.js?v=40';
 import { EventWriter, EventPlayer } from './timeline.js?v=33';
 
 const bridge = window.WachakaBridge;
@@ -3563,7 +3563,7 @@ $('#mp-join').onclick = () => {
       state.stopSeats=watchLobbyTable(code,room.state?.fastPublicKey,players=>bridge.renderLobbySeats(players,result.playerId,true));
       if(interactive&&result.token){
        window.WachakaInteractions.enableGuest({
-        id:result.playerId,send:(stage,action)=>submitAction(code,result.token,stage,action),read:scene=>readPrivateCard(code,result.token,scene)
+        id:result.playerId,send:(stage,action)=>submitAction(code,result.token,stage,action),sendFast:(stage,action)=>submitFastMoonAction(code,stage,action),read:scene=>readPrivateCard(code,result.token,scene)
        });
       }
       state.stopMoon=watchMoonFrames(code,room.state?.fastPublicKey,f=>window.WachakaMoon?.receiveFrame(f));

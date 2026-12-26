@@ -43,3 +43,114 @@
  #bx [data-moon-draw]{max-height:120px}
 }
 @media(prefers-reduced-motion:reduce){#bx .moon-btn{transition:none}}
+
+/* Moon: clear arena, real board-token entrances, a full-width mobile console. */
+#game.moon-entering #moon-arena{overflow:visible;isolation:auto;filter:none}
+#game.moon-entering #trk{opacity:1}
+#game.moon-cropped #sv{overflow:hidden;border-radius:13px}
+#game.moon-active #bx .ev>.tg{display:none}
+#game.moon-active #bx .ev{margin:0;background:none;border:0;padding:7px;box-shadow:none;animation:none}
+#game.moon-active #bx .turnbar{display:none}
+#bx .moon-heading{position:relative;text-align:left;padding-right:65px}
+#bx .moon-heading h3{letter-spacing:-.025em}
+#bx .moon-clock{--time:1;position:absolute;right:0;top:8px;background:#24313a;color:#fff4d6;border:1px solid #202328;border-radius:10px;padding:7px 11px 9px;min-width:50px;text-align:center;font:900 18px/1 var(--d);font-variant-numeric:tabular-nums;overflow:hidden}
+#bx .moon-clock::after{content:"";position:absolute;bottom:0;left:0;height:4px;width:calc(var(--time)*100%);background:#f2c250}
+#bx .moon-desc{color:var(--mu);font-size:12px;text-align:left}
+#bx .moon-prize{font-size:11px;text-align:left;margin-bottom:3px}
+#bx .moon-local{gap:9px}
+#bx .moon-btn{min-height:56px;border-radius:12px;-webkit-tap-highlight-color:transparent}
+#bx .moon-btn:focus-visible{outline:3px solid #77b9de;outline-offset:2px}
+#bx .moon-btn.moon-pressed,#bx .moon-btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ln);filter:brightness(.93)}
+#bx .moon-micro-info{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 12px var(--f);color:var(--mu)}
+#bx .moon-micro-info b{font:900 19px var(--d);color:var(--tx)}
+#bx .moon-dpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2, minmax(64px,1fr));max-width:280px;width:100%;margin:0 auto;gap:7px;touch-action:none}
+#bx .moon-dpad .moon-btn{margin:0;min-height:64px;font-size:32px;font-family:system-ui,sans-serif;line-height:1;padding:0;background:#f0c45a;color:#2d2830;touch-action:none}
+#bx .moon-dpad .moon-btn:nth-child(1){grid-row:1;grid-column:2}
+#bx .moon-dpad .moon-btn:nth-child(2){grid-row:2;grid-column:1}
+#bx .moon-dpad .moon-btn:nth-child(3){grid-row:2;grid-column:2}
+#bx .moon-dpad .moon-btn:nth-child(4){grid-row:2;grid-column:3}
+#bx .moon-draw-controller{display:grid;gap:8px;min-width:0}
+#bx .moon-draw-head{display:flex;align-items:center;justify-content:space-between;color:var(--mu);font:900 11px var(--d);letter-spacing:.06em}
+#bx .moon-draw-clock{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:4px 9px;min-width:42px;color:var(--tx);font-size:13px;font-variant-numeric:tabular-nums}
+#bx .moon-draw-clock.is-urgent{color:#fff3e2;background:#833f43;border-color:#632d33}
+#bx .moon-draw-word{margin:0;line-height:1.2}
+#bx .moon-draw-word b{display:block;color:var(--tx);font:900 clamp(19px,5vw,27px) var(--d)}
+#bx .moon-draw-word small,#bx .moon-draw-success small{display:block;margin-top:3px;font:700 11px var(--f);color:var(--mu)}
+#bx .moon-draw-controller [data-moon-draw]{display:block;margin:auto;box-sizing:border-box;width:100%;max-width:478px;height:auto;max-height:none;aspect-ratio:478/229;object-fit:fill;background:#F8EEDC;border:none;outline:2px solid #AE824B;border-radius:10px;touch-action:none;cursor:crosshair}
+#bx .moon-draw-tools,#bx .moon-guess-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;align-items:center}
+#bx .moon-guess-row{grid-template-columns:minmax(0,1fr) auto}
+#bx .moon-draw-tools .moon-btn{min-height:42px;font-size:13px;background:var(--sf);color:var(--tx);box-shadow:0 3px 0 var(--ln)}
+#bx .moon-guess-row [data-moon-guess]{box-sizing:border-box;min-width:0;min-height:48px}
+#bx .moon-guess-row .moon-btn{min-height:48px;width:auto;padding:8px 16px}
+#bx .moon-draw-status{margin:0;color:var(--mu);font:800 12px/1.3 var(--f)}
+#bx .moon-draw-success{padding:7px 0;color:#5EAF86;font:900 23px var(--d)}
+@media(max-width:700px){
+ body:has(#game.moon-active){overflow:hidden}
+ #game.moon-active{position:fixed;inset:0;z-index:38;margin:0;max-width:none;width:100%;height:100dvh;box-sizing:border-box;background:var(--sf);padding:calc(8px + env(safe-area-inset-top,0px)) 9px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:8px;overflow:auto;overscroll-behavior:contain}
+ #game.moon-active #bcol{width:100%;min-width:0;flex:none}
+ #game.moon-active .board{padding:3px;background:#27323c;border:0;border-radius:14px;box-shadow:none;margin:0}
+ #game.moon-entering #sv{max-height:51dvh;width:auto;max-width:100%;margin:auto}
+ #game.moon-cropped #sv{width:100%;height:auto;max-height:36dvh;margin:auto}
+ #game.moon-active #plc,#game.moon-active #side>.card:not(#bx),body:has(#game.moon-active) #sheetT{display:none!important}
+ #game.moon-active #side{display:block;width:100%;flex:1;min-height:0}
+ #game.moon-active #bx{position:static;inset:auto;max-height:none;overflow:visible;width:100%;padding:8px 6px 12px;box-sizing:border-box;border:0;background:transparent;box-shadow:none;perspective:none}
+ #game.moon-active #bx .ev{padding:0}
+ #game.moon-active #bx .moon-panel{gap:7px}
+ #game.moon-active #bx .moon-heading small{font-size:10px}
+ #game.moon-active #bx .moon-heading h3{font-size:24px;margin:2px 0}
+ #game.moon-active #bx .moon-desc{font-size:12px;line-height:1.2}
+ #game.moon-active #bx .moon-prize{font-size:10px}
+ #game.moon-active #bx .moon-local{gap:7px}
+ #game.moon-active #bx .moon-btn{min-height:54px}
+ #game.moon-active #bx .moon-dpad .moon-btn{min-height:65px}
+ #game.moon-active #bx .moon-draw-tools .moon-btn{min-height:44px}
+ #game.moon-active #bx .moon-local-picker{gap:3px}
+ body:has(#game.moon-active) #toast{z-index:45;bottom:12px}
+}
+@media(max-width:380px){
+ #game.moon-active{padding-left:6px;padding-right:6px}
+ #bx .moon-heading h3{font-size:22px!important}
+ #bx .moon-dpad{max-width:244px}
+}
+/* Direct visual pattern controls and search cards. */
+#bx .moon-mode-status{margin:0!important;min-height:19px;text-align:center;font:900 13px/1.3 var(--f);color:var(--tx)}
+#bx .moon-mode-status.good{color:var(--sc-bn)}
+:root[data-theme=dark] #bx .moon-mode-status.good{color:#9bdfb2}
+#bx .moon-mode-status.bad{color:var(--ac)}
+#bx .moon-memory-steps{display:flex;justify-content:center;gap:5px;height:8px;align-items:center}
+#bx .moon-memory-steps i{width:16px;height:5px;border-radius:3px;background:var(--ui-edge)}
+#bx .moon-memory-steps i.current{background:var(--y);height:7px}
+#bx .moon-memory-steps i.filled{background:var(--sc-bn)}
+#bx .moon-memory-pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#bx .moon-memory-pad>span{min-width:0}
+#bx .moon-memory-pad .moon-btn{display:grid;justify-items:center;align-content:center;min-height:59px;padding:4px 1px 3px;gap:1px;background:var(--pad-color);color:#252535;border:1.5px solid var(--ln);font-family:var(--d);border-radius:9px;box-shadow:0 3px 0 var(--ln)}
+#bx .moon-memory-pad .moon-btn strong{font:900 25px/1 var(--d)}
+#bx .moon-memory-pad .moon-btn small{font:900 clamp(8px,2.5vw,12px)/1.2 var(--f);letter-spacing:0}
+#bx .moon-memory-pad .moon-btn:disabled{opacity:.45;filter:saturate(.65);background:color-mix(in srgb,var(--pad-color) 44%,var(--sf))}
+#bx .moon-memory-pad .is-lit .moon-btn:disabled{opacity:1;filter:none;background:var(--pad-color);outline:2px solid var(--pad-color);outline-offset:2px;box-shadow:0 3px 0 var(--ln)}
+#bx .moon-find-target{min-height:43px;padding:3px 8px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--ui-edge);border-radius:8px;background:var(--ui-soft);color:var(--mu);font:900 11px/1.15 var(--f);text-align:right}
+#bx .moon-find-target svg{flex:0 0 86px;width:86px;height:42px;overflow:visible}
+#bx .moon-find-thumb-pad{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#bx .moon-find-thumb-pad>span{min-width:0;display:block}
+#bx .moon-find-thumb-pad .moon-btn{position:relative;height:52px;min-height:52px;padding:3px 1px 2px;display:flex;align-items:center;justify-content:center;background:var(--ui-soft);color:var(--tx);border:1.5px solid var(--ui-edge);box-shadow:0 2px 0 var(--ui-edge);border-radius:8px;overflow:visible}
+#bx .moon-find-thumb-pad .moon-btn svg{height:44px;width:100%;pointer-events:none;overflow:visible}
+#bx .moon-find-index{position:absolute;top:2px;left:3px;z-index:1;background:var(--sf);color:var(--tx);border-radius:4px;padding:1px 3px;font:900 11px/1.15 var(--f)}
+#bx .moon-find-thumb-pad .moon-btn:disabled{opacity:.48}
+#bx .moon-find-thumb-pad .find-hit .moon-btn{opacity:1;background:var(--ui-green);border-color:var(--sc-bn);box-shadow:0 2px 0 var(--sc-bn);filter:none}
+#bx .moon-find-thumb-pad .find-miss .moon-btn{opacity:.8;border-color:var(--ac);filter:none}
+@media(max-width:410px){#bx .moon-memory-pad .moon-btn{min-height:52px}#bx .moon-memory-pad .moon-btn strong{font-size:23px}#game.moon-active #bx .moon-find-thumb-pad .moon-btn{min-height:47px;height:47px}#bx .moon-find-thumb-pad .moon-btn svg{height:40px}#bx .moon-find-target{min-height:39px;font-size:10.5px}#bx .moon-find-target svg{height:36px;width:76px;flex-basis:76px}}
+#bx .moon-light{font:900 16px/1 var(--d);padding:12px 8px;border-radius:10px;letter-spacing:.035em}
+#bx .moon-light.green{background:#356953;box-shadow:inset 0 -3px 0 #27533e}
+#bx .moon-light.red{background:#833f43;box-shadow:inset 0 -3px 0 #632e32}
+#bx .moon-light+.moon-btn{min-height:76px;font-size:23px}
+@media(max-width:700px){
+ #game.moon-active #bx .moon-light+.moon-btn{min-height:84px}
+}
+#bx .moon-draw-clock{display:none}
+@media(max-width:700px){
+ #game:not(.moon-active) #bx{max-height:55dvh;overscroll-behavior-y:contain}
+ #game:not(.moon-active) #bx .btn.pri{min-height:48px}
+ #game:not(.moon-active) #bx .turnbar .mini .av{height:49px!important}
+ #game:not(.moon-active) #bx .ev .tg{font-size:13px}
+ #game:not(.moon-active) #bx .ev .two{gap:6px}
+}
