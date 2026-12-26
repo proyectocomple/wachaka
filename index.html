@@ -1467,7 +1467,7 @@ body:not([data-screen=game]) #hostB{display:none}
 <link rel="stylesheet" href="./gameplay.css?v=1">
 <link rel="stylesheet" href="./animations.css?v=1">
 <link rel="stylesheet" href="./immersion-random.css?v=1">
-<link rel="stylesheet" href="./mobile.css?v=1">
+<link rel="stylesheet" href="./mobile.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2324,9 +2324,9 @@ addEventListener('resize',syncPreview);
    Tablero (calle con paradero, kiosco y botillería)
    ===================================================================== */
 const CS=90,NC=26,INK='#231D22';
-const PORT=()=>matchMedia('(max-width:700px)').matches,SHEET=PORT;
+const SHEET=()=>matchMedia('(max-width:700px)').matches;let phonePortrait=true;const PORT=()=>SHEET()&&phonePortrait;
 /* PC 9×6, celular 6×9. OFF gira el anillo: las esquinas son siempre los índices 0 (Salida), 8 (ola), 13 (After) y 21 (ola) */
-let BC=9,BR=6,OFF=0;const setGeo=()=>{const p=PORT();BC=p?6:9;BR=p?9:6;OFF=p?5:0},BW=()=>BC*CS,BH=()=>BR*CS,ringK=i=>(i+OFF)%NC;
+let BC=9,BR=6,OFF=0;const setGeo=()=>{phonePortrait=!SHEET()||innerHeight>=710;const p=PORT();BC=p?6:9;BR=p?9:6;OFF=p?5:0},BW=()=>BC*CS,BH=()=>BR*CS,ringK=i=>(i+OFF)%NC;
 const TY={
   start:{n:'Salida',s:'SALIDA',i:'home',c:'#F4C542',f:'#5E4108'},
   rey:{n:'El Rey',s:'EL REY',i:'crown',c:'#E2674A',f:'#4A1308'},
