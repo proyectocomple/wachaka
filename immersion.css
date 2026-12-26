@@ -3,12 +3,23 @@
 #sv .imm-pigeon{animation:imm-bird 4.4s ease-in-out var(--bird-delay,0s) infinite}
 #sv .imm-peck{animation:imm-peck 4.4s ease-in-out var(--bird-delay,0s) infinite;transform-box:fill-box;transform-origin:left bottom}
 :root[data-theme=dark] #sv .imm-window{animation:imm-window 14s ease-in-out var(--imm-window-delay,0s) infinite}
-#sv .imm-door{transform-box:fill-box;transform-origin:left center;animation:imm-door 2.52s ease-in-out both}
-#sv .imm-shutter{transform-box:fill-box;transform-origin:top center;animation:imm-shutter 2.52s ease-in-out both}
-#sv .imm-threshold{animation:imm-light-in 2.52s ease-in-out both}
-#sv .tk.imm-shop-visit{visibility:hidden}
+#sv .imm-door{transform-box:fill-box;transform-origin:left center}
+#sv .imm-scene[data-phase="enter"] .imm-door{animation:imm-door-enter 1.1s ease-in-out both}
+#sv .imm-scene[data-phase="leave"] .imm-door{animation:imm-door-leave .85s ease-in-out both}
+#sv .imm-shutter{transform-box:fill-box;transform-origin:top center}
+#sv .imm-scene[data-phase="enter"] .imm-shutter{animation:imm-shutter-in 1.1s ease-in-out both}
+#sv .imm-scene[data-phase="stay"] .imm-shutter{transform:scaleY(.1)}
+#sv .imm-scene[data-phase="leave"] .imm-shutter{animation:imm-shutter-out .85s ease-in-out both}
+#sv .imm-threshold{opacity:.08}
+#sv .imm-scene[data-phase="enter"] .imm-threshold,#sv .imm-scene[data-phase="leave"] .imm-threshold{opacity:.3}
+#sv .tk.imm-visit-hidden{visibility:hidden}
+#sv .imm-interior-occupant{opacity:0;transition:opacity .18s}
+#sv .imm-scene[data-phase="stay"] .imm-interior-occupant{opacity:1}
 #sv .imm-visitor{pointer-events:none;transform-origin:0 0}
-#sv .imm-visit-body{transform-box:fill-box;transform-origin:50% 100%;animation:imm-visit-step .29s ease-in-out infinite}
+#sv .imm-visit-body{transform-box:fill-box;transform-origin:50% 100%}
+#sv .imm-scene[data-phase="enter"] .imm-visit-body,#sv .imm-scene[data-phase="leave"] .imm-visit-body{animation:imm-visit-step .29s ease-in-out infinite}
+#sv .imm-podcast-scene[data-phase="stay"] .imm-visit-body{animation:imm-seated 2s ease-in-out infinite}
+@keyframes imm-seated{0%,100%{transform:scale(1)}50%{transform:translateY(-1.5px) scale(1.018,.986)}}
 
 #sv .imm-hang{animation:imm-sign .36s .15s ease-out both}
 #sv .imm-mic-wave{animation:imm-mic .7s .2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
@@ -18,8 +29,10 @@
 @keyframes imm-bird{0%,25%,48%,100%{transform:translate(0,0)}29%{transform:translate(3px,-2px)}34%,44%{transform:translate(4px,0)}54%{transform:translate(2px,-1px)}60%{transform:translate(0,0)}}
 @keyframes imm-peck{0%,24%,45%,64%,100%{transform:rotate(0deg)}33%,42%{transform:rotate(19deg)}54%{transform:rotate(12deg)}}
 @keyframes imm-window{0%,100%{opacity:.7}45%{opacity:.92}70%{opacity:.79}}
-@keyframes imm-door{0%,15%{transform:scaleX(1)}31%,76%{transform:scaleX(.18) skewY(-16deg)}91%,100%{transform:scaleX(1)}}
-@keyframes imm-shutter{0%,12%{transform:scaleY(1)}32%,78%{transform:scaleY(.10)}95%,100%{transform:scaleY(1)}}
+@keyframes imm-door-enter{0%,22%{transform:scaleX(1)}43%,86%{transform:scaleX(.18) skewY(-16deg)}100%{transform:scaleX(1)}}
+@keyframes imm-door-leave{0%{transform:scaleX(1)}18%,56%{transform:scaleX(.18) skewY(-16deg)}85%,100%{transform:scaleX(1)}}
+@keyframes imm-shutter-in{0%{transform:scaleY(1)}36%,100%{transform:scaleY(.1)}}
+@keyframes imm-shutter-out{0%,45%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
 @keyframes imm-light-in{0%,14%,93%,100%{opacity:0}34%,77%{opacity:.38}}
 @keyframes imm-visit-step{0%,100%{transform:rotate(-3deg) scale(1.025,.975)}50%{transform:translateY(-11px) rotate(3deg) scale(.98,1.03)}}
 @keyframes imm-sign{0%{opacity:0}100%{opacity:1}}
@@ -37,10 +50,10 @@
 :where(:root[data-motion="reduced"]) #sv .imm-expression,
 :where(:root[data-motion="reduced"]) #sv .imm-mark-a,
 :where(:root[data-motion="reduced"]) #sv .imm-celebrate{animation:none!important}
-:where(:root[data-motion="reduced"]) #sv .imm-door{transform:scaleX(.2)}
+:where(:root[data-motion="reduced"]) #sv .imm-door{transform:scaleX(1)}
 :where(:root[data-motion="reduced"]) #sv .imm-shutter{transform:scaleY(.1)}
 :where(:root[data-motion="reduced"]) #sv .imm-visit-body,
 :where(:root[data-motion="reduced"]) #sv .imm-shutter,
 :where(:root[data-motion="reduced"]) #sv .imm-threshold{animation:none!important}
-:where(:root[data-motion="reduced"]) #sv .tk.imm-shop-visit{visibility:visible}
+:where(:root[data-motion="reduced"]) #sv .imm-interior-occupant{transition:none}
 

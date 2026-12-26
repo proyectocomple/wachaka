@@ -10,7 +10,7 @@ let g=make(3);
 S.init(g,{rounds:5,mode:'points',welcome:true});assert.equal(S.isPoints(),true);assert.equal(S.unit(1),'1 punto');assert.equal(S.unit(2),'2 puntos');assert.equal(S.publicState(g).round,1);
 assert(S.startWelcome(g,()=>true));assert(S.consumeWelcome(g));assert.equal(g.turns,0);assert(!S.consumeWelcome(g));
 for(let i=0;i<14;i++){g.turns=i+1;assert.equal(S.shouldFinish(g),false);}g.turns=15;assert(S.shouldFinish(g));assert.equal(S.publicState(g).round,5);
-const c=[];g.casc=1;for(let i=0;i<5;i++)c.push(S.capCascade(g));assert.deepEqual(c,[1,2,3,3,3]);assert.equal(g.casc,3);
+const c=[];g.players[0].pos=0;g.players[0].boardSteps=0;for(let i=0;i<5;i++)c.push(S.capCascade(g));assert.deepEqual(c,[1,1,1,1,1]);assert.equal(g.casc,1);S.advanceBoard(g.players[0],-1);assert.equal(S.boardLap(g.players[0]),1);S.advanceBoard(g.players[0],1);assert.equal(S.boardLap(g.players[0]),1);for(let i=0;i<26;i++)S.advanceBoard(g.players[0],1);assert.equal(S.boardLap(g.players[0]),2);assert.equal(S.capCascade(g),2);assert.equal(S.capCascade(g),2);for(let i=0;i<52;i++)S.advanceBoard(g.players[0],1);assert.equal(S.boardLap(g.players[0]),4);assert.equal(S.capCascade(g),3);
 assert.equal(S.text('Todos toman 2 sorbos.'),'Todos suman 2 puntos.');assert.equal(S.text('toma '),'suma ');assert.equal(S.text('tome 2 sorbos'),'sume 2 puntos');
 assert.equal(S.text('Tragos y cócteles'),'Tragos y cócteles');assert.equal(S.text('Se toma solo con la mano izquierda.'),'Se juega solo con la mano izquierda.');
 S.rememberCustom('La frase sorbos');assert.equal(S.text('Reto: La frase sorbos. Todos toman 2 sorbos.'),'Reto: La frase sorbos. Todos suman 2 puntos.');

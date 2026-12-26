@@ -2,7 +2,7 @@
    El host/diario sólo entregan player + tipo; cada navegador adapta la escena a su tablero. */
 (()=>{
  'use strict';
- const NS='http://www.w3.org/2000/svg',TAU=Math.PI*2,travelMS=1540,shopMS=2520;
+ const NS='http://www.w3.org/2000/svg',TAU=Math.PI*2,POD_ENTER=850,SHOP_ENTER=1100,POD_EXIT=650,SHOP_EXIT=850;
  const sceneKinds=new Set(['bot','podcast','kio']);
  const moods=new Set(['surprise','pride','frustration']);
  const $=(s,r=document)=>r.querySelector(s);
@@ -18,10 +18,10 @@
   // Coincide con lowPolyScene: x/y están en el viewBox completo, no CSS px de pantalla.
   return portrait?{
    kio:{x:254,y:508,doorX:234,doorY:452,winX:132,winY:452,counterX:175,counterY:490},
-   pod:{x:350,y:508},bot:{x:398,y:685,doorX:378,doorY:629}
+   pod:{x:350,y:508},bot:{x:398,y:685,doorX:378,doorY:629,winX:264,winY:629}
   }:{
    kio:{x:248,y:422,doorX:228,doorY:366,winX:126,winY:366,counterX:168,counterY:408},
-   pod:{x:394,y:426},bot:{x:663,y:422,doorX:643,doorY:366}
+   pod:{x:394,y:426},bot:{x:663,y:422,doorX:643,doorY:366,winX:529,winY:366}
   };
  }
  const portrait=(root)=>{const v=(root?.getAttribute('viewBox')||'0 0 810 540').trim().split(/\s+/).map(Number);return v[3]>v[2];};
@@ -38,37 +38,36 @@
   }catch{}}
   return {x:+m[1],y:+m[2],size:1};
  }
+ const enterMS=kind=>kind==='podcast'?POD_ENTER:SHOP_ENTER;
+ const exitMS=kind=>kind==='podcast'?POD_EXIT:SHOP_EXIT;
  function travelFrames(from,to,kind){
   if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite))return [];
   const x=from.x,y=from.y,dx=to.x-x,dy=to.y-y,s=kind==='podcast'?.67:.73;
-  // Dos pasos suaves de muñeco; todos los keyframes son sobre la transformación visual.
   return [
-   {transform:transform(x,y),offset:0},
-   {transform:transform(x+dx*.32,y+dy*.32-15,.88),offset:.14},
-   {transform:transform(x+dx*.66,y+dy*.66-14,.78),offset:.25},
-   {transform:transform(to.x,to.y,s),offset:.38},
-   {transform:transform(to.x,to.y-2,s,kind==='podcast'?s*.93:s),offset:.46},
-   {transform:transform(to.x,to.y,s,kind==='podcast'?s*.93:s),offset:.65},
-   {transform:transform(mix(to.x,x,.38),mix(to.y,y,.38)-14,.82),offset:.8},
-   {transform:transform(mix(to.x,x,.76),mix(to.y,y,.76)-10,.94),offset:.91},
-   {transform:transform(x,y),offset:1}
+   {transform:transform(x,y),opacity:1,offset:0},
+   {transform:transform(x+dx*.25,y+dy*.25-15,.91),opacity:1,offset:.19},
+   {transform:transform(x+dx*.57,y+dy*.57-17,.79),opacity:1,offset:.43},
+   {transform:transform(to.x,to.y-8,s),opacity:1,offset:.78},
+   {transform:transform(to.x,to.y,s,s*.93),opacity:1,offset:1}
   ];
  }
- // El visitante pasa por el umbral real del dibujo y desaparece DENTRO.
- // La ficha lógica queda en su casilla. La copia visual independiente evita
- // competir con la transición CSS que mueve las fichas durante el dado.
+ // La ficha entra por la puerta y se queda. El regreso tiene SU propio evento.
  function shopFrames(from,to){
   if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite))return [];
-  const x=from.x,y=from.y,doorX=to.x,doorY=to.y,dx=doorX-x,dy=doorY-y;
+  const x=from.x,y=from.y,dx=to.x-x,dy=to.y-y;
   const key=(a,b,scale,opacity,offset)=>({transform:transform(a,b,scale),opacity,offset});
   return [
-   key(x,y,1,1,0),key(x+dx*.24,y+dy*.24-11,.84,1,.10),
-   key(x+dx*.57,y+dy*.57-12,.68,1,.22),
-   key(doorX,doorY+6,.53,1,.36),key(doorX,doorY-8,.37,0,.47),
-   key(doorX,doorY-8,.37,0,.63),key(doorX,doorY+4,.51,1,.72),
-   key(mix(doorX,x,.47),mix(doorY,y,.47)-12,.76,1,.85),
-   key(x,y,1,1,1)
+   key(x,y,1,1,0),key(x+dx*.24,y+dy*.24-11,.84,1,.23),
+   key(x+dx*.57,y+dy*.57-12,.68,1,.46),
+   key(to.x,to.y+6,.53,1,.77),key(to.x,to.y-8,.37,0,1)
   ];
+ }
+ function exitFrames(from,to,kind){const f=kind==='podcast'?travelFrames(from,to,kind):shopFrames(from,to);return f.slice().reverse().map(k=>({...k,offset:1-k.offset}));}
+ function occupantArt(kind,to,avatar){
+  const w=kind==='bot'?98:86,x=to.winX,y=to.winY,cx=x+w*.54,cy=y+44;
+  // El personaje se alcanza a ver detrás de la vitrina, no sobre la casilla.
+  const bottles=kind==='bot'?'<g stroke="#524B3E" stroke-width=".7" fill="#788C70"><path d="M8 40V27h2v-5h3v5h2v13z"/><path d="M21 40V29h2v-5h3v5h2v11z" fill="#B67C61"/><path d="M'+(w-17)+' 40V27h2v-5h3v5h2v13z" fill="#BEA06D"/></g>':'<g fill="#B98C5F" stroke="#6A5340" stroke-width=".7"><rect x="5" y="27" width="13" height="13" rx="1"/><rect x="'+(w-20)+'" y="23" width="14" height="17" rx="1" fill="#74918A"/></g>';
+  return `<defs><clipPath id="imm-occupied-window"><rect x="${x+1}" y="${y+1}" width="${w-2}" height="42" rx="1"/></clipPath></defs><g class="imm-interior-occupant" clip-path="url(#imm-occupied-window)"><rect x="${x}" y="${y}" width="${w}" height="44" fill="#51483F" opacity=".72"/><g transform="translate(${cx} ${cy}) scale(.37)">${avatar}</g><g transform="translate(${x} ${y})">${bottles}<path d="M0 42H${w}" stroke="#C2A078" stroke-width="3"/></g><rect x="${x}" y="${y}" width="${w}" height="44" fill="#E3CEAE" opacity=".08"/></g>`;
  }
  function doorway(to,kind){
   const {doorX:x,doorY:y}=to,door=kind==='bot'?'#3B3532':'#805D45';
@@ -95,16 +94,13 @@
  }
  function sceneArt(kind,p,to){
   const shadow=`<ellipse cx="${to.x}" cy="${to.y+4}" rx="22" ry="5" fill="#49382C" opacity=".13"/>`;
-  if(kind==='bot'){
-   const x=to.doorX,y=to.doorY;
-   return `<g class="imm-scene-bot">${shadow}${doorway(to,kind)}<g class="imm-hang" transform="translate(${x-38} ${y+6})"><rect width="36" height="13" rx="2" fill="#E4C897" stroke="#624E37" stroke-width="1"/><text x="18" y="9.4" text-anchor="middle" font-family="var(--d),sans-serif" font-size="7.5" font-weight="800" fill="#554434">ABIERTO</text></g></g>`;
-  }
+  if(kind==='bot')return `<g class="imm-scene-bot">${shadow}${doorway(to,kind)}</g>`;
   if(kind==='podcast'){
    const x=to.x,y=to.y;
    return `<g class="imm-scene-pod">${shadow}<g transform="translate(${x-7} ${y-21})" stroke="#634B36" stroke-width="2"><path d="M-8 5L-11 20M8 5L11 20" stroke-linecap="round"/><path d="M-13 0Q0-5 13 0L12 7Q0 10-12 7Z" fill="#AB8A64"/><path d="M-11 3Q0 0 11 3" stroke="#CFB48A" stroke-width=".9" fill="none"/></g><g transform="translate(${x+29} ${y-4})"><ellipse cx="0" cy="2" rx="12" ry="3.2" fill="#4E4036" opacity=".73"/><path d="M0 0V-52L-14-61" stroke="#4A3E39" stroke-width="3.3" fill="none" stroke-linecap="round"/><g transform="translate(-16 -61) rotate(-40)"><rect x="-4" y="-9" width="8" height="18" rx="4" fill="#687B7E" stroke="#3E3935" stroke-width="1.5"/><path d="M-2-5H2M-2-2H2M-2 1H2" fill="none" stroke="#C9C3B0" stroke-width=".8"/></g><g class="imm-mic-wave" fill="none" stroke="#C49867" stroke-width="2" stroke-linecap="round"><path d="M0-64q5 4 0 8M5-67q8 6 0 13"/></g></g><g transform="translate(${x+15} ${y-88})"><rect width="42" height="15" rx="4" fill="#AE6555" stroke="#6B443D" stroke-width="1"/><circle cx="6" cy="7.5" r="2" fill="#F5D9B2"/><text x="24" y="10.5" font-family="var(--d),sans-serif" font-size="8" text-anchor="middle" font-weight="900" fill="#F5D9B2">EN VIVO</text></g></g>`;
   }
   const x=to.winX,y=to.winY,cx=to.counterX,cy=to.counterY;
-  return `<g class="imm-scene-kio">${shadow}${doorway(to,kind)}<g transform="translate(${x} ${y})"><rect class="imm-shutter" width="86" height="44" rx="1" fill="#BC9C70" stroke="#735339" stroke-width="1.2" stroke-dasharray="2 1"/><path d="M0 0H86" stroke="#735339" stroke-width="3"/></g><g class="imm-hang" transform="translate(${x+8} ${y-3})"><path d="M6-3L12-9L18-3" stroke="#59483A" stroke-width="1.4" fill="none"/><rect width="48" height="15" rx="3" fill="#E5CE9B" stroke="#715740" stroke-width="1.2"/><text x="24" y="10.7" font-family="var(--d),sans-serif" font-size="8.4" font-weight="800" text-anchor="middle" fill="#5E4935">ABIERTO</text></g><path d="M${cx-26} ${cy+2}l52 0 6-5-52 0z" fill="#C5A278" stroke="#735339" stroke-width="1"/><g transform="translate(${cx+19} ${cy-13})"><path d="M-7 10V-7H6V10Z" rx="2" fill="#D9C6A2" stroke="#705941" stroke-width="1.2"/><path d="M-4-2H3M-4 2H2" stroke="#A38D6D" stroke-width="1"/></g></g>`;
+  return `<g class="imm-scene-kio">${shadow}${doorway(to,kind)}<g transform="translate(${x} ${y})"><rect class="imm-shutter" width="86" height="44" rx="1" fill="#BC9C70" stroke="#735339" stroke-width="1.2" stroke-dasharray="2 1"/><path d="M0 0H86" stroke="#735339" stroke-width="3"/></g><path d="M${cx-26} ${cy+2}l52 0 6-5-52 0z" fill="#C5A278" stroke="#735339" stroke-width="1"/><g transform="translate(${cx+19} ${cy-13})"><path d="M-7 10V-7H6V10Z" rx="2" fill="#D9C6A2" stroke="#705941" stroke-width="1.2"/><path d="M-4-2H3M-4 2H2" stroke="#A38D6D" stroke-width="1"/></g></g>`;
  }
  function disposeTravel(){
   const r=active;active=null;if(!r)return;
@@ -112,7 +108,7 @@
   for(const t of r.timers)clearTimeout(t);
   r.timers.clear();
   try{r.animation?.cancel();}catch{}
-  r.el.classList.remove('imm-travelling','imm-shop-visit');r.layer?.remove();
+  r.el.classList.remove('imm-travelling','imm-shop-visit','imm-visit-hidden');r.layer?.remove();
  }
  function disposeGift(g){clearTimeout(g.timer);try{g.animation?.cancel();}catch{}g.node?.remove();gifts.delete(g);}
  function disposeReaction(i){
@@ -122,28 +118,57 @@
   disposeTravel();for(const g of [...gifts])disposeGift(g);
   for(const i of [...reactions.keys()])disposeReaction(i);
  }
- function visit(kind,i){
+ function paintPhase(r,phase){r.phase=phase;r.layer.setAttribute('data-phase',phase);}
+ function setVisitorFrame(r,frame){
+  r.visitor.style.transform=frame.transform;r.visitor.style.opacity=String(frame.opacity??1);
+ }
+ function settle(r){
+  if(active!==r)return;
+  clearTimeout(r.arrive);r.arrive=null;
+  const last=r.frames.at(-1);if(last)setVisitorFrame(r,last);
+  try{r.animation?.cancel()}catch{}r.animation=null;
+  paintPhase(r,'stay');
+ }
+ function visit(kind,i,instant=false){
   if(!sceneKinds.has(kind))return false;
   const sv=board(),el=token(i),from=point(el);if(!sv||!el||!from)return false;
+  if(active?.kind===kind&&active.i===i&&active.el===el&&active.phase!=='leave')return true;
   decorate();disposeTravel();const to=sceneTarget(kind,portrait(sv));if(!to)return false;
   const tk=sv.querySelector('#tk');if(!tk)return false;
-  tk.insertAdjacentHTML('beforebegin',`<g class="imm-scene" aria-hidden="true">${sceneArt(kind,portrait(sv),to)}</g>`);
-  const layer=tk.previousElementSibling,shop=kind!=='podcast',r={kind,i,el,layer,to,from,t0:performance.now(),timers:new Set(),animation:null,arrive:null,end:null,moving:motionAllowed()&&typeof el.animate==='function',shop};
-  active=r;el.classList.add('imm-travelling');
-  if(r.moving)try{
-   if(shop){
-    const visitor=svgNode('g',{class:'imm-visitor','aria-hidden':'true'});
-    visitor.innerHTML='<ellipse cy="0" rx="17" ry="4.5" fill="#231D22" opacity=".24"/><g class="imm-visit-body">'+(el.querySelector('.puppet')?.innerHTML||'')+'</g>';
-    layer.appendChild(visitor);el.classList.add('imm-shop-visit');
-    visitor.style.setProperty('--fx',to.x<from.x?-1:1);
-    r.visitor=visitor;
-    r.animation=visitor.animate(shopFrames(from,to),{duration:shopMS,easing:'linear',fill:'both'});
-   }else r.animation=el.animate(travelFrames(from,to,kind),{duration:travelMS,easing:'linear',fill:'none'});
-  }catch{r.moving=false;el.classList.remove('imm-shop-visit');r.visitor?.remove();}
-  const duration=r.moving?(shop?shopMS:travelMS):1050;
-  if(!shop)r.arrive=setTimeout(()=>{if(active===r&&el.isConnected)react(i,'pride',650);},r.moving?610:20);
-  r.end=setTimeout(()=>{if(active===r){disposeTravel();if(shop&&el.isConnected)react(i,'pride',520);}},duration+25);
+  const shop=kind!=='podcast',avatar=el.querySelector('.puppet')?.innerHTML||'';
+  tk.insertAdjacentHTML('beforebegin',`<g class="imm-scene ${shop?'imm-shop-scene':'imm-podcast-scene'}" data-phase="enter" aria-hidden="true">${sceneArt(kind,portrait(sv),to)}${shop?occupantArt(kind,to,avatar):''}</g>`);
+  const layer=tk.previousElementSibling,frames=shop?shopFrames(from,to):travelFrames(from,to,kind),moving=!instant&&motionAllowed();
+  const visitor=svgNode('g',{class:'imm-visitor','aria-hidden':'true'});
+  visitor.innerHTML='<ellipse cy="0" rx="17" ry="4.5" fill="#231D22" opacity=".24"/><g class="imm-visit-body">'+avatar+'</g>';
+  layer.appendChild(visitor);visitor.style.setProperty('--fx',to.x<from.x?-1:1);
+  const r={kind,i,el,layer,to,from,frames,visitor,t0:performance.now(),timers:new Set(),animation:null,arrive:null,end:null,moving,shop,phase:'enter'};
+  active=r;el.classList.add('imm-travelling','imm-visit-hidden');if(shop)el.classList.add('imm-shop-visit');
+  setVisitorFrame(r,frames[0]);
+  if(moving&&typeof visitor.animate==='function'){
+   try{r.animation=visitor.animate(frames,{duration:enterMS(kind),easing:'linear',fill:'both'});r.arrive=setTimeout(()=>settle(r),enterMS(kind)+10);}
+   catch{settle(r);}
+  }else settle(r);
   return true;
+ }
+ function ensure(kind,i){
+  return active?.kind===kind&&active.i===i&&active.el?.isConnected?true:visit(kind,i,true);
+ }
+ function entryDelay(){return active?enterMS(active.kind)+25:0;}
+ function leave(i){
+  const r=active;if(!r||r.i!==i)return 0;
+  const duration=exitMS(r.kind);
+  if(r.phase==='leave')return duration;
+  if(r.phase==='enter')settle(r);
+  paintPhase(r,'leave');const frames=exitFrames(r.from,r.to,r.kind);
+  r.visitor.style.setProperty('--fx',r.from.x<r.to.x?-1:1);
+  setVisitorFrame(r,frames[0]);
+  if(motionAllowed()&&typeof r.visitor.animate==='function'){
+   try{r.animation=r.visitor.animate(frames,{duration,easing:'linear',fill:'both'});r.end=setTimeout(()=>{if(active===r)disposeTravel()},duration+12);}
+   catch{disposeTravel()}
+  }else disposeTravel();
+  // Aunque un equipo use movimiento reducido, el anfitrión deja margen
+  // para que los demás equipos reproduzcan la salida completa.
+  return duration+25;
  }
  function faceColor(svg){
   const face=[...svg.children].find(e=>e.localName==='ellipse'&&e.getAttribute('cx')==='0'&&e.getAttribute('cy')==='-12'&&e.getAttribute('rx')==='11.4');
@@ -162,14 +187,17 @@
  }
  function react(i,mood,ms=1050){
   if(!moods.has(mood))return false;
-  const sv=board(),el=token(i),at=point(el,true);if(!sv||!el||!at)return false;
-  disposeReaction(i);const faceSvg=el.querySelector('.fl2 svg.av'),color=faceSvg&&!faceSvg.classList.contains('pigav')?faceColor(faceSvg):null;
+  const sv=board(),el=token(i),rVisit=active?.i===i&&active.phase==='stay'?active:null;
+  const visual=rVisit?(rVisit.shop?rVisit.layer.querySelector?.('.imm-interior-occupant'):rVisit.visitor):el;
+  const at=rVisit?(rVisit.shop?{x:rVisit.to.winX+(rVisit.kind==='bot'?49:43),y:rVisit.to.winY+44,size:.37}:{x:rVisit.to.x,y:rVisit.to.y,size:.67}):point(el,true);
+  if(!sv||!el||!at)return false;
+  disposeReaction(i);const faceSvg=visual?.querySelector?.('.fl2 svg.av'),color=faceSvg&&!faceSvg.classList.contains('pigav')?faceColor(faceSvg):null;
   let face=null;
   if(color){face=svgNode('g',{class:'imm-expression','aria-hidden':'true'});face.innerHTML=expression(mood,color);faceSvg.appendChild(face);}
   const vb=(sv.getAttribute('viewBox')||'0 0 810 540').trim().split(/\s+/).map(Number),size=at.size||1,mx=Math.max(38,Math.min(vb[2]-38,at.x)),my=Math.max(48,Math.min(vb[3]-12,at.y-65*size));
   const marks=svgNode('g',{class:'imm-marks','aria-hidden':'true',transform:`translate(${mx} ${my}) scale(${size})`});
   marks.innerHTML=marksArt(mood);sv.appendChild(marks);
-  const pu=el.querySelector('.puppet');let animation=null;
+  const pu=rVisit?visual?.querySelector?.('.imm-visit-body'):el.querySelector('.puppet');let animation=null;
   if(motionAllowed()&&pu&&typeof pu.animate==='function'){
    const k=mood==='frustration'?[{transform:'scale(1,1)'},{transform:'scale(1.055,.89) rotate(-3deg)',offset:.35},{transform:'scale(1,1)'}]:[{transform:'scale(1,1)'},{transform:`translateY(${mood==='pride'?-8:-5}px) scale(.96,1.05)`,offset:.4},{transform:'scale(1,1)'}];
    try{animation=pu.animate(k,{duration:420,easing:'ease-out',fill:'none'});}catch{}
@@ -186,8 +214,8 @@
   const g={node:null,timer:null,animation:null};gifts.add(g);
   const show=()=>{
    if(!el.isConnected||!gifts.has(g)){disposeGift(g);return;}
-   const moving=motionAllowed(),pt=point(el,true)||point(el),to=r&&r.moving&&active===r?r.to:pt;if(!to){disposeGift(g);return;}
-   const end={x:to.x+13,y:to.y-(r&&r.moving?59:84)},from=r&&r.moving?{x:r.to.counterX,y:r.to.counterY-20}:{x:end.x-33,y:end.y+8};
+   const moving=motionAllowed(),pt=point(el,true)||point(el),to=r&&active===r?{x:r.to.winX+44,y:r.to.winY+44}:pt;if(!to){disposeGift(g);return;}
+   const end={x:to.x+13,y:to.y-(r&&active===r?35:84)},from=r&&active===r?{x:r.to.counterX,y:r.to.counterY-20}:{x:end.x-33,y:end.y+8};
    const n=svgNode('g',{class:'imm-loot','aria-hidden':'true',transform:`translate(${end.x} ${end.y})`});
    n.innerHTML=`<g transform="translate(-14 -14)">${itemSvg}</g>`;sv.appendChild(n);g.node=n;
    if(moving&&typeof n.animate==='function')try{g.animation=n.animate([
@@ -201,5 +229,5 @@
   g.timer=setTimeout(show,delay);
   return true;
  }
- window.WachakaImmersion={decorate,visit,gift,react,clear,targets,sceneTarget,travelFrames,shopFrames,cityArt,sceneArt};
+ window.WachakaImmersion={decorate,visit,ensure,entryDelay,leave,gift,react,clear,targets,sceneTarget,travelFrames,shopFrames,exitFrames,cityArt,sceneArt};
 })();

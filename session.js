@@ -53,7 +53,9 @@
  function startWelcome(g,start){const s=g?.session;if(!s?.welcome||g.players.length<2)return false;s.welcomePending=true;refresh(g);try{if(start())return true;}catch(e){console.error('[Bienvenida Luna]',e)}s.welcomePending=false;refresh(g);return false;}
  function consumeWelcome(g){const s=g?.session;if(!s?.welcomePending)return false;s.welcomePending=false;s.votePending=false;refresh(g);return true}
  function shouldFinish(g){const s=g?.session;if(!s)return false;s.votePending=false;if(s.welcomePending)return false;const turns=g.turns||0,n=Math.max(1,g.players.length);return s.rounds>0?turns>=s.rounds*n:s.endAt!==null&&turns>=s.endAt;}
- function capCascade(g){const n=Math.max(1,Math.min(3,Math.floor(Number(g.casc)||1)));g.casc=Math.min(3,n+1);return n;}
+ function boardLap(p,size=26){return 1+Math.max(0,Math.floor((Number(p?.boardSteps)||0)/Math.max(1,size)));}
+ function advanceBoard(p,step,size=26){if(!p||![-1,1].includes(step))return false;p.pos=((Number(p.pos)||0)+step+size)%size;p.boardSteps=(Number(p.boardSteps)||0)+step;return true;}
+ function capCascade(g,size=26){const n=Math.min(3,boardLap(g?.players?.[g?.cur],size));if(g)g.casc=n;return n;}
  const pointsCounterIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 15 8.8l7 .9-5 4.9 1.1 7-6.1-3.3-6.2 3.3 1.2-7-5-4.9 7-.9z" fill="#F7CB45" stroke="#231D22" stroke-linejoin="round" stroke-width="1.8"/><path d="m12 6.2 1.7 3.4L17 10" fill="none" stroke="#fff6d6" stroke-linecap="round" stroke-width="1.2"/></svg>';
  function counter(n){n=Math.max(0,Math.floor(Number(n)||0));return n?`<span class="beer-icons session-point-icons" aria-hidden="true">${pointsCounterIcon.repeat(Math.min(3,n))}</span><b class="beer-num">×${n}</b>`:'<span class="beer-empty" aria-hidden="true">—</span>';}
  const capital=(word,v)=>word.charAt(0)===word.charAt(0).toUpperCase()?v.charAt(0).toUpperCase()+v.slice(1):v;
@@ -136,6 +138,6 @@
   return `<section class="session-finale" aria-label="Resumen final de la partida"><div class="session-finale-hero"><small>FIN DEL CARRETE</small><h2>¡Qué noche!</h2><p>${m.completed} ronda${m.completed===1?'':'s'} · ${n} jugador${n===1?'':'es'} · ${m.mode==='points'?'Sin alcohol':'Sorbos opcionales'}</p></div><h3>Los destacados de la mesa</h3><div class="session-awards">${cards}</div><p class="session-finale-foot">Los premios celebran la suerte, los juegos y la creatividad, no el consumo. Gracias por jugar.</p></section>`;
  }
  function finish(g,{show,avatar}){if(!g?.session||g.session.ended)return false;g.session.ended=true;g.ended=true;g.busy=1;g.session.welcomePending=false;refresh(g);show(finalHTML(g,avatar));return true;}
- W.WachakaSession={settings,save,norm,mount,lobbyRole,setLobbyChange(fn){change=typeof fn==='function'?fn:null;},applyLobby,init,publicState,applyRemote,refresh,isPoints,text,unit,rewrite,rememberCustom,dom,counter,king,capCascade,startWelcome,consumeWelcome,shouldFinish,dice,markVote,pickVote,votes,record,moon,impostor,items,awards,finalHTML,finish};
+ W.WachakaSession={settings,save,norm,mount,lobbyRole,setLobbyChange(fn){change=typeof fn==='function'?fn:null;},applyLobby,init,publicState,applyRemote,refresh,isPoints,text,unit,rewrite,rememberCustom,dom,counter,king,boardLap,advanceBoard,capCascade,startWelcome,consumeWelcome,shouldFinish,dice,markVote,pickVote,votes,record,moon,impostor,items,awards,finalHTML,finish};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();

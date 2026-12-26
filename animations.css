@@ -42,7 +42,10 @@
 .jump-dot{width:6px;height:6px;box-shadow:none;animation:wa-trail .42s var(--wa-out) forwards}
 .jump-clone.face{display:block;box-shadow:none;border:0;max-width:none;overflow:visible;filter:drop-shadow(0 4px 4px #231d2240)}
 .jump-clone svg{display:block!important;width:100%!important;height:100%!important;animation:none!important;transform:none!important}
-#pls .avatar-flight-source{opacity:.23}
+/* El avatar existe en un solo lugar visual durante su turno.
+   La casilla del retrato mantiene su espacio, pero no dibuja el muñeco. */
+#game #pls .pl.cu .face svg,#game #pls .face.avatar-flight-source svg{visibility:hidden}
+#game #pls .pl.cu .face.away::before{display:none}
 #bx .avatar-flight-target{opacity:0!important}
 #bx .tba.tb-pop{animation:wa-avatar-land .42s var(--wa-out) both}
 
@@ -181,3 +184,50 @@
 #motion-mode span{position:absolute;right:2px;bottom:1px;min-width:12px;height:12px;display:grid;place-items:center;border-radius:4px;background:var(--s2);color:var(--mu);font:800 9px/1 var(--f)}
 #motion-mode[data-mode="full"] span{background:#628b70;color:#fff}
 #motion-mode[data-mode="reduced"] span{background:var(--as);color:var(--tx)}
+
+/* Cárcel: los barrotes y el cerrojo entran y salen una sola vez. */
+#sv .tkc{transform-box:fill-box;transform-origin:50% 100%;pointer-events:none}
+#sv .tk.jailed .tkc{animation:wa-jail-close .6s cubic-bezier(.25,.8,.28,1.08) both}
+#sv .tk.jail-release .tkc{animation:wa-jail-release .44s var(--wa-out) both}
+@keyframes wa-jail-close{0%{transform:translateY(-36px) scaleY(.9);opacity:0}65%{transform:translateY(2px);opacity:1}100%{transform:none;opacity:1}}
+@keyframes wa-jail-release{0%{transform:none;opacity:1}100%{transform:translateY(-42px);opacity:0}}
+#bx .sc9.jail-scene .barsfg{animation:wa-jail-close .65s var(--wa-out) both}
+#bx .sc9.jail-scene .jail-tag{background:#B87568;color:#fff1df;box-shadow:none;border-radius:5px}
+#bx .sc9.jail-freed .barsfg{animation:wa-jail-release .7s var(--wa-out) both}
+#bx .sc9.jail-freed .jail-tag{background:#638A71;color:#fff5df}
+#bx .sc9.jail-freed .jail-p .bd{animation:wa-avatar-land .65s var(--wa-out) .25s both}
+#bx .casc-scene,#bx .cascade-scene{position:relative;overflow:hidden;border-radius:10px;background:#d5e8e8;color:#26556a;padding:11px 7px 7px;margin:7px 0 4px;isolation:isolate}
+:root[data-theme=dark] #bx .cascade-scene{background:#294c5a;color:#c8e9ea}
+#bx .cascade-water{position:absolute;inset:auto 0 0;width:100%;height:72%;z-index:-1}
+#bx .cascade-flow{animation:wa-cascade-flow 1.8s linear infinite}
+#bx .cascade-flow.back{animation-direction:reverse;animation-duration:2.6s}
+#bx .cascade-people{display:flex;flex-wrap:wrap;gap:5px 10px;justify-content:center;align-items:end;padding-top:8px}
+#bx .cascade-person{display:flex;flex-direction:column;align-items:center;min-width:38px;animation:wa-cascade-char .65s var(--cascade-delay) var(--wa-out) both}
+#bx .cascade-person>span:first-child{display:grid;place-items:end center;height:62px}
+#bx .cascade-count{display:flex;justify-content:center;align-items:center;gap:3px;background:var(--sf);border-radius:6px;padding:2px 4px;min-height:18px;margin-top:2px;animation:wa-cascade-count .52s calc(var(--cascade-delay) + .25s) var(--wa-out) both}
+#bx .cascade-count svg{width:17px;height:17px}
+#bx .cascade-count .beer-num{font-size:11px;color:var(--tx)}
+#bx .cascade-lap{display:block;font:800 10px var(--d);letter-spacing:.08em;margin-top:6px;text-align:center}
+#sv .cascade-fx{pointer-events:none}
+#sv .cascade-ripple{animation:wa-cascade-ring 1.25s ease-out both}
+#sv .cascade-ripple.echo{animation-delay:.16s}
+#sv .cascade-wave-mark{animation:wa-cascade-mark .85s ease-out both;transform-box:fill-box;transform-origin:center}
+#sv .cascade-player-wave{animation:wa-cascade-ring .75s var(--cascade-delay) ease-out both}
+#sv .cascade-drop{animation:wa-cascade-drop .72s var(--cascade-delay) ease-out both}
+@keyframes wa-cascade-flow{from{transform:translateX(0)}to{transform:translateX(-90px)}}
+@keyframes wa-cascade-char{0%{transform:translateY(8px) scale(.94);opacity:.3}45%{transform:translateY(-7px) scale(.98,1.05);opacity:1}75%{transform:scale(1.035,.965)}100%{transform:none;opacity:1}}
+@keyframes wa-cascade-count{0%{transform:scale(.75);opacity:.1}65%{transform:scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+@keyframes wa-cascade-ring{0%{transform:scale(.5);opacity:0}16%{opacity:.8}100%{transform:scale(2.05);opacity:0}}
+@keyframes wa-cascade-mark{0%{opacity:0;transform:translateY(-9px) scaleY(.65)}30%{opacity:1;transform:none}100%{opacity:0;transform:translateY(9px) scaleX(1.12)}}
+@keyframes wa-cascade-drop{0%{opacity:0;transform:translateY(-14px)}20%{opacity:.9}100%{opacity:0;transform:translateY(52px) scale(.65)}}
+@media(max-width:700px){#bx .cascade-people{gap:4px 7px}#bx .cascade-person>span:first-child{height:45px}#bx .cascade-person .av{height:45px!important;width:auto!important}#bx .cascade-count svg{width:14px;height:14px}}
+:where(:root[data-motion="reduced"]) #sv .tk.jailed .tkc,
+:where(:root[data-motion="reduced"]) #sv .tk.jail-release .tkc,
+:where(:root[data-motion="reduced"]) #bx .sc9.jail-scene .barsfg,
+:where(:root[data-motion="reduced"]) #bx .sc9.jail-freed .jail-p .bd,
+:where(:root[data-motion="reduced"]) #bx .cascade-flow,
+:where(:root[data-motion="reduced"]) #bx .cascade-person,
+:where(:root[data-motion="reduced"]) #bx .cascade-count,
+:where(:root[data-motion="reduced"]) #sv .cascade-fx *{animation:none!important}
+:where(:root[data-motion="reduced"]) #sv .cascade-fx{visibility:hidden}
+:where(:root[data-motion="reduced"]) #bx .sc9.jail-freed .barsfg{opacity:0}
