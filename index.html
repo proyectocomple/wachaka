@@ -1465,7 +1465,7 @@ body:not([data-screen=game]) #hostB{display:none}
 <link rel="stylesheet" href="./session.css?v=1">
 <link rel="stylesheet" href="./immersion.css?v=3">
 <link rel="stylesheet" href="./gameplay.css?v=1">
-<link rel="stylesheet" href="./animations.css?v=3">
+<link rel="stylesheet" href="./animations.css?v=4">
 <link rel="stylesheet" href="./immersion-random.css?v=2">
 <link rel="stylesheet" href="./mobile.css?v=2">
 </head>
@@ -2491,30 +2491,80 @@ function buildBoard(){
  s+='<g id="tk">'+G.players.map((p,i)=>{
   const av=tkAv(p);
   const nm=esc(p.name.slice(0,9)),lw=Math.max(28,Math.min(66,p.name.slice(0,9).length*6.2+12));
-  return `<g class="tk" id="tk${i}"><ellipse class="cring" cx="0" cy="1" rx="24" ry="7"/><ellipse class="shd" cx="0" cy="1" rx="17" ry="4.5" fill="${INK}" opacity=".28"/><g class="puppet"><g class="fl2">${av}</g></g><path class="mk" d="M-7 -126h14l-7 10z"/><g class="tkc" style="display:none"><rect x="-32" y="-116" width="64" height="120" rx="8" fill="none" stroke="#231D22" stroke-width="3.8"/><path d="M-16 -116V4M0 -116V4M16 -116V4" stroke="#231D22" stroke-width="3.2"/></g><g class="rb" style="display:none"><title></title><rect x="28" y="-114" width="24" height="24" rx="6" fill="url(#bHatch)" stroke="#231D22" stroke-width="2.5"/></g><g class="lbl"><rect x="${-lw/2}" y="4" width="${lw}" height="14" rx="7"/><text y="14.2">${nm}</text></g></g>`}).join('')+'</g>';
+  return `<g class="tk" id="tk${i}"><ellipse class="cring" cx="0" cy="1" rx="24" ry="7"/><ellipse class="shd" cx="0" cy="1" rx="17" ry="4.5" fill="${INK}" opacity=".28"/><g class="puppet"><g class="tk-pose"><g class="fl2">${av}</g></g></g><path class="mk" d="M-7 -126h14l-7 10z"/><g class="tkc" style="display:none"><rect x="-32" y="-116" width="64" height="120" rx="8" fill="none" stroke="#231D22" stroke-width="3.8"/><path d="M-16 -116V4M0 -116V4M16 -116V4" stroke="#231D22" stroke-width="3.2"/></g><g class="rb" style="display:none"><title></title><rect x="28" y="-114" width="24" height="24" rx="6" fill="url(#bHatch)" stroke="#231D22" stroke-width="2.5"/></g><g class="lbl"><rect x="${-lw/2}" y="4" width="${lw}" height="14" rx="7"/><text y="14.2">${nm}</text></g></g>`}).join('')+'</g>';
  const svg=$('#sv');svg.setAttribute('viewBox',`0 0 ${BW()} ${BH()}`);svg.classList.toggle('pt',PORT());svg.innerHTML=s;syncSR();window.WachakaImmersion?.decorate();window.WachakaAmbient?.decorate()}
 /* el marco de la tarjeta sigue el radio real del tablero (24 u del viewBox) para que las esquinas queden concéntricas */
 function syncSR(){const sv=document.getElementById('sv'),bd=sv&&sv.parentElement;if(!bd)return;const r=sv.getBoundingClientRect(),scale=Math.min(r.width/BW(),r.height/BH());if(scale>0)bd.style.setProperty('--sr',(24*scale).toFixed(2)+'px')}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSR)).observe(document.getElementById('sv'));
 
-const tokenWalkTimers=new WeakMap();
+// La posición y la pose se calculan en el reloj local. No dependemos de
+// transiciones CSS en SVG ni de animation-duration (Windows/Chrome puede
+// deshabilitarlas). El evento 'hop' sigue siendo el único disparador remoto.
+const tokenMoves=new WeakMap(),lerpTk=(a,b,t)=>a+(b-a)*t;
+const walkKeys=[[0,0,1.22,.80,0,.28,1],[.38,-34,1.10,1.28,-9,.10,.50],[.68,-24,1.18,1,8,.17,.73],[.88,0,1.24,.78,0,.28,1.15],[1,0,1,1,0,.28,1]];
+function tokenPosition(e){
+ const hit=e.style.transform.match(/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/);
+ return hit?[Number(hit[1]),Number(hit[2])]:null;
+}
+const tokenTranslate=(x,y)=>`translate(${Math.round(x*100)/100}px, ${Math.round(y*100)/100}px)`;
+function tokenPose(e,t,reduced){
+ const i=Math.min(walkKeys.length-2,Math.max(0,walkKeys.findIndex(k=>k[0]>=t)-1)),a=walkKeys[i],b=walkKeys[i+1],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),q=u*u*(3-2*u);
+ const [lift,sx,sy,rot,alpha,shadow]=a.slice(1).map((v,j)=>lerpTk(v,b[j+1],q)),factor=reduced?.62:1;
+ const pose=e.querySelector('.tk-pose'),sh=e.querySelector('.shd');
+ // Los atributos SVG se aplican incluso si el navegador ha desactivado las
+ // animaciones del sistema. En modo reducido, el avance sigue siendo visible.
+ pose?.setAttribute('transform',`translate(0 ${(lift*factor).toFixed(2)}) rotate(${(rot*factor).toFixed(2)}) scale(${(1+(sx-1)*factor).toFixed(3)} ${(1+(sy-1)*factor).toFixed(3)})`);
+ if(sh){sh.setAttribute('transform',`scale(${shadow.toFixed(3)})`);sh.setAttribute('opacity',alpha.toFixed(3))}
+}
+function resetTokenPose(e){
+ e.querySelector('.tk-pose')?.removeAttribute('transform');
+ const sh=e.querySelector('.shd');if(sh){sh.removeAttribute('transform');sh.setAttribute('opacity','.28')}
+}
+function finishToken(e,record,snap=true){
+ if(tokenMoves.get(e)!==record)return;
+ cancelAnimationFrame(record.raf);tokenMoves.delete(e);
+ if(snap)e.style.transform=tokenTranslate(record.x,record.y);
+ resetTokenPose(e);e.classList.remove('hop');e.style.transitionDuration='0ms';
+}
+function moveToken(e,x,y,hopMs,fromPos,reduced){
+ const old=tokenMoves.get(e),previous=tokenPosition(e),from=Number.isInteger(fromPos)&&fromPos>=0&&fromPos<NC?cellXY(fromPos):null;
+ let start=previous||[x,y];
+ // Una instantánea puede haber adelantado la posición antes del evento.
+ // En ese caso se reproduce desde la casilla de origen, no un salto in situ.
+ if(from&&Math.abs(start[0]-x)<.1&&Math.abs(start[1]-y)<.1&&(from[0]+45!==x||from[1]+78!==y))start=[from[0]+45,from[1]+78];
+ if(old)finishToken(e,old,false);
+ e.style.transitionDuration='0ms';e.classList.add('hop');e.style.setProperty('--hop-ms',hopMs+'ms');
+ const record={x,y,fromX:start[0],fromY:start[1],started:performance.now(),raf:0};
+ tokenMoves.set(e,record);
+ const draw=now=>{
+  if(tokenMoves.get(e)!==record)return;
+  if(!e.isConnected){finishToken(e,record,false);return}
+  const t=Math.max(0,Math.min(1,(now-record.started)/Math.max(150,hopMs)));
+  if(t>=1){finishToken(e,record);return}
+  // Avanza durante la subida y termina con la caída, sin saltarse casillas.
+  const k=t*t*(3-2*t);
+  e.style.transform=tokenTranslate(lerpTk(record.fromX,x,k),lerpTk(record.fromY,y,k));
+  tokenPose(e,t,reduced);record.raf=requestAnimationFrame(draw);
+ };
+ draw(record.started);
+}
 function placeAll(hopIdx=-1,hopMs=480,fromPos=null){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  for(const pos in by){const n=by[pos].length,sp=n<=2?38:n===3?31:25;by[pos].forEach((i,k)=>{const[x,y]=cellXY(+pos),e=$('#tk'+i);if(!e)return;
-  const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2,walking=i===hopIdx&&!reduce;
-  if(walking){
+  const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2,tx=x+45+col*sp,ty=y+78-row*24;
+  if(i===hopIdx){
    const previous=Number.isInteger(fromPos)?fromPos:Number(e.dataset.tile);
    if(Number.isInteger(previous)&&previous>=0&&previous<NC){const dx=x-cellXY(previous)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}
-   clearTimeout(tokenWalkTimers.get(e));e.classList.remove('hop');
-   e.style.setProperty('--hop-ms',hopMs+'ms');e.style.transitionDuration=hopMs+'ms';
-   // SVG no tiene offsetWidth: leer la geometría fuerza el reinicio real de la caminata.
-   e.getBoundingClientRect();e.classList.add('hop');
-   tokenWalkTimers.set(e,setTimeout(()=>{e.classList.remove('hop');tokenWalkTimers.delete(e)},hopMs+16));
-  }else if(!e.classList.contains('hop'))e.style.transitionDuration=reduce?'0ms':'240ms';
-  e.dataset.tile=pos;
-  const target=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
-  if(e.style.transform!==target)e.style.transform=target;
-  e.classList.toggle('cu',i===G.cur);e.classList.toggle('solo',n===1);
+   moveToken(e,tx,ty,hopMs,previous,reduce);
+  }else{
+   const move=tokenMoves.get(e);
+   // Los contadores/instantáneas no cortan el movimiento en curso.
+   if(!move||move.x!==tx||move.y!==ty){
+    if(move)finishToken(e,move,false);
+    e.style.transitionDuration='0ms';const target=tokenTranslate(tx,ty);if(e.style.transform!==target)e.style.transform=target;
+   }
+  }
+  e.dataset.tile=pos;e.classList.toggle('cu',i===G.cur);e.classList.toggle('solo',n===1);
  })}
  document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus();if(hopIdx<0)mpCapture('board')}
 

@@ -27,19 +27,10 @@
 }
 /* Board: compact impact, less distortion, fade instead of blooming light.
    Token position and step duration are owned by placeAll on host and guest. */
-/* El salto original del tablero: anticipación, arco alto, caída y rebote.
-   Una sola animación por ficha y por casilla, con exactamente el ritmo anterior. */
-#sv .tk.hop{transition-timing-function:cubic-bezier(.28,.92,.32,1)}
-#sv .tk.hop .puppet{animation:wa-board-walk var(--hop-ms,480ms) cubic-bezier(.28,.92,.32,1) both;transform-box:fill-box;transform-origin:50% 100%}
-#sv .tk.hop .shd{animation:wa-board-shadow var(--hop-ms,480ms) cubic-bezier(.28,.92,.32,1) both;transform-box:fill-box;transform-origin:center}
-@keyframes wa-board-walk{
- 0%{transform:scale(1.22,.8)}
- 38%{transform:translateY(-34px) scale(1.1,1.28) rotate(-9deg)}
- 68%{transform:translateY(-24px) scale(1.18) rotate(8deg)}
- 88%{transform:scale(1.24,.78)}
- 100%{transform:none}
-}
-@keyframes wa-board-shadow{0%,100%{transform:scale(1);opacity:.28}40%{transform:scale(.5);opacity:.1}88%{transform:scale(1.15);opacity:.28}}
+/* Durante el avance el reloj local escribe la pose y posición SVG.
+   Evitar que el idle CSS, los keyframes antiguos o la transición compitan. */
+#sv .tk.hop{transition:none!important}
+#sv .tk.hop .puppet,#sv .tk.hop .shd{animation:none!important}
 #sv .cell.step{animation:wa-cell-step .30s var(--wa-out)}
 #sv .cell.land{animation:wa-cell-land .65s var(--wa-out)}
 #sv .fxg .ring{stroke-width:3.5;animation:wa-ring .70s var(--wa-out) forwards}
