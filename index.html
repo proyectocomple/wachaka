@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Wachaka · El juego de carrete</title>
 <meta name="claude:search" content="Juego de beber chileno tipo juego de mesa con tablero de 26 casillas en una calle con paradero, kiosco y botillería. Los jugadores arman su personaje, tiran el dado y cumplen retos, cartas y reglas. Estilo cartoon con trazo grueso; parecido a un juego de carrete o de tablero.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;
@@ -1458,13 +1458,16 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
-<link rel="stylesheet" href="./ui.css?v=38">
+<link rel="stylesheet" href="./ui.css?v=39">
 <link rel="stylesheet" href="./seating.css?v=4">
 <link rel="stylesheet" href="./moon.css?v=6">
 <link rel="stylesheet" href="./probable.css?v=1">
 <link rel="stylesheet" href="./session.css?v=1">
 <link rel="stylesheet" href="./immersion.css?v=1">
 <link rel="stylesheet" href="./gameplay.css?v=1">
+<link rel="stylesheet" href="./animations.css?v=1">
+<link rel="stylesheet" href="./immersion-random.css?v=1">
+<link rel="stylesheet" href="./mobile.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1546,12 +1549,16 @@ body:not([data-screen=game]) #hostB{display:none}
 
 <div id="game" hidden>
   <div id="bcol">
+    <div id="mobile-tools" aria-label="Vista del juego">
+      <button type="button" id="mobile-rules-toggle" aria-expanded="false" aria-controls="game-rules" aria-label="Mostrar reglas"><svg class="i" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 9h8M8 13h8M8 17h5"/></svg><span>Reglas</span><b id="mobile-rule-count" aria-hidden="true">0</b></button>
+      <button id="sheetT" class="ib" type="button" aria-expanded="true" aria-label="Mostrar tablero completo" title="Mostrar tablero completo"><svg class="i" aria-hidden="true"><path d="M5 9V5h4m6 0h4v4m0 6v4h-4m-6 0H5v-4"/></svg><span>Tablero</span></button>
+    </div>
     <section class="card board"><svg id="sv" viewBox="0 0 810 540" role="img" aria-label="Tablero: una calle con paradero, kiosco y botillería rodeada de 26 casillas; dos esquinas son Cascada"></svg></section>
     <div class="card pcd" id="plc"><h3 class="gh">Jugadores · sorbos</h3><ul id="pls"></ul></div>
   </div>
   <aside id="side">
     <div class="card pcd" id="bx" aria-live="polite"></div>
-    <div class="card pcd"><h3 class="gh">Reglas temporales · 1 ronda</h3><ol id="rls"></ol></div>
+    <div class="card pcd" id="game-rules"><h3 class="gh">Reglas temporales · 1 ronda</h3><ol id="rls"></ol></div>
     <div class="card pcd" id="host" hidden><h3 class="gh">Host · moderación</h3><p class="hsub" id="hsub"></p><div class="hgrid" id="hgrid"></div>
       <div class="two"><button class="btn" id="hundo" type="button">Deshacer último</button><button class="btn" id="hrule" type="button">Regla al azar</button></div>
       <input id="hnr" maxlength="70" placeholder="Nueva regla temporal (dura 1 ronda)" aria-label="Nueva regla temporal" autocomplete="off">
@@ -1560,7 +1567,7 @@ body:not([data-screen=game]) #hostB{display:none}
   </aside>
 </div>
 
-<button id="sheetT" class="ib" type="button" aria-expanded="true" aria-label="Mostrar u ocultar el panel del turno"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
+
 
 <p class="hint foot"><span class="kb">M sonido · H host · F pantalla completa · Espacio tira el dado y sigue · </span>Si tomas, no manejes. Juega responsablemente.</p>
 
@@ -2485,18 +2492,18 @@ function buildBoard(){
   const av=tkAv(p);
   const nm=esc(p.name.slice(0,9)),lw=Math.max(28,Math.min(66,p.name.slice(0,9).length*6.2+12));
   return `<g class="tk" id="tk${i}"><ellipse class="cring" cx="0" cy="1" rx="24" ry="7"/><ellipse class="shd" cx="0" cy="1" rx="17" ry="4.5" fill="${INK}" opacity=".28"/><g class="puppet"><g class="fl2">${av}</g></g><path class="mk" d="M-7 -126h14l-7 10z"/><g class="tkc" style="display:none"><rect x="-32" y="-116" width="64" height="120" rx="8" fill="none" stroke="#231D22" stroke-width="3.8"/><path d="M-16 -116V4M0 -116V4M16 -116V4" stroke="#231D22" stroke-width="3.2"/></g><g class="rb" style="display:none"><title></title><rect x="28" y="-114" width="24" height="24" rx="6" fill="url(#bHatch)" stroke="#231D22" stroke-width="2.5"/></g><g class="lbl"><rect x="${-lw/2}" y="4" width="${lw}" height="14" rx="7"/><text y="14.2">${nm}</text></g></g>`}).join('')+'</g>';
- const svg=$('#sv');svg.setAttribute('viewBox',`0 0 ${BW()} ${BH()}`);svg.classList.toggle('pt',PORT());svg.innerHTML=s;syncSR();window.WachakaImmersion?.decorate()}
+ const svg=$('#sv');svg.setAttribute('viewBox',`0 0 ${BW()} ${BH()}`);svg.classList.toggle('pt',PORT());svg.innerHTML=s;syncSR();window.WachakaImmersion?.decorate();window.WachakaAmbient?.decorate()}
 /* el marco de la tarjeta sigue el radio real del tablero (24 u del viewBox) para que las esquinas queden concéntricas */
-function syncSR(){const sv=document.getElementById('sv'),bd=sv&&sv.parentElement;if(!bd)return;const w=sv.getBoundingClientRect().width;if(w>0)bd.style.setProperty('--sr',(24*w/BW()).toFixed(2)+'px')}
+function syncSR(){const sv=document.getElementById('sv'),bd=sv&&sv.parentElement;if(!bd)return;const r=sv.getBoundingClientRect(),scale=Math.min(r.width/BW(),r.height/BH());if(scale>0)bd.style.setProperty('--sr',(24*scale).toFixed(2)+'px')}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSR)).observe(document.getElementById('sv'));
 
 function placeAll(hopIdx=-1,hopMs=480){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
  for(const pos in by){const n=by[pos].length,sp=n<=2?38:n===3?31:25;by[pos].forEach((i,k)=>{const[x,y]=cellXY(+pos),e=$('#tk'+i);if(!e)return;
   const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2;
-  e.style.transform=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
+  e.style.transitionDuration=(i===hopIdx?hopMs:240)+'ms';e.style.transform=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
   e.classList.toggle('cu',i===G.cur);e.classList.toggle('solo',n===1);
-  if(i===hopIdx){e.classList.remove('hop');void e.offsetWidth;{const q=G.players[i],dx=cellXY(q.pos)[0]-cellXY((q.pos+NC-1)%NC)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}const pp=e.querySelector('.puppet'),sh=e.querySelector('.shd'),EA='cubic-bezier(.28,.92,.32,1)';
-   pp&&pp.animate&&pp.animate([{transform:'scale(1.22,.8)'},{transform:'translateY(-34px) scale(1.1,1.28) rotate(-9deg)',offset:.38},{transform:'translateY(-24px) scale(1.18) rotate(8deg)',offset:.68},{transform:'scale(1.24,.78)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA});
+  if(i===hopIdx&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('hop');void e.offsetWidth;{const q=G.players[i],dx=cellXY(q.pos)[0]-cellXY((q.pos+NC-1)%NC)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}const pp=e.querySelector('.puppet'),sh=e.querySelector('.shd'),EA='cubic-bezier(.28,.92,.32,1)';
+   pp&&pp.animate&&pp.animate([{transform:'scale(1.1,.92)'},{transform:'translateY(-24px) scale(.96,1.055) rotate(-3deg)',offset:.36},{transform:'translateY(-19px) scale(.98,1.035) rotate(2deg)',offset:.65},{transform:'scale(1.09,.92)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA});
    sh&&sh.animate&&sh.animate([{transform:'scale(1)'},{transform:'scale(.5)',opacity:.1,offset:.4},{transform:'scale(1.15)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA})}
  })}
  document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus();if(hopIdx<0)mpCapture('board')}
@@ -2515,7 +2522,7 @@ const NUNCA=['me he colado en el Metro','me he quedado dormido en la micro y pas
 const RETOS=["Imita a otro jugador hasta tu próximo turno.","Habla con acento extranjero hasta tu próximo turno.","Deja que el grupo escriba un mensaje desde tu celular (inofensivo).","Baila un pie de cueca en el lugar.","Di un trabalenguas 3 veces seguidas.","Cuenta tu peor show en un carrete.","Canta el coro de una canción que elija el grupo.","Suéltate un chisme.","Imita una historia de Instagram de alguien al azar.","Intenta pararte de manos.","Haz la rueda.","Tírate un facto.","Intenta hacer la plancha el mayor tiempo posible.","Grita «SOY GEEEY SOY GEEEY» a todo pulmón."];
 const VERD=["¿Quién de aquí te da más risa?","¿Cuál fue tu peor cita?","¿Qué es lo más raro que has hecho tomado?","¿A quién de aquí no invitarías a un viaje?","¿Cuál es tu secreto culposo musical?","¿Qué mentira piola le has dicho a tu jefe o profe?","¿Cuáles son las 2 personas presentes en las que más confías?","¿Qué opinión impopular tienes sobre alguien que está sentado aquí?","¿Qué cosa haces tú que si la hiciera otro te parecería insoportable?","Si te agarras a combos con alguien de la mesa, ¿a quién crees que le ganas?","Tienes que salvar solo a 3 personas del grupo, ¿a quiénes?","¿Cuál es el mayor red flag que viste en alguien de acá?","¿Cuál es tu mayor red flag?","¿Cuál es la cosa más egoísta que has hecho?","¿Cuál es la cosa más vergonzosa que has hecho estando curado/a?","¿Cuál es el peor consejo que le has dado a alguien?","¿Cuál fue tu peor proyectada?"];
 const REGLAS=['Prohibido decir «no»: quien lo diga toma 1.','Hay que terminar cada frase con «po»: quien no, toma 1.','Se brinda con «¡Salud, wachos!» antes de tomar.','Prohibido decir nombres: se dice «compadre/comadre». Quien falle toma 1.','Se toma solo con la mano izquierda.','Prohibido apuntar con el dedo.','Cada «weón» que se diga cuesta 1 sorbo.','Prohibido mostrar los dientes al reír.'];
-const BOT=[{t:'Llegaste a la botillería y no te alcanza: tomas 2 de «cuenta pendiente».',k:'self',n:2},{t:'El del local te fía: reparte 3 sorbos a quien quieras.',k:'give',n:3},{k:'dilema'},{k:'dilema'},{k:'patos'},{k:'patos'},{k:'fuercita'},{k:'fuercita'},{k:'carnet'},{k:'carnet'}];
+const BOT=[{t:'Llegaste a la botillería y no te alcanza: tomas 2 de «cuenta pendiente».',k:'self',n:2},{t:'El del local te fía: reparte 3 sorbos a quien quieras.',k:'give',n:3},{k:'dilema'},{k:'dilema'},{k:'cogoteo'},{k:'cogoteo'},{k:'patos'},{k:'patos'},{k:'fuercita'},{k:'fuercita'},{k:'carnet'},{k:'carnet'}];
 const PEN=['Habla con acento extranjero hasta tu próximo turno.','Imita a otro jugador hasta tu próximo turno.','No puedes decir tu nombre: dices «este weón».','Terminas cada frase con «po».','Hablas en tercera persona.','Brindas con cada persona antes de tomar.','No puedes reírte (si te ríes, 1 sorbo).','Tomas solo con la mano izquierda.'];
 const PROB=["se quede dormido en el Uber","termine llorando en el carrete","pierda el celular hoy","se case primero","sea famoso","le escriba a su ex","se vaya sin despedirse","llegue tarde a su propio cumpleaños","termine cantando karaoke","se meta en una pelea por una tontera","sea exitoso","no pague sus deudas","se la eche durante este juego","se cure primero","no llegue a fin de mes","se vaya a vivir a otro país de la nada","se haga el misterioso y después cuente todo","termine contando un secreto que no debía"];
 const IK='#231D22',sv=(s,b)=>`<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${b}</svg>`,GS='stroke="#231D22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
@@ -2585,13 +2592,13 @@ function renderHost(){if(!G)return;const n=G.players.length;
  $('#hgrid').innerHTML=G.players.map((p,i)=>`<div class="hrow"><span>${esc(p.name)}</span><button type="button" class="btn hb${G.hc===i?' arm':''}" data-h="${i}">${G.hc===i?'¿Confirmar +1?':'+1 sorbo'}</button></div>`).join('');
  $('#hlog').innerHTML=G.log.slice(-8).reverse().map(e=>{if(e.txt)return `<li class="sv">${e.txt}</li>`;const q=G.players[e.i],nm=q?esc(q.name):'?';return `<li>${nm} ${e.seco&&!e.n?' · reto del Cuarto Rey':'+'+e.n+(e.seco?' (reto del Cuarto Rey)':'')}${e.why?` · ${esc(e.why)}`:''}</li>`}).join('')||'<li>Sin movimientos todavía.</li>'}
 const tb=()=>{const p=cu(),nq=G.players[(G.cur+1)%G.players.length],nx=nq!==p?`<span class="nx">Luego: ${esc(nq.name)}</span>`:'';return `<div class="turnbar${G.nt?' in':''}"><div class="mini tba"${G.jmp?' style="opacity:0"':''}>${avx(p,120)}</div><div><small>Turno de</small><h2>${esc(p.name)}</h2>${nx}</div></div>`};
-const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaSession?.dom(b);window.WachakaMoon?.hostSceneChanged();window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaSession?.dom(b);window.WachakaMoon?.hostSceneChanged();window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){setMobileSheet(true);closeMobileRules();b.scrollTop=0;setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function turnUI(){window.WachakaImmersion?.clear();const p=cu();G.busy=0;renderSide();
  const tk=$('#tk'+G.cur);if(tk)tk.parentNode.appendChild(tk);
  placeAll();
  G.nt=1;G.jmp=1;show(p.jail?frame('bot',botScene('cage',p)+`<p>${esc(p.name)} sigue en la jaula por manejar ebrio. <b>Pierde este turno.</b></p>`)+`<button class="btn pri" type="button" onclick="freeJail()">Cumplir condena</button>`:`<div id="die">${die(1)}</div><button class="btn pri" type="button" onclick="roll()">Tirar dado</button>`);requestAnimationFrame(()=>requestAnimationFrame(()=>{if($('#bx button[onclick="roll()"],#bx button[onclick="freeJail()"]'))jumpTo(G.cur)}))}
 let autoTurnTimer=null;
-function autoTurn(delay=1800){clearTimeout(autoTurnTimer);const game=G,turn=G.turns,b=$('#bx button[onclick="nextTurn()"]');if(!b||b.disabled)return;b.classList.add('auto-turn');autoTurnTimer=setTimeout(()=>{if(G===game&&G.turns===turn&&b.isConnected&&!G.busy&&!G.turnAdvance&&!G.ended)void nextTurn();},delay);}
+function autoTurn(delay=1800){delay=Math.max(delay,botiRemaining());clearTimeout(autoTurnTimer);const game=G,turn=G.turns,b=$('#bx button[onclick="nextTurn()"]');if(!b||b.disabled)return;b.classList.add('auto-turn');autoTurnTimer=setTimeout(()=>{if(G===game&&G.turns===turn&&b.isConnected&&!G.busy&&!G.turnAdvance&&!G.ended)void nextTurn();},delay);}
 async function nextTurn(){
  if(!G||G.ended||G.turnAdvance||G.itemReaction?.open||G.itemRollGate||G.busy)return;
  clearTimeout(autoTurnTimer);const game=G;game.turnAdvance=true;
@@ -2733,7 +2740,7 @@ function kioChoose(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn
 function kioReplace(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn!==G.turns||!c.chosen||!Number.isInteger(i)||!p.items[i])return;finishItemOffer(i)}
 function finishItemOffer(replace){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||!c.chosen||c.turn!==G.turns)return;const k=c.chosen,it=ITEMS[k];
  if(replace!==undefined){if(!Number.isInteger(replace)||!p.items[replace])return;p.items.splice(replace,1,k)}else{if(p.items.length>=3)return;p.items.push(k)}
- G.kioOffer=null;window.WachakaSession?.items(G,p);window.WachakaImmersion?.gift(c.owner,it.svg(28));mpEmit('immersion-item',{player:c.owner,key:k});sfx('coin');renderSide();show(frame(c.tile,`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div><div class="kitem">${it.svg(64)}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span></div></div><p>${esc(p.name)} se queda con el objeto.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`)+nb)}
+ G.kioOffer=null;window.WachakaSession?.items(G,p);window.WachakaImmersion?.gift(c.owner,it.svg(28));mpEmit('immersion-item',{player:c.owner,key:k});sfx('coin');renderSide();show(frame(c.tile,(c.tile==='bot'&&k==='luca'?botScene('fuercita-win',p):`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div>`)+`<div class="kitem">${it.svg(64)}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span></div></div><p>${esc(p.name)} se queda con el objeto.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`)+nb)}
 function itemFx(p,key,sub){sub=window.WachakaSession?.text(sub)??sub;mpEmit('item',{name:p.name,key,sub});const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
 /* Los objetos defensivos son del dueño, no del jugador del turno. Los
    objetos de movimiento sólo se usan cuando aún no se tiró el dado. */
@@ -2839,8 +2846,8 @@ function mugCancel(){if(!G.mugCtx)return;G.mugCtx=null;turnUI()}
 function mugChoose(j){
  const ctx=G.mugCtx;if(!ctx||G.cur!==ctx.pi||G.busy||!Number.isInteger(j)||j===ctx.pi||!G.players[j])return;
  const a=G.players[ctx.pi],p=G.players[j];if(a.items?.[ctx.x]!=='cuchillo')return mugCancel();
- G.mugCtx=null;G.mugTarget=j;a.items.splice(ctx.x,1);itemFx(a,'cuchillo','Evento de cogoteo');renderSide();sfx('bad');
- show(frame('bot',botScene('mug-idle',p,a)+`<p><b>${esc(a.name)}</b> desafía a <b>${esc(p.name)}</b> en el evento de cogoteo. <b>${esc(p.name)}</b>, ¿qué haces?</p><div class="two"><button class="btn ok" type="button" onclick="cogoteoChoice(0)">Escapar</button><button class="btn bad" type="button" onclick="cogoteoChoice(1)">Pelear</button></div>`));
+ G.mugCtx=null;a.items.splice(ctx.x,1);itemFx(a,'cuchillo','Evento de cogoteo');renderSide();
+ return startCogoteo(ctx.pi,j,'item');
 }
 let RET=null;
 function useBoleta(pi,x){const p=G.players[pi],r=p.reto;if(!r)return say(`${p.name}: no tienes penitencia que borrar`);
@@ -2915,7 +2922,7 @@ function lpPatosFg(){if(lpMemo.patosFg)return lpMemo.patosFg;
  const B=(cls,delay)=>`<g class="bf ${cls}" style="animation-delay:${delay}s">${lpBillAt(0,0,32,0)}</g>`;
  let s='';
  /* izquierda saca y lanza en 0 y .85 s · derecha en .43 y 1.28 s · cada entrega lleva un segundo billete un poco después */
- [[0,'bfL'],[4.2,'bfR']].forEach(([t,c])=>{s+=B(c,t)});
+ [[0,'bfL'],[2.4,'bfR']].forEach(([t,c])=>{s+=B(c,t)});
  s+=`<text class="pot-plus" x="196" y="98" text-anchor="middle">+$1.000</text>`;
  return lpMemo.patosFg=`<svg class="lp-bg lp-fg" viewBox="0 0 360 164" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`}
 
@@ -2939,14 +2946,18 @@ const chaseOkScene=(p,p2)=>{
 
 /* ===== v4.32 · lienzo que escala, pelea nueva y control de carabineros ===== */
 (function(){
- function fit(){document.querySelectorAll('.fx9').forEach(e=>{const w=e.clientWidth;if(!w)return;const k=w/360,c=e.firstElementChild;if(c&&c.style.getPropertyValue('--k')!==String(k))c.style.setProperty('--k',k)})}
- new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});addEventListener('resize',fit);addEventListener('orientationchange',fit);fit();
+ const panel=$('#bx');let pending=false;
+ function fit(){pending=false;panel.querySelectorAll('.fx9').forEach(e=>{const w=e.clientWidth;if(!w)return;const k=String(w/360),c=e.firstElementChild;if(c&&c.style.getPropertyValue('--k')!==k)c.style.setProperty('--k',k)})}
+ function queue(){if(!pending&&panel.querySelector('.fx9')){pending=true;requestAnimationFrame(fit)}}
+ if(window.MutationObserver)new MutationObserver(queue).observe(panel,{childList:true,subtree:true});
+ if(window.ResizeObserver)new ResizeObserver(queue).observe(panel);
+ addEventListener('resize',queue);addEventListener('orientationchange',queue);queue();
 })();
 /* genera @keyframes a partir de una línea de tiempo en segundos */
 const F9={n:0,css:'',kf(T,tl){const nm='f9k'+(++F9.n);let b='';tl.forEach(([t,d])=>{b+=`${(t/T*100).toFixed(2)}%{${d}}`});F9.css+=`@keyframes ${nm}{${b}}`;return nm},
  mount(){let st=document.getElementById('f9style');if(!st){st=document.createElement('style');st.id='f9style';document.head.appendChild(st)}st.textContent=F9.css}};
 const F9T=6.2;
-const P9=(x,y,r,sx,sy)=>`translate:calc(var(--dr)*${x}px) ${-y}px;rotate:calc(var(--dr)*${r}deg);scale:${sx||1} ${sy||1}`;
+const P9=(x,y,r,sx,sy)=>`transform:translate3d(calc(var(--dr)*${x}px),${-y}px,0) rotate(calc(var(--dr)*${r}deg)) scale(${sx||1},${sy||1})`;
 /* línea del ganador (W) y del perdedor (L). Se activan con una clase por escena, así hay un solo juego de keyframes */
 (function(){
  const T=F9T,E='animation-timing-function:ease-out';
@@ -3040,7 +3051,8 @@ function lpBarsFg(){if(lpMemo.bars)return lpMemo.bars;const L=LPS,ov=L.ov;let s=
  return lpMemo.bars=`<svg class="barsfg" viewBox="0 0 360 164" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${s}</svg>`}
 const cellScene=(p)=>`<div class="fx9"><div class="cv"><div class="sc9">${lpWrap(lpCellInner())}<div class="moon9"></div><span class="tag9" style="background:#E2433A;color:#fff">ENJAULADO</span><span class="sh9" style="left:180px;bottom:14px"></span><span class="jail-p" style="left:180px"><span class="bd">${avx(p,104)}</span></span>${lpBarsFg()}</div></div></div>`;
 const arrestScene=(p)=>`<div class="fx9"><div class="cv"><div class="sc9">${lpStreet('road',{tint:'#150B22',top:.45,police:1})}<div class="rg9"></div><span class="tag9" style="background:#E2433A;color:#fff">ARRESTADO</span><span class="sh9" style="left:216px"></span><span class="jail-p" style="left:216px;bottom:16px"><span class="bd">${avx(p,104)}</span></span>${lpBarsFg()}</div></div></div>`;
-const botScene=(k,p,p2)=>{
+const botSceneRaw=(k,p,p2)=>{
+ if(k==='fuercita-win')return `<div class="bbt lp boti-win">${lpStreet('walk',{sun:1})}<span class="win-badge">¡$1.000!</span><div class="boti-award-bill" aria-hidden="true">${lpBill(48)}</div><span class="bbt-av">${avx(p,105)}</span><div class="boti-award-dust" aria-hidden="true">✦</div></div>`;
  if(k==='patos')return `<div class="fx9"><div class="cv"><div class="bbt lp patos win-fx">${lpPatosBg()}<div class="bot-lamp"></div><span class="pato-badge">50 / 50 · VAQUITA</span><div class="win-glow"></div><div class="pato-stage"><span class="pato-p l">${avx(p,86)}</span><span class="pato-p r">${avx(p2,86)}</span></div>${lpPatosFg()}</div></div></div>`;
  if(k==='uber')return `<div class="bbt lp uber win-fx">${lpStreet('road',{tint:'#10142E',top:.42})}<span class="uber-badge">UBER</span><span class="win-badge">¡A SALVO!</span><div class="win-glow"></div><div class="drv-wrap"><div class="drv-car"><span class="drv-av">${avx(p,82)}</span><div class="drv-body">${lpCarSvg('#3A4560',150)}</div></div></div></div>`;
  if(k==='car-ok')return `<div class="bbt lp car-ok win-fx">${lpStreet('road',{sun:1})}<span class="win-badge">¡INVICTO!</span><div class="win-glow"></div><div class="drv-wrap"><div class="drv-car"><span class="drv-av">${avx(p,82)}</span><div class="drv-body">${lpCarSvg('#B94E30',150)}</div></div></div></div>`;
@@ -3057,17 +3069,29 @@ const botScene=(k,p,p2)=>{
  if(k==='cage')return cellScene(p);
  return `<div class="bbt lp ${k}">${lpShop()}<div class="bot-lamp"></div><span class="bbt-av">${avx(p,102)}</span>${k==='cage'?'<div class="cg"></div>':''}</div>`;
 };
-function botilleria(){musicStart();const p=cu(),nm=esc(p.name),pool=G.players.length<2?BOT.filter(x=>x.k!=='patos'&&x.k!=='fuercita'):BOT,e=(DBG.bot&&BOT.find(x=>x.k===DBG.bot))||rnd(pool);
+const BOTI_MIN_MS=Object.freeze({'patos':4800,'uber':1800,'car-ok':1800,'arrest':1200,'fuercita-win':1800,'mug-esc-ok':4800,'mug-esc-bad':6100,'mug-f-win':6200,'mug-f-lose':6200,'ctrl-ok':4850,'cage':1000});
+const botScene=(k,p,p2)=>{const html=botSceneRaw(k,p,p2),duration=BOTI_MIN_MS[k]||0;return duration?html.replace('<div ',`<div data-boti-until="${Math.round(performance.now()+duration)}" `):html};
+function botiRemaining(){const end=Number($('#bx [data-boti-until]')?.dataset.botiUntil)||0;return Math.max(0,end-performance.now());}
+function botilleria(){musicStart();const p=cu(),nm=esc(p.name),pool=G.players.length<2?BOT.filter(x=>x.k!=='cogoteo'&&x.k!=='patos'&&x.k!=='fuercita'):BOT,e=(DBG.bot&&pool.find(x=>x.k===DBG.bot))||rnd(pool);
  if(e.k==='patos'&&G.players.length>=2){const others=G.players.map((q,i)=>i).filter(i=>i!==G.cur);const oi=rnd(others),a=G.players[oi];G.patos.push({a:G.cur,b:oi,until:G.turns+G.players.length});addRule(`Vaquita mitad y mitad: ${esc(p.name)} y ${esc(a.name)} se reparten los sorbos.`);sfx('card');return show(frame('bot',botScene('patos',p,a)+`<p><b>¡Andan patos!</b> <b>${nm}</b> y <b>${esc(a.name)}</b> ponen plata a medias por el trago en la botillería.</p><p class="ok-t">Por 1 ronda, cada vez que uno tome, reparte la mitad con el otro.</p>`)+nb)}
  if(e.k==='fuercita'&&G.players.length>=2){const others=G.players.map((q,i)=>i).filter(i=>i!==G.cur);G.fIdx=rnd(others);const a=G.players[G.fIdx];sfx('card');return show(frame('bot',botScene('fuercita',p,a)+`<p><b>¡$1.000 en el suelo!</b> <b>${nm}</b> y <b>${esc(a.name)}</b> se lo encontraron. Hagan una <b>fuercita en la vida real</b> para decidir quién se queda el billete.</p><div class="two"><button class="btn ok" type="button" onclick="fuercitaWin(${G.cur})">Ganó ${nm}</button><button class="btn bad" type="button" onclick="fuercitaWin(${G.fIdx})">Ganó ${esc(a.name)}</button></div>`))}
 
-if(e.k==='carnet')return show(frame('bot',botScene('ctrl',p)+`<p><b>${nm}</b> vuelve de la botillería y lo para un <b>carabinero</b>: «¡Buenas noches! Control de identidad, ¿tiene su carnet a mano?»</p><p><small>Revisa en la vida real si tienes tu carnet contigo.</small></p><div class="two"><button class="btn ok" type="button" onclick="carnetChoice(1)">Sí, tengo mi carnet</button><button class="btn bad" type="button" onclick="carnetChoice(0)">No lo tengo</button></div>`));
+if(e.k==='cogoteo'&&G.players.length>=2){const others=G.players.map((_,i)=>i).filter(i=>i!==G.cur);return startCogoteo(rnd(others),G.cur,'bot')}
+ if(e.k==='carnet')return show(frame('bot',botScene('ctrl',p)+`<p><b>${nm}</b> vuelve de la botillería y lo para un <b>carabinero</b>: «¡Buenas noches! Control de identidad, ¿tiene su carnet a mano?»</p><p><small>Revisa en la vida real si tienes tu carnet contigo.</small></p><div class="two"><button class="btn ok" type="button" onclick="carnetChoice(1)">Sí, tengo mi carnet</button><button class="btn bad" type="button" onclick="carnetChoice(0)">No lo tengo</button></div>`));
   if(e.k==='dilema')return show(frame('bot',botScene('idle',p)+`<p>${nm} sale de la botillería con el pack y las llaves del auto en la mano. ¿Qué haces?</p><div class="two"><button class="btn ok" type="button" onclick="botChoice(0)">Pedir un Uber (pagas con tus ítems)</button><button class="btn bad" type="button" onclick="botChoice(1)">Arriesgarse (ficción)</button></div>`));
  let x='';if(e.k==='self'){drink(p,e.n);x=`<p class="ok-t">${nm} toma ${e.n}</p>`}else if(e.k==='all'){drinkAll(e.n);x=`<p class="ok-t">Todos toman ${e.n}</p>`}else if(e.k==='give')x=pick(e.n,void 0,1);
  show(frame('bot',botScene('idle',p)+`<p>${e.t}</p>`+x)+nb);sfx(e.k==='give'?'card':'cheers')}
+/* Evento ficticio compartido: desde la Botillería, el jugador del turno es
+   la víctima. Con el ítem, el jugador del turno elige a otro jugador. */
+function startCogoteo(attacker,victim,source){
+ if(!G||!Number.isInteger(attacker)||!Number.isInteger(victim)||attacker===victim||!G.players[attacker]||!G.players[victim])return false;
+ const a=G.players[attacker],p=G.players[victim];G.mugAttacker=attacker;G.mugTarget=victim;sfx('bad');
+ const intro=source==='bot'?`<p><b>${esc(p.name)}</b> vuelve de la Botillería y <b>${esc(a.name)}</b> activa el evento de cogoteo. <b>${esc(p.name)}</b>, ¿qué haces?</p>`:`<p><b>${esc(a.name)}</b> desafía a <b>${esc(p.name)}</b> en el evento de cogoteo. <b>${esc(p.name)}</b>, ¿qué haces?</p>`;
+ show(frame('bot',botScene('mug-idle',p,a)+intro+'<div class="two"><button class="btn ok" type="button" onclick="cogoteoChoice(0)">Escapar</button><button class="btn bad" type="button" onclick="cogoteoChoice(1)">Pelear</button></div>'));return true;
+}
 function cogoteoChoice(op){
- const victim=G.mugTarget,attacker=G.cur,p=G.players[victim],a=G.players[attacker];if(!p||!a||victim===attacker||(op!==0&&op!==1))return;
- G.mugTarget=null;
+ const victim=G.mugTarget,attacker=G.mugAttacker,p=G.players[victim],a=G.players[attacker];if(!p||!a||victim===attacker||(op!==0&&op!==1))return;
+ G.mugTarget=null;G.mugAttacker=null;
  const nm=esc(p.name),anm=esc(a.name),pw=+p.body||0,aw=+a.body||0,ph=+p.bh||1,ah=+a.bh||1;
  let win=false;
  if(op===0){
@@ -3085,10 +3109,10 @@ function cogoteoChoice(op){
 }
 function fuercitaWin(wi){
  const w=G.players[wi];if(!w)return nextTurn();
- w.items=w.items||[];if(w.items.length>=3){G.kioOffer={owner:wi,turn:G.turns,keys:['luca'],chosen:'luca',tile:'bot'};return show(frame('bot',`<p><b>${esc(w.name)}</b> ganó el billete. El inventario está lleno: elige cuál reemplazar.</p><div class="item-offers">${w.items.map((k,j)=>`<button class="btn item-offer" type="button" onclick="kioReplace(${j})">${ITEMS[k].svg(52)}<b>${esc(ITEMS[k].n)}</b></button>`).join('')}</div>`))}w.items.push('luca');
+ w.items=w.items||[];if(w.items.length>=3){G.kioOffer={owner:wi,turn:G.turns,keys:['luca'],chosen:'luca',tile:'bot'};return show(frame('bot',botScene('fuercita-win',w)+`<p><b>${esc(w.name)}</b> ganó el billete. El inventario está lleno: elige cuál reemplazar.</p><div class="item-offers">${w.items.map((k,j)=>`<button class="btn item-offer" type="button" onclick="kioReplace(${j})">${ITEMS[k].svg(52)}<b>${esc(ITEMS[k].n)}</b></button>`).join('')}</div>`))}w.items.push('luca');
  itemFx(w,'luca','¡Ganó la fuercita y se queda el billete de $1.000!');
  renderSide();
- return show(frame('bot',`<div class="kitem">${ITEMS.luca.svg(64)}<div><b>${ITEMS.luca.n}</b><span>${ITEMS.luca.d}</span></div></div><p><b>${esc(w.name)}</b> ganó la fuercita y se lleva el billete de <b>$1.000</b>. Úsalo junto a su nombre cuando quiera.</p>`)+nb);
+ return show(frame('bot',botScene('fuercita-win',w)+`<div class="kitem">${ITEMS.luca.svg(64)}<div><b>${ITEMS.luca.n}</b><span>${ITEMS.luca.d}</span></div></div><p><b>${esc(w.name)}</b> ganó la fuercita y se lleva el billete de <b>$1.000</b>. Úsalo junto a su nombre cuando quiera.</p>`)+nb);
 }
 function openLuca(pi,x){return useItem(pi,x)}
 function botChoice(d){const p=cu(),nm=esc(p.name);
@@ -3139,7 +3163,7 @@ function confetti(){mpEmit('confetti');const b=document.querySelector('.board');
 
 /* Turnos, saltos y veredicto */
 const PCOL=['#E5B14B','#E07655','#5EA9D6','#6FBF8F','#B58CE0','#EE9BB0','#2C7D8C','#D07A2A'];
-function flyAv(html,fr,tr,col,dur,done){
+function flyAv(html,fr,tr,col,dur,done){if(matchMedia('(prefers-reduced-motion:reduce)').matches){done?.();return;}
  const w=document.createElement('div');w.className='jump-clone face';w.style.cssText=`left:${fr.left}px;top:${fr.top}px;width:${fr.width}px;height:${fr.height}px`;w.innerHTML=html;document.body.appendChild(w);
  const dx=tr.left-fr.left,dy=tr.top-fr.top,sx=tr.width/fr.width,sy=tr.height/fr.height,arc=Math.max(24,Math.min(64,Math.abs(dx)*.1+Math.abs(dy)*.12)),t0=performance.now();let ld=0;
  const ez=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -3161,13 +3185,18 @@ function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdja
 
 
 /* v4.14 · celular: la casilla activa siempre queda visible sobre el panel del turno */
-function focusCell(){if(!G||!SHEET()||$('#game').hidden)return;const moon=$('#game.moon-active #moon-arena'),b=$('#bx');if(moon){if($('#game').classList.contains('moon-cropped'))return;const r=moon.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10;if(r.bottom>lim||r.top<5)scrollBy({top:r.top-Math.max(6,(lim-r.height)/2),behavior:'smooth'});return;}const c=$('#c'+cu().pos);if(!c)return;
- const r=c.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10,m=r.height*.15,t0=r.top-r.height*.6;
- if(r.bottom+m>lim)scrollBy({top:r.bottom+m-lim,behavior:'smooth'});else if(t0<6)scrollBy({top:t0-6,behavior:'smooth'})}
-const syncSheet=()=>document.documentElement.style.setProperty('--sh',(SHEET()&&!$('#game').hidden?$('#bx').offsetHeight+8:0)+'px');
+function focusCell(){/* El tablero móvil se ajusta al espacio real sin ocultar casillas bajo un panel fijo. */}
+function closeMobileRules(){const game=$('#game'),btn=$('#mobile-rules-toggle');if(!game||!btn)return;game.dataset.rulesOpen='false';btn.setAttribute('aria-expanded','false');}
+function setMobileSheet(expanded){const b=$('#bx'),t=$('#sheetT');if(!b||!t)return;b.classList.toggle('min',!expanded);t.setAttribute('aria-expanded',String(expanded));const label=expanded?'Mostrar tablero completo':'Mostrar panel de turno';t.setAttribute('aria-label',label);t.title=label;const name=t.querySelector('span');if(name)name.textContent=expanded?'Tablero':'Turno';}
+function syncSheet(){const active=SHEET()&&!$('#game').hidden;document.documentElement.style.setProperty('--sh',active?$('#bx').offsetHeight+8+'px':'0px');const count=$('#mobile-rule-count'),n=$('#rls')?.querySelectorAll('li:not(.empty)').length||0;if(count&&count.textContent!==String(n))count.textContent=String(n);}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSheet)).observe($('#bx'));
-$('#sheetT').onclick=()=>{const m=$('#bx').classList.toggle('min');$('#sheetT').setAttribute('aria-expanded',String(!m));if(!m)setTimeout(focusCell,60)};
-matchMedia('(max-width:700px)').addEventListener('change',()=>{syncSheet();if(!G||$('#game').hidden)return;buildBoard();const k=$('#tk'+G.cur);k&&k.parentNode.appendChild(k);placeAll();$('#bx').classList.remove('min');setTimeout(focusCell,120)});
+if(window.MutationObserver)new MutationObserver(syncSheet).observe($('#rls'),{childList:true,subtree:true});
+$('#sheetT').onclick=()=>{closeMobileRules();setMobileSheet($('#bx').classList.contains('min'));};
+$('#mobile-rules-toggle').onclick=()=>{const game=$('#game'),btn=$('#mobile-rules-toggle'),open=game.dataset.rulesOpen!=='true';game.dataset.rulesOpen=String(open);btn.setAttribute('aria-expanded',String(open));};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMobileRules();});
+function syncKeyboardHeight(){const vp=window.visualViewport,field=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');if(vp&&field&&vp.scale===1&&SHEET())document.documentElement.style.setProperty('--game-vh',vp.height+'px');else document.documentElement.style.removeProperty('--game-vh');}
+window.visualViewport?.addEventListener('resize',syncKeyboardHeight);document.addEventListener('focusin',syncKeyboardHeight);document.addEventListener('focusout',()=>requestAnimationFrame(syncKeyboardHeight));
+matchMedia('(max-width:700px)').addEventListener('change',()=>{syncSheet();if(!G||$('#game').hidden)return;buildBoard();const k=$('#tk'+G.cur);k&&k.parentNode.appendChild(k);placeAll();setMobileSheet(true);closeMobileRules();setTimeout(focusCell,120)});
 
 /* Modo debug (tecla D o botón 🐞): fuerza dado, cartas, eventos y estados */
 const DBG={die:0,card:'',pod:-1,bot:'',moon:''};
@@ -3175,7 +3204,7 @@ const DBG={die:0,card:'',pod:-1,bot:'',moon:''};
  const sel=(id,o)=>`<select id="${id}" aria-label="${id}">${o}</select>`;
  p.innerHTML=`<div class="dh"><b>Debug</b><button type="button" id="dclose" aria-label="Cerrar">×</button></div><small id="dbs"></small>
  <h5>Dado (fijo hasta Auto)</h5><div id="dd">${['Auto',1,2,3,4,5,6].map(v=>`<button type="button" data-v="${v==='Auto'?0:v}">${v}</button>`).join('')}</div>
- <h5>Forzar eventos (fijos)</h5><div>${sel('dcard','<option value="">Carta Rey: azar</option>'+RK.map(r=>`<option value="${r}">Carta Rey: ${r}</option>`).join(''))}${sel('dpod','<option value="-1">Podcast: azar</option><option value="0">Podcast: más probable</option><option value="1">Podcast: Es un 10 pero</option><option value="2">Podcast: 2V1M</option><option value="3">Podcast: Impostor</option>')}${sel('dbot','<option value="">Botillería: azar</option><option value="dilema">Botillería: dilema</option><option value="patos">Botillería: andan patos</option><option value="fuercita">Botillería: fuercita $1.000</option><option value="carnet">Botillería: control de carnet</option>')}</div>
+ <h5>Forzar eventos (fijos)</h5><div>${sel('dcard','<option value="">Carta Rey: azar</option>'+RK.map(r=>`<option value="${r}">Carta Rey: ${r}</option>`).join(''))}${sel('dpod','<option value="-1">Podcast: azar</option><option value="0">Podcast: más probable</option><option value="1">Podcast: Es un 10 pero</option><option value="2">Podcast: 2V1M</option><option value="3">Podcast: Impostor</option>')}${sel('dbot','<option value="">Botillería: azar</option><option value="dilema">Botillería: dilema</option><option value="cogoteo">Botillería: cogoteo</option><option value="patos">Botillería: andan patos</option><option value="fuercita">Botillería: fuercita $1.000</option><option value="carnet">Botillería: control de carnet</option>')}</div>
  <h5>Luna</h5><div>${sel('dmoon','<option value="">Luna: azar</option><option value="micro">Micro en puerto</option><option value="luces">Luces del carrete</option><option value="semaforo">Semáforo</option><option value="tug">Tirón de cuerda</option><option value="equilibrio">Equilibrio</option><option value="encuentra">Encuentra al personaje</option><option value="dibujo">Dibujo express</option>')}</div>
  <h5>Casilla</h5><div>${sel('dtile',MAP.map((x,i)=>`<option value="${i}">${i} · ${TY[x].n}</option>`).join(''))}<button type="button" data-a="mv">Mover</button><button type="button" data-a="mr">Mover y resolver</button></div>
  <div>${sel('dtype',[...new Set(MAP)].map(x=>`<option value="${x}">${TY[x].n}</option>`).join(''))}<button type="button" data-a="rs">Resolver aquí</button></div>
@@ -3204,7 +3233,7 @@ const DBG={die:0,card:'',pod:-1,bot:'',moon:''};
   st()};
  window.dbgToggle=()=>{if(document.body.dataset.role==='player')return;p.hidden=!p.hidden;st()};t.onclick=window.dbgToggle;st();setInterval(()=>{if(!p.hidden)st()},800)})();
 
-const toggleHost=()=>{if(document.body.dataset.role==='player')return;const h=$('#host');if($('#game').hidden)return;h.hidden=!h.hidden;say(h.hidden?'Modo Host oculto':'Modo Host visible');if(!h.hidden)h.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const toggleHost=()=>{if(document.body.dataset.role==='player')return;const h=$('#host');if($('#game').hidden)return;h.hidden=!h.hidden;say(h.hidden?'Modo Host oculto':'Modo Host visible');if(!h.hidden&&!SHEET())h.scrollIntoView({behavior:'smooth',block:'nearest'})};
 $('#hostB').onclick=toggleHost;
 $('#bx').addEventListener('click',e=>{if(e.target.closest('#die'))document.querySelector('#bx .btn.pri')?.click()});
 /* Atajos: M sonido, F pantalla completa */
@@ -3277,6 +3306,7 @@ function mpHTML(id){
   const dz=copy.querySelector('#die');if(dz){dz.className='';dz.innerHTML=die(1);}
   copy.querySelector('.tba')?.removeAttribute('style');
   copy.querySelector('.tba')?.classList.remove('tb-pop');
+  copy.querySelectorAll('.fx9 > .cv').forEach(c=>{c.style.removeProperty('--k');if(!c.style.cssText)c.removeAttribute('style')});
  }
  if(id==='pls')copy.querySelectorAll('.face.away').forEach(e=>e.classList.remove('away'));
  return copy.innerHTML;
@@ -3301,6 +3331,7 @@ function mpPatch(dst,src,preserveDice=true){
  if(dst.nodeType===3){if(dst.data!==src.data)dst.data=src.data;return}
  if(dst.nodeType!==1)return;
  if(preserveDice&&(dst.id==='die'||dst.classList.contains('tba')))return;
+ if(dst.matches?.('.fx9 > .cv')&&src.classList.contains('cv')){const k=dst.style.getPropertyValue('--k');if(k)src.style.setProperty('--k',k)}
  if(dst.isEqualNode(src))return;
  for(const a of [...dst.attributes])if(!src.hasAttribute(a.name))dst.removeAttribute(a.name);
  for(const a of [...src.attributes])if(dst.getAttribute(a.name)!==a.value)dst.setAttribute(a.name,a.value);
@@ -3348,7 +3379,7 @@ function mpReplay(row){
     });break;
    }
    case 'scene':
-    window.WachakaInteractions?.beforePublicHTML('scene');mpApplyHTML('bx',d.html,true);window.WachakaInteractions?.afterPublicHTML('scene');$('#bx').classList.remove('min');syncSheet();setTimeout(focusCell,90);break;
+    window.WachakaInteractions?.beforePublicHTML('scene');mpApplyHTML('bx',d.html,true);window.WachakaInteractions?.afterPublicHTML('scene');setMobileSheet(true);closeMobileRules();syncSheet();setTimeout(focusCell,90);break;
    case 'patch':window.WachakaInteractions?.beforePublicHTML('patch');mpApplyHTML('bx',d.html);window.WachakaInteractions?.afterPublicHTML('patch');break;
    case 'controls':window.WachakaInteractions?.renderGuest(d);break;
    case 'impostor':window.WachakaImpostor?.renderGuest(d);break;
@@ -3424,7 +3455,7 @@ window.WachakaBridge={
   document.body.append(wait);
   // Los controles originales permanecen montados, pero no se permite
   // ejecutar acciones de juego desde el espectador.
-  $('#game').addEventListener('click',e=>{window.WachakaInteractions?.handleGuestClick(e);e.stopImmediatePropagation()},true);
+  $('#game').addEventListener('click',e=>{if(e.target.closest('#mobile-tools'))return;window.WachakaInteractions?.handleGuestClick(e);e.stopImmediatePropagation()},true);
   try{actx();ACX.resume().catch(()=>{})}catch{}
  }
 };
@@ -3436,6 +3467,7 @@ renderRoster();draw();
 <script src="./seating.js?v=4"></script>
 <script src="./session.js?v=1"></script>
 <script src="./immersion.js?v=1"></script>
+<script src="./immersion-random.js?v=1"></script>
 <script src="./probable.js?v=1"></script>
 <script src="./impostor.js?v=2"></script>
 <script src="./moon-arcade.js?v=5"></script>

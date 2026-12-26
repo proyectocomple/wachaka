@@ -449,3 +449,21 @@ dialog textarea{border-width:1.5px}
 .item-chooser .item-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 .item-chooser .item-targets button{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:700px){.item-chooser{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}#bx .item-offer{min-height:94px}}
+
+/* Botillería: scene viewport is scaled locally and never gains outer spacing. */
+#game #bx .ev .fx9 .cv>.bbt,#bx .ev .fx9 .cv>.bbt{margin:0!important;border-radius:0}
+#bx .ev .bbt.patos .bf,#bx .ev .bbt.patos .pot-g,#bx .ev .bbt.patos .pot-plus,#bx .ev .bbt.patos .pato-p{animation-duration:4.8s}
+#bx .ev .bbt.patos .pato-p.r{animation-delay:2.4s}
+#bx .ev .bbt .win-glow{animation:none;opacity:.24}
+#bx .ev .sc9 .lights9 i{box-shadow:none;animation-duration:1.4s}
+#bx .ev .sc9 .fl9{background:rgba(255,241,216,.2)}
+#bx .ev .bbt.boti-win .bbt-av{animation:boti-award-hop .85s cubic-bezier(.25,.8,.34,1) .15s both}
+#bx .ev .boti-award-bill{position:absolute;left:50%;bottom:12px;z-index:4;animation:boti-award 1.25s cubic-bezier(.3,.8,.4,1) both}
+#bx .ev .boti-award-dust{position:absolute;left:61%;bottom:96px;font-size:22px;color:#efc572;opacity:0;animation:boti-dust .7s ease .75s both;pointer-events:none}
+@keyframes boti-award-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-13px)}66%{transform:translateY(0)}80%{transform:translateY(-3px)}}
+@keyframes boti-award{0%{transform:translate(-50%,0) rotate(-12deg) scale(.75)}70%{transform:translate(22px,-82px) rotate(8deg) scale(1.06)}100%{transform:translate(26px,-72px) rotate(3deg) scale(1)}}
+@keyframes boti-dust{0%,100%{opacity:0;transform:translateY(5px) scale(.5)}40%{opacity:.9;transform:translateY(-7px) scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #bx .ev .boti-award-bill{animation:none;transform:translate(26px,-72px) rotate(3deg)}
+ #bx .ev .bbt.boti-win .bbt-av,#bx .ev .boti-award-dust{animation:none}
+}

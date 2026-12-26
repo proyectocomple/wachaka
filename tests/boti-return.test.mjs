@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const it=fs.readFileSync(new URL('../interaction.js',import.meta.url),'utf8');
+const bot=h.slice(h.indexOf('function botilleria()'),h.indexOf('function fuercitaWin('));
+const BOT=[{k:'self',n:2,t:'cuenta pendiente'},{k:'cogoteo'},{k:'cogoteo'}];
+const G={cur:0,players:[]},DBG={bot:'cogoteo'},calls=[];
+const api=new Function('BOT','G','DBG','calls',`
+ const musicStart=()=>{},cu=()=>G.players[G.cur],esc=String,rnd=a=>a[0],sfx=k=>calls.push(['sfx',k]),drink=(p,n,meta)=>calls.push(['drink',G.players.indexOf(p),n,meta]),botScene=(k,p,a)=>k+':'+p.name+':'+(a?.name||''),frame=(k,v)=>v,nb='',show=v=>calls.push(['show',v]);
+ ${bot};return {botilleria,startCogoteo,cogoteoChoice};`)(BOT,G,DBG,calls);
+const p=(name,body,bh,items)=>({name,body,bh,items});
+G.players=[p('Ana',1,1,['as','boleta','sopa']),p('Beto',3,3,['pase','luca'])];
+api.botilleria();assert.equal(G.mugTarget,0);assert.equal(G.mugAttacker,1);assert(calls.at(-1)[1].includes('mug-idle:Ana:Beto'));
+api.cogoteoChoice(0);assert.equal(G.mugTarget,null);assert.equal(G.mugAttacker,null);assert.deepEqual(G.players[1].items,['pase','luca','as']);assert.deepEqual(G.players[0].items,['boleta','sopa']);assert(calls.some(c=>c[0]==='drink'&&c[1]===0&&c[3].from===1));
+const before=calls.length;api.cogoteoChoice(1);assert.equal(calls.length,before);
+api.startCogoteo(0,1,'item');assert.equal(G.mugAttacker,0);assert.equal(G.mugTarget,1);assert(calls.at(-1)[1].includes('mug-idle:Beto:Ana'));api.cogoteoChoice(1);assert(calls.some(c=>c[0]==='drink'&&c[1]===0&&c[3].from===1&&c[2]===1));
+assert.equal(api.startCogoteo(0,0,'item'),false);
+G.players.splice(1);G.cur=0;api.botilleria();assert.equal(G.mugTarget,null);assert(calls.filter(c=>c[0]==='show').at(-1)[1].includes('cuenta pendiente'));
+assert(it.includes("names.includes('cogoteoChoice'))actor=G.mugTarget??actor"));
+assert(h.includes('delay=Math.max(delay,botiRemaining())'));
+assert(h.includes("botScene('fuercita-win',w)"));
+console.log('PASS: Botillería aleatoria y Cuchillo comparten evento; víctima, capacidad, turno individual y selección protegidos.');

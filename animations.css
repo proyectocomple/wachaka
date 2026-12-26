@@ -1,0 +1,125 @@
+/* Wachaka · motion language
+   Animate decoration/appearance, never the multiplayer clock, button eligibility
+   or scene lifetime. The die wrapper (not its redrawn face) owns the roll. */
+:root{
+ --wa-out:cubic-bezier(.2,.82,.28,1);
+ --wa-soft:cubic-bezier(.22,.68,.28,1);
+ --wa-snap:cubic-bezier(.18,.88,.32,1.12);
+}
+#die{transform-origin:50% 62%}
+#die.rolling{animation:wa-dice-roll .33s linear infinite}
+#die.rolling svg{animation:none!important}
+#die.land svg{animation:wa-dice-land .50s var(--wa-out) both}
+@keyframes wa-dice-roll{
+ 0%{transform:translateY(0) rotate(-8deg) scale(1.05,.95)}
+ 22%{transform:translateY(-12px) rotate(13deg) scale(.97,1.04)}
+ 46%{transform:translateY(-2px) rotate(28deg)}
+ 52%{transform:translateY(0) rotate(38deg) scale(1.06,.94)}
+ 72%{transform:translateY(-8px) rotate(64deg) scale(.98,1.03)}
+ 100%{transform:translateY(0) rotate(82deg) scale(1.05,.95)}
+}
+@keyframes wa-dice-land{
+ 0%{transform:translateY(-9px) rotate(-10deg) scale(.96,1.05)}
+ 16%{transform:translateY(0) rotate(2deg) scale(1.15,.88)}
+ 42%{transform:translateY(-4px) rotate(-3deg) scale(.98,1.03)}
+ 68%{transform:translateY(0) rotate(1deg) scale(1.035,.98)}
+ 100%{transform:none}
+}
+/* Board: compact impact, less distortion, fade instead of blooming light.
+   Token position and jump duration continue to be owned by placeAll/WAAPI. */
+#sv .cell.step{animation:wa-cell-step .30s var(--wa-out)}
+#sv .cell.land{animation:wa-cell-land .65s var(--wa-out)}
+#sv .fxg .ring{stroke-width:3.5;animation:wa-ring .70s var(--wa-out) forwards}
+#sv .fxg .spk{animation:wa-particle .75s var(--wa-out) forwards}
+#sv .pill{animation:wa-location .1s var(--wa-out) both,wa-location-out .35s ease-in 1.15s forwards}
+#sv .tdot{animation:wa-trail .90s var(--wa-out) forwards}
+.jump-dot{box-shadow:none;animation:wa-trail .42s var(--wa-out) forwards}
+@keyframes wa-cell-step{0%{transform:scale(.985)}35%{transform:translateY(-2px) scale(1.023)}100%{transform:none}}
+@keyframes wa-cell-land{
+ 0%{transform:scale(1.035,.965)}
+ 19%{transform:scale(1.045) translateY(-2px)}
+ 45%{transform:scale(.992,1.012)}
+ 68%,100%{transform:none}
+}
+@keyframes wa-ring{0%{transform:scale(.66);opacity:.82}38%{opacity:.56}100%{transform:scale(1.82);opacity:0}}
+@keyframes wa-particle{0%{transform:translate(0,0) scale(.7);opacity:.9}30%{opacity:.95}100%{transform:translate(calc(var(--dx)*.78),calc(var(--dy)*.78 + 6px)) scale(.28);opacity:0}}
+@keyframes wa-location{from{transform:translateY(5px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+@keyframes wa-location-out{to{transform:translateY(-5px);opacity:0}}
+@keyframes wa-trail{0%{opacity:.72;scale:1}100%{opacity:0;scale:.25}}
+/* A card is the only element that flips; avoid rotating the entire controls
+   panel and avoid duplicate animation on the incoming content. */
+#game:not(.moon-active) #bx .ev:not(:has(.bbt,.sc9,.fx9)){animation:wa-panel .38s var(--wa-out) both}
+#game #bx .ev::before,#game #bx .ucard::after{display:none}
+#bx .ev .pcard,#bx .ev .ucard{transform-origin:50% 54%;backface-visibility:hidden;animation:wa-card .75s var(--wa-out) both}
+#bx .ev .pcard{animation-duration:.85s;animation-delay:.2s}
+@keyframes wa-panel{0%{opacity:0;transform:translateY(8px) scale(.988)}100%{opacity:1;transform:none}}
+@keyframes wa-card{
+ 0%{opacity:0;transform:perspective(700px) translateY(-10px) rotateY(-78deg) scale(.91)}
+ 16%{opacity:1}
+ 58%{transform:perspective(700px) translateY(-3px) rotateY(7deg) scale(1.025)}
+ 82%{transform:perspective(700px) translateY(0) rotateY(-2deg)}
+ 100%{opacity:1;transform:none}
+}
+#game #bx .ev.ok-p:not(:has(.bbt,.sc9,.fx9)){animation:wa-good .65s var(--wa-out)}
+#game #bx .ev.bad-s:not(:has(.bbt,.sc9,.fx9)){animation:wa-bad .42s var(--wa-soft)}
+#bx .ok-t{animation:wa-confirm .45s var(--wa-out) both}
+@keyframes wa-good{0%,100%{transform:none}24%{transform:translateY(-2px) scale(1.018)}48%{transform:scale(.996)}}
+@keyframes wa-bad{0%,100%{transform:none}16%{transform:translateX(-5px)}35%{transform:translateX(4px)}54%{transform:translateX(-2px)}73%{transform:translateX(1px)}}
+@keyframes wa-confirm{0%{opacity:0;transform:translateY(5px) scale(.97)}55%{transform:translateY(-1px) scale(1.012)}100%{opacity:1;transform:none}}
+/* Turn banner, counters, pick controls and inventory. Stable elements use
+   transitions or press states; fresh icon nodes may animate on insertion. */
+.turnbar.in{animation:wa-panel .35s var(--wa-out)}
+.tb-pop{animation:wa-avatar-land .40s var(--wa-out);transform-origin:50% 100%}
+@keyframes wa-avatar-land{0%{transform:scale(1.08,.91)}30%{transform:translateY(-4px) scale(.98,1.04)}62%{transform:scale(1.025,.985)}100%{transform:none}}
+.sip.bump{animation:wa-counter .50s var(--wa-out)}
+@keyframes wa-counter{0%{transform:scale(.96)}35%{transform:translateY(-2px) scale(1.14)}70%{transform:scale(.985)}100%{transform:none}}
+#bx .pkw .pk.on .gc{animation:wa-beer .18s var(--wa-out) both}
+#bx .pkw .pk.on .beer-icons svg,#bx .pkw .pk.on .beer-num{animation:wa-beer .22s var(--wa-out) both}
+#bx .pkw .pk.on .beer-icons svg:nth-child(2){animation-delay:22ms}
+#bx .pkw .pk.on .beer-icons svg:nth-child(3){animation-delay:44ms}
+@keyframes wa-beer{0%{transform:translateY(5px) rotate(-5deg) scale(.85);opacity:.15}68%{transform:translateY(-1px) scale(1.04);opacity:1}100%{transform:none;opacity:1}}
+#bx .kitem svg{animation:wa-item .6s var(--wa-out) .3s both}
+#bx .item-offer,#game .itm,#bx .item-targets .btn{transition:transform .16s var(--wa-out),background-color .14s ease,border-color .14s ease}
+#bx .item-offer:active:not(:disabled),#game .itm:active:not(:disabled),#bx .item-targets .btn:active:not(:disabled){transform:scale(.95)}
+#bx .kio-scene .kio-av{animation:wa-kio-hop 1.4s var(--wa-soft) infinite}
+#bx .kio-scene .kio-loot{animation:wa-kio-drop .9s var(--wa-out) both;filter:drop-shadow(0 2px 0 #3c353044)}
+@keyframes wa-item{0%{transform:translateY(7px) rotate(-7deg) scale(.85);opacity:0}60%{transform:translateY(-2px) rotate(2deg) scale(1.035);opacity:1}100%{transform:none;opacity:1}}
+@keyframes wa-kio-hop{0%,100%{transform:translateY(0) scale(1.02,.98)}45%{transform:translateY(-8px) scale(.98,1.035)}74%{transform:scale(1.025,.975)}}
+@keyframes wa-kio-drop{0%{transform:translateY(25px) rotate(-20deg) scale(.55);opacity:0}45%{transform:translateY(-9px) rotate(7deg) scale(1.06);opacity:1}70%{transform:translateY(3px) rotate(-3deg)}100%{transform:none;opacity:1}}
+#rls li.new{animation:wa-panel .50s var(--wa-out) both}
+/* Voting and other reveal scenes; no continuously restarting animation on the
+   minigame's frequently patched SVG/player controls. */
+#bx .prob-result,#bx .imp-result{animation:wa-panel .42s var(--wa-out) both}
+#bx .prob-winner{animation:wa-avatar-land .48s var(--wa-out) both}
+#bx .prob-result-track>i{width:var(--prob-share);transform-origin:left center;animation:wa-tally .58s var(--wa-out) both}
+#bx .prob-row:nth-child(2) .prob-result-track>i{animation-delay:35ms}
+#bx .prob-row:nth-child(3) .prob-result-track>i{animation-delay:70ms}
+#bx .prob-row:nth-child(4) .prob-result-track>i{animation-delay:105ms}
+#bx .prob-candidate.on .prob-char{transform:translateY(-3px);transition:transform .19s var(--wa-out)}
+#bx .imp-role{animation:wa-card .32s var(--wa-out) both}
+#game.moon-active #bx [data-moon-phase="intro"] .moon-heading,
+#game.moon-active #bx [data-moon-phase="result"] .moon-heading,
+#game.moon-active #bx [data-moon-phase="rewards"] .moon-heading,
+#game.moon-active #bx [data-moon-phase="done"] .moon-heading{animation:wa-panel .38s var(--wa-out) both}
+@keyframes wa-tally{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.conf i{border-width:1px;animation-timing-function:var(--wa-soft)}
+@media(max-width:700px){
+ /* Reduce layer count on small/low-memory screens; preserve the event timing. */
+ .conf i:nth-child(n+23){display:none}
+ #sv .fxg .spk:nth-child(n+8){display:none}
+ #bx .kio-scene .kio-av{animation-iteration-count:2}
+}
+@media(prefers-reduced-motion:reduce){
+ #die.rolling,#die.rolling svg,#die.land svg,#sv .cell.step,#sv .cell.land,
+ #sv .fxg .ring,#sv .fxg .spk,#sv .tdot,.jump-dot,.conf i,
+ #game #bx .ev:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.ok-p:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.bad-s:not(:has(.bbt,.sc9,.fx9)),
+ #bx .ev .pcard,#bx .ev .ucard,#bx .ok-t,.turnbar.in,.tb-pop,.sip.bump,
+ #bx .pkw .pk.on .gc,#bx .pkw .pk.on .beer-icons svg,#bx .pkw .pk.on .beer-num,#bx .kitem svg,
+ #bx .kio-scene .kio-av,#bx .kio-scene .kio-loot,#rls li.new,#bx .prob-result,#bx .imp-result,
+ #bx .prob-winner,#bx .prob-result-track>i,#bx .imp-role,#game.moon-active #bx .moon-heading{animation:none!important}
+ #sv .fxg,.jump-dot,.conf{visibility:hidden}
+ #sv .pill{animation:wa-location-out .1s linear 1.4s forwards}
+ #sv .tk{transition:none!important}
+ #bx .item-offer,#game .itm,#bx .item-targets .btn,#bx .prob-char{transition:none!important}
+ #bx .item-offer:active,#game .itm:active,#bx .item-targets .btn:active,#bx .prob-candidate.on .prob-char{transform:none}
+}
