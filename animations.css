@@ -31,18 +31,25 @@
    Evitar que el idle CSS, los keyframes antiguos o la transición compitan. */
 #sv .tk.hop{transition:none!important}
 #sv .tk.hop .puppet,#sv .tk.hop .shd{animation:none!important}
-#sv .cell.step{animation:wa-cell-step .30s var(--wa-out)}
-#sv .cell.land{animation:wa-cell-land .65s var(--wa-out)}
+#sv .cell.step{animation:wa-cell-step .24s var(--wa-out)}
+#sv .cell.land{animation:wa-cell-land .70s var(--wa-out)}
 #sv .fxg .ring{stroke-width:3.5;animation:wa-ring .70s var(--wa-out) forwards}
+#sv .fxg .ring-echo{animation-delay:.09s;stroke-width:2.25;opacity:.62}
 #sv .fxg .spk{animation:wa-particle .75s var(--wa-out) forwards}
 #sv .pill{animation:wa-location .1s var(--wa-out) both,wa-location-out .35s ease-in 1.15s forwards}
 #sv .tdot{animation:wa-trail .90s var(--wa-out) forwards}
-.jump-dot{box-shadow:none;animation:wa-trail .42s var(--wa-out) forwards}
+.jump-dot{width:6px;height:6px;box-shadow:none;animation:wa-trail .42s var(--wa-out) forwards}
+.jump-clone.face{display:block;box-shadow:none;border:0;max-width:none;overflow:visible;filter:drop-shadow(0 4px 4px #231d2240)}
+.jump-clone svg{display:block!important;width:100%!important;height:100%!important;animation:none!important;transform:none!important}
+#pls .avatar-flight-source{opacity:.23}
+#bx .avatar-flight-target{opacity:0!important}
+#bx .tba.tb-pop{animation:wa-avatar-land .42s var(--wa-out) both}
+
 @keyframes wa-cell-step{0%{transform:scale(.985)}35%{transform:translateY(-2px) scale(1.023)}100%{transform:none}}
 @keyframes wa-cell-land{
- 0%{transform:scale(1.035,.965)}
- 19%{transform:scale(1.045) translateY(-2px)}
- 45%{transform:scale(.992,1.012)}
+ 0%{transform:scale(1.07,.93)}
+ 19%{transform:scale(1.06) translateY(-3px)}
+ 45%{transform:scale(.985,1.028)}
  68%,100%{transform:none}
 }
 @keyframes wa-ring{0%{transform:scale(.66);opacity:.82}38%{opacity:.56}100%{transform:scale(1.82);opacity:0}}
