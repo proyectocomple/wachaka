@@ -81,11 +81,11 @@
   if(r.teamResult){const labels=['Equipo turquesa','Equipo naranja'];r.teamResult.points.forEach((v,i)=>{
    const x=i?478:162,won=r.teamResult.winner===i;
    out+=`<rect x="${x-121}" y="78" width="242" height="232" rx="18" fill="${TEAMCOL[i]}" fill-opacity=".14" stroke="${TEAMCOL[i]}" stroke-width="${won?4:2}"/><text x="${x}" y="110" font-size="21" fill="${TEAMCOL[i]}" font-weight="900" text-anchor="middle">${labels[i]}</text><text x="${x}" y="148" font-size="30" fill="#fff4d8" font-weight="900" text-anchor="middle">${fmt(v)}</text>`;
-   const team=r.players.filter((p,j)=>r.teams[j]===i);team.forEach((p,j)=>out+=H.avatar(p.index,x+(j-(team.length-1)/2)*51,245,76));out+=`<text x="${x}" y="288" text-anchor="middle" fill="#fff4d8" font-size="15" font-weight="900">${won?'¡GANADORES!':r.teamResult.winner===null?'EMPATE':'Equipo derrotado'}</text>`;
+   const team=r.players.filter((p,j)=>r.teams[j]===i);team.forEach((p,j)=>out+=H.avatar(p.index,x+(j-(team.length-1)/2)*51,245,76));out+=`<text x="${x}" y="288" text-anchor="middle" fill="#fff4d8" font-size="15" font-weight="900">${won?'¡GANADORES!':r.teamResult.winner===null?'EMPATE':'Derrota · +2 cada uno'}</text>`;
   });return out;}
   const n=ordered.length,gap=620/Math.max(1,n);
   ordered.forEach(({i,score},j)=>{const x=(j+.5)*gap+10,win=r.winners.includes(i),height=n>5?79:104,y=208+(win?-8:16);out+=`<rect x="${x-gap*.40}" y="${y+10}" width="${gap*.8}" height="${300-y}" rx="8" fill="${win?'#b88a37':'#454257'}" stroke="#181626" stroke-width="2"/><text x="${x}" y="${y+39}" font-size="21" fill="#fff2cc" font-weight="900" text-anchor="middle">${score}</text>${H.avatar(i,x,y,height)}<text x="${x}" y="320" fill="#fff7e5" font-size="12" font-weight="800" text-anchor="middle">${H.name(i)}</text><text x="${x}" y="${y-height-10}" font-size="17" fill="${win?'#F7CB45':'#a6a0b0'}" font-weight="900" text-anchor="middle">${j+1}º</text>`;});
-  return out+(r.result?`<text x="320" y="346" font-size="14" font-weight="900" fill="#f4e1a0" text-anchor="middle">${ht(r.result)}</text>`:'');
+  const note=r.resultText||r.result;return out+(note?`<text x="320" y="346" font-size="14" font-weight="900" fill="#f4e1a0" text-anchor="middle">${ht(note)}</text>`:'');
  }
  function renderArena(r,t){
   if(!r||!validRoot(r))return;const a=ensureArena(r);if(!a)return;const art=a.querySelector('.moon-art');if(!art)return;
@@ -102,8 +102,8 @@
  function sceneHTML(r){
   const mode=modes[r.mode],p=r.phase,team=mode.team,recap=p==='rewards'||p==='done'||p==='result';
   const prize=team?'El equipo que pierde recibe 2 sorbos por persona.':`Top ${topCount(r.players.length)} · cada ganador reparte 1 sorbo.`;
-  const desc=p==='intro'?mode.hint:p==='play'?'Mira la arena. Usa los controles de tu jugador.':p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?'Los ganadores eligen a quién dar su sorbo.':'Sin puntos esta ronda.';
-  return frame('after',`<section class="moon-panel" data-moon-round="${ht(r.id)}" data-moon-phase="${p}"><div class="moon-heading"><small>🌙 LUNA · ${team?'EQUIPOS':'INDIVIDUAL'}</small><h3>${ht(mode.title)}</h3></div><p class="moon-desc">${ht(desc)}</p>${recap||p==='cancelled'?'':`<small class="moon-prize">${ht(prize)}</small>`}<div data-moon-slot></div></section>`)+((p==='done'||p==='cancelled')?nb:'');
+  const desc=p==='intro'?mode.hint:p==='play'?'Mira la arena. Usa los controles de tu jugador.':p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?(p==='done'?`Reparto finalizado · ${Object.keys(r.gifts||{}).length} sorbos asignados.`:'Los ganadores eligen a quién dar su sorbo.'):'Sin puntos esta ronda.';
+  return frame('after',`<section class="moon-panel" data-moon-round="${ht(r.id)}" data-moon-phase="${p}"><div class="moon-heading"><small>🌙 LUNA · ${team?'EQUIPOS':'INDIVIDUAL'}</small><h3>${ht(mode.title)}</h3></div><p class="moon-desc">${ht(desc)}</p>${recap&&(r.resultText||r.result)?`<p class="moon-note">${ht(r.resultText||r.result)}</p>`:""}${recap||p==='cancelled'?'':`<small class="moon-prize">${ht(prize)}</small>`}<div data-moon-slot></div></section>`)+((p==='done'||p==='cancelled')?nb:'');
  }
  const localPlayers=r=>r.players.filter(p=>!p.id).map(p=>p.index);
  function controlHTML(r,i){
