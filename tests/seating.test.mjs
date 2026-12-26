@@ -9,6 +9,10 @@ for(let n=1;n<=8;n++){
 }
 assert.deepEqual(plain(S.layout(4)),[[50,13],[87,50],[50,87],[13,50]]);
 assert.deepEqual(plain(S.layout(8)),[[34,13],[66,13],[87,34],[87,66],[66,87],[34,87],[13,66],[13,34]]);
+for(let n=1;n<=8;n++){
+ const glasses=plain(S.glassPositions(n));assert.equal(glasses.length,n);assert.equal(new Set(glasses.map(p=>p.join(','))).size,n);assert(glasses.every(([x,y])=>x===20||x===180||y===20||y===180));
+ const svg=S.tableArt(n);assert.equal((svg.match(/data-seat-glass=/g)||[]).length,n);assert(svg.includes('Queso'));
+}
 const local={name:'Local'},a={name:'Ana editada',_mpId:'a'},b={name:'Beto',_mpId:'b'};
 const ordered=S.swap([local,a,b],0,2);assert.deepEqual(plain(ordered),[b,a,local]);
 const rows=[{id:'a',character:{name:'Ana original'}},{id:'b',character:{name:'Beto'}},{id:'c',character:{name:'Cata'}}];

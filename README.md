@@ -56,3 +56,6 @@ El selector vuelve a mostrar personajes sueltos, sin tarjetas, nombres visibles 
 - El Cuarto Rey usa las reglas actualizadas; el vaso completo tiene su contador separado de los sorbos. El ocho reparte exactamente dos entre los demás y el nueve solo ofrece Nunca Nunca.
 - Pase escolar y Cuchillo aparecen en Kiosko. Se usan al comenzar el turno, en vez de tirar el dado. Pase escolar lleva a la Botillería distinta más cercana; Cuchillo activa el evento virtual de cogoteo, que ya no aparece al azar en Botillería.
 - El host deja de consultar el lobby al comenzar la partida. No hace falta ejecutar SQL adicional; las salas previas y los datos históricos no se eliminan automáticamente.
+
+## v3.9 · Luna, arena digital
+La casilla Luna abre siete juegos de 22–28 segundos; el host calcula los resultados, los celulares mandan acciones autenticadas en lotes, y la arena del tablero recibe instantáneas firmadas con recuperación periódica por el diario. No se guardan todos los fotogramas. La palabra de Dibujo express y las respuestas se mantienen privadas por el RPC existente. Los mejores de una prueba individual eligen a quién asignar un sorbo; un empate en el corte comparte premio. En equipo, la derrota asigna dos sorbos por integrante; empate no asigna. Incluye mesas con vasos individuales y picoteo ilustrado. No requiere migraciones SQL.

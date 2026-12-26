@@ -79,6 +79,7 @@
   return false;
  }
  function dispatch(row){
+  if(window.WachakaMoon?.dispatch(row))return;
   if(window.WachakaImpostor?.dispatch(row))return;
   if(!host||!G||!current||G.busy)return;
   if(JSON.stringify(describe())!==signature){capture();return;}
@@ -143,7 +144,7 @@
   if(kind==='scene')resetGuest();
   else {const input=q('#bx [data-mp-input]');if(input&&mine())textDraft=input.value;}
  }
- function afterPublicHTML(){paint();window.WachakaImpostor?.afterPublicHTML()}
+ function afterPublicHTML(){paint();window.WachakaImpostor?.afterPublicHTML();window.WachakaMoon?.afterPublicHTML()}
  function renderGuest(d){
   if(!guest||!d||typeof d.id!=='string'||remote?.id===d.id)return;
   const priorScene=remote?.scene,priorSecret=secretValue,priorText=textDraft;
@@ -158,6 +159,7 @@
   catch(e){if(remote?.id===id){pending=false;paint();say(e.message||'No se pudo enviar. Reintenta.')}}
  }
  function handleGuestClick(e){
+  if(window.WachakaMoon?.guestClick(e))return;
   if(window.WachakaImpostor?.guestClick(e))return;
   // Mantener la lógica del juego bloqueada en el cliente. Permitir solo
   // la selección local y el envío de una acción autorizada al host.
@@ -181,5 +183,5 @@
    else if(b.dataset.mpPickAction==='apply')void send({type:'pick',values:[...selection]});
   }
  }
- window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,paintSide:paintTurnItems,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop()}};
+ window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config);window.WachakaMoon?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config);window.WachakaMoon?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,paintSide:paintTurnItems,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop();window.WachakaMoon?.stop()}};
 })();

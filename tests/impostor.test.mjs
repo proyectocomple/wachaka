@@ -37,7 +37,7 @@ assert.equal(r.phase,'result');assert.equal(M.tally(r).caught,true);assert.deepE
 assert.equal(M.accept(r,3,{type:'imp-vote',target:1},voteStage),false);
 r.votes=[2,2,0,0];assert.equal(M.tally(r).caught,false);assert.deepEqual([...M.tally(r).top],[0,2]);
 assert.throws(()=>M.makeRound(people.slice(0,2),0,1,0,'bad'));
-const mp=file('multiplayer.js');assert(mp.includes("action?.type==='imp-vote')return"));assert(mp.includes("a.action?.type==='imp-vote'||a.action?.text"));
+const mp=file('multiplayer.js');assert(mp.includes("action?.type==='imp-vote'||secretMoonGuess(action))return"));assert(mp.includes("a.action?.type==='imp-vote'||a.action?.text"));
 assert(src.includes('data-private class="imp-local"')&&src.includes('data-private class="imp-personal"'));
 const html=file('index.html');assert(html.includes("case 'impostor':window.WachakaImpostor?.renderGuest(d)"));assert(html.includes('Podcast: Impostor'));
 console.log('PASS: 58 palabras, códigos v3 privados, turnos y votos simultáneos, sin voto propio, duplicados ni etapas antiguas; empate y revelación.');

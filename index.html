@@ -1459,7 +1459,8 @@ body:not([data-screen=game]) #hostB{display:none}
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
 <link rel="stylesheet" href="./ui.css?v=37">
-<link rel="stylesheet" href="./seating.css?v=2">
+<link rel="stylesheet" href="./seating.css?v=3">
+<link rel="stylesheet" href="./moon.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2325,7 +2326,7 @@ const TY={
   reto:{n:'Mensaje / Carta',s:'CARTA',i:'note',c:'#A4C256',f:'#3A4A12'},
   regla:{n:'Regla Permanente',s:'REGLA',i:'scroll',c:'#B5804F',f:'#42240D'},
   bot:{n:'Botillería',s:'BOTILLERÍA',i:'bottle',c:'#B84C60',f:'#2E060F'},
-  after:{n:'After',s:'AFTER',i:'moon',c:'#9272D0',f:'#231452'},
+  after:{n:'Luna',s:'LUNA',i:'moon',c:'#9272D0',f:'#231452'},
   podcast:{n:'Podcast',s:'PODCAST',i:'mic',c:'#E05BA0',f:'#4A0C2D'},
   kio:{n:'Kiosko',s:'KIOSKO',i:'bag',c:'#EE9438',f:'#5A2B03'},
   pig:{n:'Chancho inflado',s:'CHANCHO',i:'crown',c:'#F0A9C2',f:'#5E1F3A'}
@@ -2575,7 +2576,7 @@ function renderHost(){if(!G)return;const n=G.players.length;
  $('#hgrid').innerHTML=G.players.map((p,i)=>`<div class="hrow"><span>${esc(p.name)}</span><button type="button" class="btn hb${G.hc===i?' arm':''}" data-h="${i}">${G.hc===i?'¿Confirmar +1?':'+1 sorbo'}</button></div>`).join('');
  $('#hlog').innerHTML=G.log.slice(-8).reverse().map(e=>{if(e.txt)return `<li class="sv">${e.txt}</li>`;const q=G.players[e.i],nm=q?esc(q.name):'?';return `<li>${nm} ${e.seco&&!e.n?' · vaso completo':'+'+e.n+(e.seco?' (al seco)':'')}${e.why?` · ${esc(e.why)}`:''}</li>`}).join('')||'<li>Sin movimientos todavía.</li>'}
 const tb=()=>{const p=cu(),nq=G.players[(G.cur+1)%G.players.length],nx=nq!==p?`<span class="nx">Luego: ${esc(nq.name)}</span>`:'';return `<div class="turnbar${G.nt?' in':''}"><div class="mini tba"${G.jmp?' style="opacity:0"':''}>${avx(p,120)}</div><div><small>Turno de</small><h2>${esc(p.name)}</h2>${nx}</div></div>`};
-const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaMoon?.hostSceneChanged();window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function turnUI(){const p=cu();G.busy=0;renderSide();
  const tk=$('#tk'+G.cur);if(tk)tk.parentNode.appendChild(tk);
  placeAll();
@@ -3030,8 +3031,8 @@ function carnetChoice(has){
  return show(frame('bot',botScene('arrest',p)+`<p>${nm} no tiene su carnet y el carabinero lo lleva detenido: <b>cárcel por 1 turno</b>.</p><p>Además, el grupo le pone una <b>penitencia por 1 ronda</b>.</p><button class="btn pri wide" type="button" onclick="penaltyPrompt(false)">Elegir la penitencia entre todos</button>`));
 }
 function freeJail(){cu().jail=0;sfx('ok');nextTurn()}
-function after(){const nm=esc(cu().name);if(G.players.length<2)return show(frame('after',`<p><b>After (minijuego en desarrollo).</b> Cuando haya más jugadores podrás hacer duelos 1v1.</p>`)+nb);
- show(frame('after',`<p><b>After · duelo 1v1:</b> elige rival para piedra, papel o tijera.</p><div class="pks">${G.players.map((q,i)=>i===G.cur?'':`<button type="button" class="chp" style="padding:6px 12px" onclick="afterDuel(${i})">${esc(q.name)}</button>`).join('')}</div>`))}
+function after(){if(window.WachakaMoon?.start(DBG.moon||null))return;
+ return show(frame('after',`<p><b>Luna · minijuegos</b></p><p>Necesitas al menos dos jugadores con mandos disponibles para jugar.</p>`)+nb)}
 function afterDuel(i){const a=cu(),b=G.players[i];show(frame('after',`<p>${esc(a.name)} vs ${esc(b.name)}. ¿Quién ganó?</p><div class="two"><button class="btn" type="button" onclick="afterWin(${G.cur})">${esc(a.name)}</button><button class="btn" type="button" onclick="afterWin(${i})">${esc(b.name)}</button></div>`))}
 function afterWin(i){G.gf=i;sfx('card');show(frame('after',`<p><b>${esc(G.players[i].name)}</b> gana y elige quién toma <b>2</b>.</p>`+pick(2))+nb)}
 function activatePig(i){const p=G.players[i];if(!p||!(p.joker>0)||p.pigOn)return;p.joker--;p.pigOn=true;G.pigQ.push(i);refreshTk(i);renderSide();sfx('oink');say(`¡${p.name} infló al chancho! Al cerrar el evento decide quién toma 2`,3200)}
@@ -3088,7 +3089,7 @@ function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdja
 
 
 /* v4.14 · celular: la casilla activa siempre queda visible sobre el panel del turno */
-function focusCell(){if(!G||!SHEET()||$('#game').hidden)return;const c=$('#c'+cu().pos),b=$('#bx');if(!c)return;
+function focusCell(){if(!G||!SHEET()||$('#game').hidden)return;const moon=$('#game.moon-active #moon-arena'),b=$('#bx');if(moon){const r=moon.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10;if(r.bottom>lim||r.top<5)scrollBy({top:r.top-Math.max(6,(lim-r.height)/2),behavior:'smooth'});return;}const c=$('#c'+cu().pos);if(!c)return;
  const r=c.getBoundingClientRect(),lim=b.getBoundingClientRect().top-10,m=r.height*.15,t0=r.top-r.height*.6;
  if(r.bottom+m>lim)scrollBy({top:r.bottom+m-lim,behavior:'smooth'});else if(t0<6)scrollBy({top:t0-6,behavior:'smooth'})}
 const syncSheet=()=>document.documentElement.style.setProperty('--sh',(SHEET()&&!$('#game').hidden?$('#bx').offsetHeight+8:0)+'px');
@@ -3097,22 +3098,23 @@ $('#sheetT').onclick=()=>{const m=$('#bx').classList.toggle('min');$('#sheetT').
 matchMedia('(max-width:700px)').addEventListener('change',()=>{syncSheet();if(!G||$('#game').hidden)return;buildBoard();const k=$('#tk'+G.cur);k&&k.parentNode.appendChild(k);placeAll();$('#bx').classList.remove('min');setTimeout(focusCell,120)});
 
 /* Modo debug (tecla D o botón 🐞): fuerza dado, cartas, eventos y estados */
-const DBG={die:0,card:'',pod:-1,bot:''};
+const DBG={die:0,card:'',pod:-1,bot:'',moon:''};
 (()=>{const p=document.createElement('div');p.id='dbg';p.hidden=true;
  const sel=(id,o)=>`<select id="${id}" aria-label="${id}">${o}</select>`;
  p.innerHTML=`<div class="dh"><b>Debug</b><button type="button" id="dclose" aria-label="Cerrar">×</button></div><small id="dbs"></small>
  <h5>Dado (fijo hasta Auto)</h5><div id="dd">${['Auto',1,2,3,4,5,6].map(v=>`<button type="button" data-v="${v==='Auto'?0:v}">${v}</button>`).join('')}</div>
  <h5>Forzar eventos (fijos)</h5><div>${sel('dcard','<option value="">Carta Rey: azar</option>'+RK.map(r=>`<option value="${r}">Carta Rey: ${r}</option>`).join(''))}${sel('dpod','<option value="-1">Podcast: azar</option><option value="0">Podcast: más probable</option><option value="1">Podcast: Es un 10 pero</option><option value="2">Podcast: 2V1M</option><option value="3">Podcast: Impostor</option>')}${sel('dbot','<option value="">Botillería: azar</option><option value="dilema">Botillería: dilema</option><option value="patos">Botillería: andan patos</option><option value="fuercita">Botillería: fuercita $1.000</option><option value="carnet">Botillería: control de carnet</option>')}</div>
+ <h5>Luna</h5><div>${sel('dmoon','<option value="">Luna: azar</option><option value="micro">Micro en puerto</option><option value="luces">Luces del carrete</option><option value="semaforo">Semáforo</option><option value="tug">Tirón de cuerda</option><option value="equilibrio">Equilibrio</option><option value="encuentra">Encuentra al personaje</option><option value="dibujo">Dibujo express</option>')}</div>
  <h5>Casilla</h5><div>${sel('dtile',MAP.map((x,i)=>`<option value="${i}">${i} · ${TY[x].n}</option>`).join(''))}<button type="button" data-a="mv">Mover</button><button type="button" data-a="mr">Mover y resolver</button></div>
  <div>${sel('dtype',[...new Set(MAP)].map(x=>`<option value="${x}">${TY[x].n}</option>`).join(''))}<button type="button" data-a="rs">Resolver aquí</button></div>
  <h5>Jugador actual</h5><div><button type="button" data-a="sip">+2 sorbos</button><button type="button" data-a="sipall">Todos +1</button><button type="button" data-a="pig">Chancho</button><button type="button" data-a="jail">Jaula</button><button type="button" data-a="reto">Reto</button><button type="button" data-a="k3">Reyes = 3</button></div>
  <div>${sel('ditem',Object.keys(ITEMS).map(k=>`<option value="${k}">${ITEMS[k].n}</option>`).join(''))}<button type="button" data-a="item">Dar ítem</button><button type="button" data-a="clr">Quitar ítems</button></div>`;
  const t=document.createElement('button');t.id='dbgb';t.type='button';t.textContent='🐞';t.setAttribute('aria-label','Modo debug');
  document.body.append(p,t);
- const st=()=>{p.querySelectorAll('#dd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===DBG.die));t.classList.toggle('on',!!(DBG.die||DBG.card||DBG.pod>=0||DBG.bot));
+ const st=()=>{p.querySelectorAll('#dd button').forEach(b=>b.classList.toggle('on',+b.dataset.v===DBG.die));t.classList.toggle('on',!!(DBG.die||DBG.card||DBG.pod>=0||DBG.bot||DBG.moon));
   $('#dbs').textContent=G?`Turno: ${cu().name} · casilla ${cu().pos} (${TY[MAP[cu().pos]].n}) · mazo ${G.deck.length} · Reyes ${G.kings}/4 · cascada ${G.casc}`:'Sin partida: solo el dado aplica'};
  const need=()=>G?true:(say('Inicia una partida primero'),false);
- p.onchange=e=>{const i=e.target.id;if(i==='dcard')DBG.card=e.target.value;if(i==='dpod')DBG.pod=+e.target.value;if(i==='dbot')DBG.bot=e.target.value;st()};
+ p.onchange=e=>{const i=e.target.id;if(i==='dcard')DBG.card=e.target.value;if(i==='dpod')DBG.pod=+e.target.value;if(i==='dbot')DBG.bot=e.target.value;if(i==='dmoon')DBG.moon=e.target.value;st()};
  p.onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='dclose'){p.hidden=true;return}
   if(b.dataset.v!==undefined){DBG.die=+b.dataset.v;st();return say(DBG.die?'Dado forzado: '+DBG.die:'Dado aleatorio')}
@@ -3277,6 +3279,7 @@ function mpReplay(row){
    case 'patch':window.WachakaInteractions?.beforePublicHTML('patch');mpApplyHTML('bx',d.html);window.WachakaInteractions?.afterPublicHTML('patch');break;
    case 'controls':window.WachakaInteractions?.renderGuest(d);break;
    case 'impostor':window.WachakaImpostor?.renderGuest(d);break;
+   case 'moon-state':window.WachakaMoon?.renderGuest(d);break;
    case 'dice':{
     const z=$('#die');if(!z)break;
     if(d.phase==='start'){z.classList.remove('land');z.classList.add('rolling')}
@@ -3353,9 +3356,14 @@ document.body.dataset.screen='setup';
 renderRoster();draw();
 
 </script>
-<script src="./seating.js?v=1"></script>
+<script src="./seating.js?v=3"></script>
 <script src="./impostor.js?v=1"></script>
-<script src="./interaction.js?v=38"></script>
+<script src="./moon-arcade.js?v=1"></script>
+<script src="./moon-memory-find.js?v=1"></script>
+<script src="./moon-tug-tower.js?v=1"></script>
+<script src="./moon-drawing.js?v=1"></script>
+<script src="./moon.js?v=1"></script>
+<script src="./interaction.js?v=39"></script>
 <script type="module">
 import {
   createRoom,
@@ -3363,13 +3371,13 @@ import {
   joinRoom,
   publishEvents,
   watchEvents,
-  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents,broadcastLobbyTable,watchLobbyTable,watchLobbyRequests
-} from './multiplayer.js?v=38';
+  watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents,broadcastLobbyTable,watchLobbyTable,watchLobbyRequests,broadcastMoonFrame,watchMoonFrames
+} from './multiplayer.js?v=39';
 import { EventWriter, EventPlayer } from './timeline.js?v=33';
 
 const bridge = window.WachakaBridge;
 const $ = selector => document.querySelector(selector);
-const state = { role:null,code:null,stop:null,observer:null,writer:null,reader:null,player:null,stopActions:null,stopLobbyRequests:null,stopSeats:null,lobbySeq:0 };
+const state = { role:null,code:null,stop:null,observer:null,writer:null,reader:null,player:null,stopActions:null,stopLobbyRequests:null,stopSeats:null,stopMoon:null,lobbySeq:0 };
 
 if (!bridge) throw new Error('No se inicializó WachakaBridge. Revisa el script principal.');
 
@@ -3421,7 +3429,7 @@ function setBusy(button, busy, label) {
 function stopWatching() {
   if (state.stop) state.stop();
   state.stop = null;
-  state.stopLobbyRequests?.();state.stopSeats?.();bridge.setLobbyChange(null);
+  state.stopLobbyRequests?.();state.stopSeats?.();state.stopMoon?.();bridge.setLobbyChange(null);
   if (state.observer) state.observer.disconnect();
   state.observer = null;
   state.writer?.close();state.reader?.close();state.player?.close();state.stopActions?.();bridge.stopRecording();window.WachakaInteractions?.stop();
@@ -3468,7 +3476,7 @@ $('#mp-host').onclick = async event => {
     state.writer=new EventWriter(events=>publishEvents(room.code,room.hostKey,events),{fastSend:events=>broadcastEvents(room.code,events),onError:error=>networkStatus(error,'host')});
     bridge.record((kind,payload)=>state.writer.event(kind,payload));
     if(interactive){
-      window.WachakaInteractions.enableHost({store:async(scene,id,answer)=>{
+      window.WachakaInteractions.enableHost({frame:f=>broadcastMoonFrame(room.code,f),store:async(scene,id,answer)=>{
         let last;for(let i=0;i<4;i++){try{return await storePrivateCard(room.code,room.hostKey,scene,id,answer)}catch(e){last=e;await new Promise(r=>setTimeout(r,350*(i+1)))}}
         throw last;
       }});
@@ -3496,7 +3504,7 @@ $('#mp-host').onclick = async event => {
       if(interactive&&!state.stopActions)state.stopActions=watchActions(room.code,room.hostKey,row=>window.WachakaInteractions.dispatch(row),error=>{if(error)networkStatus(error,'host')});
     });
     const game = $('#game');
-    state.observer = new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('#sv,#host,#die,.tba')||r.target.nodeType===3))bridge.capture()});
+    state.observer = new MutationObserver(records=>{if(records.some(r=>{const e=r.target.nodeType===3?r.target.parentElement:r.target;return !e?.closest?.('#sv,#host,#die,.tba,[data-private]')}))bridge.capture()});
     state.observer.observe(game, { childList: true, subtree: true,
       characterData: true, attributes: true });
 
@@ -3558,6 +3566,7 @@ $('#mp-join').onclick = () => {
         id:result.playerId,send:(stage,action)=>submitAction(code,result.token,stage,action),read:scene=>readPrivateCard(code,result.token,scene)
        });
       }
+      state.stopMoon=watchMoonFrames(code,room.state?.fastPublicKey,f=>window.WachakaMoon?.receiveFrame(f));
       state.player=new EventPlayer(row=>{bridge.apply(row);if(row.kind==='board'){state.stopSeats?.();state.stopSeats=null;}},{onGap:()=>state.reader?.refresh(),onError:(error,row)=>{console.error('[Wachaka MP] Error en evento',row.seq,error);networkStatus(error,'player')}});
       state.reader=watchEvents(code,rows=>state.player.push(rows),error=>networkStatus(error,'player'),room.state?.fastPublicKey);
       networkStatus(null,'player');

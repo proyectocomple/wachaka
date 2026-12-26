@@ -31,7 +31,7 @@ function roomSignal(code){
   send(event,payload={}){if(!signal.ready||typeof channel.send!=='function')return;try{void Promise.resolve(channel.send({type:'broadcast',event,payload})).catch(()=>{})}catch{}},
   close(){signals.delete(key);signal.ready=false;listeners.clear();void db().removeChannel(channel)}
  };
- try{for(const event of ['action-ready','events-ready','join-ready','fast-events','fast-action','lobby-table','lobby-request'])channel.on('broadcast',{event},message=>{
+ try{for(const event of ['action-ready','events-ready','join-ready','fast-events','fast-action','lobby-table','lobby-request','moon-frame'])channel.on('broadcast',{event},message=>{
   for(const fn of listeners.get(event)||[])try{fn(message?.payload||{})}catch(e){console.error('[Wachaka wake]',e)}
  });
  channel.subscribe(status=>{const was=signal.ready;signal.ready=status==='SUBSCRIBED';if(signal.ready&&!was)for(const fn of listeners.get('connected')||[])try{fn()}catch(e){console.error('[Wachaka connected]',e)}});}catch{signal.ready=false;}
@@ -99,8 +99,9 @@ function registerFastPlayer(code){
   }finally{signer.registering=false}
  })();
 }
+const secretMoonGuess=a=>a?.type==='moon-input'&&Array.isArray(a.actions)&&a.actions.some(x=>x?.k==='guess');
 async function broadcastAction(code,stage,action,request){
- const signer=guestSigners.get(code);if(!signer?.registered||action?.text||action?.type==='imp-vote')return; // texto y votos secretos solo por RPC autenticado
+ const signer=guestSigners.get(code);if(!signer?.registered||action?.text||action?.type==='imp-vote'||secretMoonGuess(action))return; // texto y votos secretos solo por RPC autenticado
  const row={seq:1,at_ms:0,kind:'action',payload:{playerId:signer.id,stage,action,request}};
  const packet=await packFastEvents(code,[row],signer.identity.privateKey);
  if(packet)roomSignal(code).send('fast-action',{...packet,playerId:signer.id});
@@ -137,6 +138,21 @@ export function watchLobbyTable(code,publicKey,onSeats){
  });
  connect();
  return ()=>{closed=true;clearInterval(retry);offConnect();off();};
+}
+
+// Frames efímeros de la arena, firmados por el host. No saturan Postgres.
+export async function broadcastMoonFrame(code,frame){
+ const key=signingKeys.get(code),signal=roomSignal(code);if(!key||!signal.ready||!frame||!Number.isSafeInteger(frame.seq))return;
+ const packet=await packFastEvents(code,[{seq:frame.seq,at_ms:Math.max(0,Math.round(frame.t)),kind:'moon-frame',payload:frame}],key);
+ if(packet)signal.send('moon-frame',packet);
+}
+export function watchMoonFrames(code,publicKey,onFrame){
+ const cleanCode=String(code||'').trim().toUpperCase(),signal=roomSignal(cleanCode),key=importFastKey(publicKey);let closed=false,inflight=0;
+ const off=signal.listen('moon-frame',async packet=>{if(closed||inflight>=4)return;inflight++;try{
+  const rows=await verifyFastEvents(cleanCode,packet,await key),r=rows[0],f=r?.payload;
+  if(!closed&&rows.length===1&&r.kind==='moon-frame'&&f?.seq===r.seq&&typeof f.id==='string')onFrame(f);
+ }finally{inflight--}});
+ return ()=>{closed=true;off()};
 }
 
 export async function createRoom(initialState={}){
@@ -307,7 +323,7 @@ export function watchActions(code,hostKey,onAction,onError=console.error){
   fastInFlight++;
   try{
    const rows=await verifyFastEvents(code,packet,key),row=rows[0],a=row?.payload;
-   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.type==='imp-vote'||a.action?.text)return;
+   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.type==='imp-vote'||a.action?.text||secretMoonGuess(a.action))return;
    seenRequests.add(player+':'+a.request);if(seenRequests.size>1024)seenRequests.delete(seenRequests.values().next().value);
    try{dispatchOnce({player_id:player,stage:a.stage,action:a.action})}catch(e){console.error('[Wachaka fast action]',e)}
   }finally{fastInFlight--}
