@@ -7,7 +7,13 @@
 #sv .imm-pigeon{animation:imm-bird 4.4s ease-in-out var(--bird-delay,0s) infinite}
 #sv .imm-peck{animation:imm-peck 4.4s ease-in-out var(--bird-delay,0s) infinite;transform-box:fill-box;transform-origin:left bottom}
 :root[data-theme=dark] #sv .imm-window{animation:imm-window 14s ease-in-out var(--imm-window-delay,0s) infinite}
-#sv .imm-door{transform-box:fill-box;transform-origin:left center;animation:imm-door 1.49s ease-in-out both}
+#sv .imm-door{transform-box:fill-box;transform-origin:left center;animation:imm-door 2.52s ease-in-out both}
+#sv .imm-shutter{transform-box:fill-box;transform-origin:top center;animation:imm-shutter 2.52s ease-in-out both}
+#sv .imm-threshold{animation:imm-light-in 2.52s ease-in-out both}
+#sv .tk.imm-shop-visit{visibility:hidden}
+#sv .imm-visitor{pointer-events:none;transform-origin:0 0}
+#sv .imm-visit-body{transform-box:fill-box;transform-origin:50% 100%;animation:imm-visit-step .29s ease-in-out infinite}
+
 #sv .imm-hang{animation:imm-sign .36s .15s ease-out both}
 #sv .imm-mic-wave{animation:imm-mic .7s .2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:left center}
 #sv .imm-expression{animation:imm-face .18s ease-out both}
@@ -19,7 +25,10 @@
 @keyframes imm-bird{0%,25%,48%,100%{transform:translate(0,0)}29%{transform:translate(3px,-2px)}34%,44%{transform:translate(4px,0)}54%{transform:translate(2px,-1px)}60%{transform:translate(0,0)}}
 @keyframes imm-peck{0%,24%,45%,64%,100%{transform:rotate(0deg)}33%,42%{transform:rotate(19deg)}54%{transform:rotate(12deg)}}
 @keyframes imm-window{0%,100%{opacity:.7}45%{opacity:.92}70%{opacity:.79}}
-@keyframes imm-door{0%,15%{transform:scaleX(1)}32%,72%{transform:scaleX(.19)}91%,100%{transform:scaleX(1)}}
+@keyframes imm-door{0%,15%{transform:scaleX(1)}31%,76%{transform:scaleX(.18) skewY(-16deg)}91%,100%{transform:scaleX(1)}}
+@keyframes imm-shutter{0%,12%{transform:scaleY(1)}32%,78%{transform:scaleY(.10)}95%,100%{transform:scaleY(1)}}
+@keyframes imm-light-in{0%,14%,93%,100%{opacity:0}34%,77%{opacity:.38}}
+@keyframes imm-visit-step{0%,100%{transform:rotate(-3deg) scale(1.025,.975)}50%{transform:translateY(-11px) rotate(3deg) scale(.98,1.03)}}
 @keyframes imm-sign{0%{opacity:0}100%{opacity:1}}
 @keyframes imm-mic{from{opacity:.38;transform:scale(.8)}to{opacity:1;transform:scale(1.05)}}
 @keyframes imm-face{0%{opacity:.28}100%{opacity:1}}
@@ -29,4 +38,7 @@
  #sv .imm-walker,#sv .imm-walk-bob,#sv .imm-leg-a,#sv .imm-leg-b,#sv .imm-pigeon,#sv .imm-peck,#sv .imm-window,#sv .imm-door,#sv .imm-hang,#sv .imm-mic-wave,#sv .imm-expression,#sv .imm-mark-a,#sv .imm-celebrate{animation:none!important}
  #sv .imm-walker{transform:translateX(calc(var(--walk) * .4))}
  #sv .imm-door{transform:scaleX(.2)}
+ #sv .imm-shutter{transform:scaleY(.1)}
+ #sv .imm-visit-body,#sv .imm-shutter,#sv .imm-threshold{animation:none!important}
+ #sv .tk.imm-shop-visit{visibility:visible}
 }

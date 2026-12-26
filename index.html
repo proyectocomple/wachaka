@@ -1463,10 +1463,10 @@ body:not([data-screen=game]) #hostB{display:none}
 <link rel="stylesheet" href="./moon.css?v=6">
 <link rel="stylesheet" href="./probable.css?v=1">
 <link rel="stylesheet" href="./session.css?v=1">
-<link rel="stylesheet" href="./immersion.css?v=1">
+<link rel="stylesheet" href="./immersion.css?v=2">
 <link rel="stylesheet" href="./gameplay.css?v=1">
-<link rel="stylesheet" href="./animations.css?v=1">
-<link rel="stylesheet" href="./immersion-random.css?v=1">
+<link rel="stylesheet" href="./animations.css?v=2">
+<link rel="stylesheet" href="./immersion-random.css?v=2">
 <link rel="stylesheet" href="./mobile.css?v=2">
 </head>
 <body>
@@ -2497,14 +2497,24 @@ function buildBoard(){
 function syncSR(){const sv=document.getElementById('sv'),bd=sv&&sv.parentElement;if(!bd)return;const r=sv.getBoundingClientRect(),scale=Math.min(r.width/BW(),r.height/BH());if(scale>0)bd.style.setProperty('--sr',(24*scale).toFixed(2)+'px')}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSR)).observe(document.getElementById('sv'));
 
-function placeAll(hopIdx=-1,hopMs=480){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
+const tokenWalkTimers=new WeakMap();
+function placeAll(hopIdx=-1,hopMs=480,fromPos=null){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
  for(const pos in by){const n=by[pos].length,sp=n<=2?38:n===3?31:25;by[pos].forEach((i,k)=>{const[x,y]=cellXY(+pos),e=$('#tk'+i);if(!e)return;
-  const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2;
-  e.style.transitionDuration=(i===hopIdx?hopMs:240)+'ms';e.style.transform=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
+  const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2,walking=i===hopIdx&&!reduce;
+  if(walking){
+   const previous=Number.isInteger(fromPos)?fromPos:Number(e.dataset.tile);
+   if(Number.isInteger(previous)&&previous>=0&&previous<NC){const dx=x-cellXY(previous)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}
+   clearTimeout(tokenWalkTimers.get(e));e.classList.remove('hop');
+   e.style.setProperty('--hop-ms',hopMs+'ms');e.style.transitionDuration=hopMs+'ms';
+   // SVG no tiene offsetWidth: leer la geometría fuerza el reinicio real de la caminata.
+   e.getBoundingClientRect();e.classList.add('hop');
+   tokenWalkTimers.set(e,setTimeout(()=>{e.classList.remove('hop');tokenWalkTimers.delete(e)},hopMs+16));
+  }else if(!e.classList.contains('hop'))e.style.transitionDuration=reduce?'0ms':'240ms';
+  e.dataset.tile=pos;
+  const target=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
+  if(e.style.transform!==target)e.style.transform=target;
   e.classList.toggle('cu',i===G.cur);e.classList.toggle('solo',n===1);
-  if(i===hopIdx&&!matchMedia('(prefers-reduced-motion:reduce)').matches){e.classList.remove('hop');void e.offsetWidth;{const q=G.players[i],dx=cellXY(q.pos)[0]-cellXY((q.pos+NC-1)%NC)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}const pp=e.querySelector('.puppet'),sh=e.querySelector('.shd'),EA='cubic-bezier(.28,.92,.32,1)';
-   pp&&pp.animate&&pp.animate([{transform:'scale(1.1,.92)'},{transform:'translateY(-24px) scale(.96,1.055) rotate(-3deg)',offset:.36},{transform:'translateY(-19px) scale(.98,1.035) rotate(2deg)',offset:.65},{transform:'scale(1.09,.92)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA});
-   sh&&sh.animate&&sh.animate([{transform:'scale(1)'},{transform:'scale(.5)',opacity:.1,offset:.4},{transform:'scale(1.15)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA})}
  })}
  document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus();if(hopIdx<0)mpCapture('board')}
 
@@ -2624,7 +2634,7 @@ async function roll(){
  if(!G||cu()!==p||G.ended)return;
  window.WachakaSession?.dice?.(G,p,dist);
  document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));$('#c'+((p.pos+dist)%NC))?.classList.add('dest');
- for(let i=0;i<dist;i++){const from=p.pos,last=i===dist-1,ms=last?440:235;p.pos=(from+1)%NC;trailDot(from,PCOL[index%8]);placeAll(index,ms-25);mpEmit('hop',{player:index,from,to:p.pos,ms:ms-25});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<dist-1)toast(p.name+' pasó por la Salida');await sl(ms);}
+ for(let i=0;i<dist;i++){const from=p.pos,last=i===dist-1,ms=last?490:325;p.pos=(from+1)%NC;trailDot(from,PCOL[index%8]);placeAll(index,ms-25,from);mpEmit('hop',{player:index,from,to:p.pos,ms:ms-25});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<dist-1)toast(p.name+' pasó por la Salida');await sl(ms);}
  await sl(140);landFx(p.pos);resolve(MAP[p.pos]);
 }
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
@@ -2731,8 +2741,9 @@ function diezG(a){const p=cu();
 function diezW(j){const g=esc(G.players[j].name),nm=esc(cu().name);sfx('card');show(frame('podcast',`<p>¡<b>${g}</b> adivinó el <b>${G.mpGuessAnswer}</b>! Los dos regalan 1 sorbo. Primero <b>${nm}</b>:</p>`+pick(1)+`<button class="btn wide" type="button" onclick="diezW2(${j})">Siguiente: ${g} regala 1</button>`))}
 function diezW2(j){G.gf=j;sfx('card');show(frame('podcast',`<p><b>${esc(G.players[j].name)}</b> regala 1 sorbo:</p>`+pick(1))+nb)}
 function v2m(a){const p=cu();if(a){drink(p,2);sfx('cheers');show(frame('podcast',`<p class="ok-t">${esc(p.name)} toma 2.</p>`)+nb)}else{sfx('card');show(frame('podcast',`<p>¡Nadie adivinó! ${esc(p.name)} reparte <b>4</b> sorbos.</p>`+pick(4,void 0,1))+nb)}}
+const kioskBackdrop=()=>`<svg class="kio-interior" viewBox="0 0 360 142" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="360" height="142" fill="#D8B787"/><rect x="14" y="24" width="332" height="94" rx="4" fill="#AA835D"/><rect x="21" y="30" width="318" height="82" rx="2" fill="#78614C"/><path d="M27 60H333M27 91H333" stroke="#D1AD79" stroke-width="4"/><g stroke="#58493C" stroke-width="1.2" stroke-linejoin="round">${Array.from({length:13},(_,i)=>{const x=29+i*24,h=13+i%3*4,c=['#C98665','#D6B77C','#779588','#728BA2','#AE887A'][i%5];return '<rect x="'+x+'" y="'+(58-h)+'" width="15" height="'+h+'" rx="2" fill="'+c+'"/><path d="M'+(x+3)+' '+(54-h/2)+'h9" stroke="#E2C9A6" stroke-width="1"/><rect x="'+(x+2)+'" y="'+(88-h)+'" width="13" height="'+h+'" rx="1.5" fill="'+['#A67563','#D0AC6C','#80968A'][i%3]+'"/>'}).join('')}</g><rect x="12" y="107" width="336" height="12" rx="2" fill="#B38B60" stroke="#69523E" stroke-width="2"/><rect y="119" width="360" height="23" fill="#908178"/><path d="M0 132H360M70 119L64 142M180 119V142M290 119L296 142" stroke="#6D625B" stroke-width="1" opacity=".55"/></svg>`;
 function itemOfferHtml(ctx){const p=G.players[ctx.owner],options=ctx.keys.map((k,i)=>`<button class="btn item-offer" type="button" onclick="kioChoose(${i})">${ITEMS[k].svg(60)}<span><b>${esc(ITEMS[k].n)}</b><small>${esc(ITEMS[k].d)}</small></span></button>`).join('');
- show(frame(ctx.tile,`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span></div><p><b>${esc(p.name)}</b>, elige un ítem.</p><div class="item-offers">${options}</div>`));}
+ show(frame(ctx.tile,`<div class="kio-scene">${kioskBackdrop()}<span class="kio-av">${avx(p,96)}</span></div><p><b>${esc(p.name)}</b>, elige un ítem.</p><div class="item-offers">${options}</div>`));}
 function kiosko(){musicStart('kio');const p=cu();p.items=p.items||[];const first=rnd(KPOOL),second=rnd(KPOOL.filter(k=>k!==first));
  G.kioOffer={owner:G.cur,turn:G.turns,keys:[first,second],chosen:null,tile:'kio'};itemOfferHtml(G.kioOffer);sfx('card')}
 function kioChoose(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn!==G.turns||c.chosen!==null||!Number.isInteger(i)||!c.keys[i])return;
@@ -2740,7 +2751,7 @@ function kioChoose(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn
 function kioReplace(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn!==G.turns||!c.chosen||!Number.isInteger(i)||!p.items[i])return;finishItemOffer(i)}
 function finishItemOffer(replace){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||!c.chosen||c.turn!==G.turns)return;const k=c.chosen,it=ITEMS[k];
  if(replace!==undefined){if(!Number.isInteger(replace)||!p.items[replace])return;p.items.splice(replace,1,k)}else{if(p.items.length>=3)return;p.items.push(k)}
- G.kioOffer=null;window.WachakaSession?.items(G,p);window.WachakaImmersion?.gift(c.owner,it.svg(28));mpEmit('immersion-item',{player:c.owner,key:k});sfx('coin');renderSide();show(frame(c.tile,(c.tile==='bot'&&k==='luca'?botScene('fuercita-win',p):`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div>`)+`<div class="kitem">${it.svg(64)}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span></div></div><p>${esc(p.name)} se queda con el objeto.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`)+nb)}
+ G.kioOffer=null;window.WachakaSession?.items(G,p);window.WachakaImmersion?.gift(c.owner,it.svg(28));mpEmit('immersion-item',{player:c.owner,key:k});sfx('coin');renderSide();show(frame(c.tile,(c.tile==='bot'&&k==='luca'?botScene('fuercita-win',p):`<div class="kio-scene">${kioskBackdrop()}<span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div>`)+`<div class="kitem">${it.svg(64)}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span></div></div><p>${esc(p.name)} se queda con el objeto.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`)+nb)}
 function itemFx(p,key,sub){sub=window.WachakaSession?.text(sub)??sub;mpEmit('item',{name:p.name,key,sub});const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
 /* Los objetos defensivos son del dueño, no del jugador del turno. Los
    objetos de movimiento sólo se usan cuando aún no se tiró el dado. */
@@ -2797,7 +2808,7 @@ function openBoleto(pi,x){if(!turnItemReady(pi,x)||G.players[pi].items[x]!=='bol
 function boletoCancel(){if(!G.boletoCtx)return;G.boletoCtx=null;turnUI()}
 async function boletoMove(step){const c=G.boletoCtx,p=G.players[c?.pi];if(!c||!p||G.cur!==c.pi||G.turns!==c.turn||G.busy||p.items[c.x]!=='boleto'||![-1,1].includes(step))return;
  G.boletoCtx=null;G.busy=1;p.items.splice(c.x,1);itemFx(p,'boleto',step>0?'Avanza una casilla':'Retrocede una casilla');show(frame('kio',`<div class="kitem">${ITEMS.boleto.svg(56)}<div><b>Boleto de micro</b><span>${step>0?'Avanza':'Retrocede'} una casilla</span></div></div>`));renderSide();
- const from=p.pos;trailDot(from,PCOL[c.pi%8]);p.pos=(from+step+MAP.length)%MAP.length;placeAll(c.pi);mpEmit('hop',{player:c.pi,from,to:p.pos});mpLast.board=JSON.stringify(mpBoard());sfx('hop');stepFx(p.pos);await sl(520);landFx(p.pos);resolve(MAP[p.pos]);}
+ const from=p.pos;trailDot(from,PCOL[c.pi%8]);p.pos=(from+step+MAP.length)%MAP.length;placeAll(c.pi,480,from);mpEmit('hop',{player:c.pi,from,to:p.pos,ms:480});mpLast.board=JSON.stringify(mpBoard());sfx('hop');stepFx(p.pos);await sl(520);landFx(p.pos);resolve(MAP[p.pos]);}
 /* Hook del dado: sólo aparece si queda un comodín. El callback hace la
    segunda animación, pero aún no desplaza la ficha. */
 async function itemRollGate(d,reroll){const p=cu(),i=p.items?.indexOf('comodin');if(!Number.isInteger(i)||i<0)return d;const game=G,turn=G.turns;
@@ -2833,7 +2844,7 @@ async function usePase(pi,x){
  renderSide();$('#c'+route.target)?.classList.add('dest');
  for(let j=0;j<route.d;j++){
   const from=p.pos;trailDot(from,PCOL[pi%8]);p.pos=(from+route.step+MAP.length)%MAP.length;
-  placeAll(pi);mpEmit('hop',{player:pi,from,to:p.pos});mpLast.board=JSON.stringify(mpBoard());sfx('hop',j);stepFx(p.pos);await sl(520);
+  placeAll(pi,480,from);mpEmit('hop',{player:pi,from,to:p.pos,ms:480});mpLast.board=JSON.stringify(mpBoard());sfx('hop',j);stepFx(p.pos);await sl(520);
  }
  await sl(200);landFx(p.pos);resolve('bot');
 }
@@ -3133,8 +3144,12 @@ function afterWin(i){G.gf=i;sfx('card');show(frame('after',`<p><b>${esc(G.player
 function activatePig(i){const p=G.players[i];if(!itemReady(i,-1,'chancho'))return say('El chancho no se puede activar ahora.');p.joker--;p.pigOn=true;G.pigQ.push(i);refreshTk(i);renderSide();sfx('oink');say(`¡${p.name} infló al chancho! Al cerrar el evento decide quién toma 2`,3200)}
 function pigPrompt(){const p=G.players[G.pigQ[0]];show(frame('pig',`<p><b>¡Chancho inflado!</b> ${esc(p.name)} decide quién toma <b>2</b>.</p><div class="pks">${G.players.map((q,j)=>`<button type="button" class="pk" onclick="pigPick(${j})" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span></button>`).join('')}</div>`));sfx('card')}
 function pigPick(j){const i=G.pigQ.shift(),p=G.players[i];p.pigOn=false;refreshTk(i);G.why='Chancho inflado';drink(G.players[j],2);sfx('cheers');say(`${G.players[j].name} toma 2`);nextTurn()}
-function resolve(t){const p=cu(),nm=esc(p.name);G.busy=0;G.why=(TY[t]||TY.rey).n;
- if(['bot','podcast','kio'].includes(t)){window.WachakaImmersion?.visit(t,G.cur);mpEmit('immersion-visit',{kind:t,player:G.cur});}
+async function resolve(t){const p=cu(),nm=esc(p.name);G.busy=0;G.why=(TY[t]||TY.rey).n;
+ if(['bot','podcast','kio'].includes(t)){
+  const game=G,idx=G.cur,turn=G.turns,shown=window.WachakaImmersion?.visit(t,idx);
+  mpEmit('immersion-visit',{kind:t,player:idx});
+  if(shown&&t!=='podcast'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){G.busy=1;await sl(1050);if(G!==game||G.cur!==idx||G.turns!==turn||G.ended)return;G.busy=0;}
+ }
  if(t==='start'){drinkAll(1);show(frame(t,`<p>${nm} cayó exactamente en la Salida. Todos toman <b>1 sorbo</b>.</p>`)+nb);autoTurn(1900);return;}
  if(t==='rey')return drawCard();
  if(t==='podcast')return podcast();
@@ -3400,7 +3415,7 @@ function mpReplay(row){
    }
    case 'hop':{
     const p=G?.players[d.player];if(!p||!Number.isInteger(d.to)||d.to<0||d.to>=NC)break;
-    trailDot(p.pos,PCOL[d.player%8]);p.pos=d.to;placeAll(d.player,Number.isFinite(d.ms)?Math.max(150,Math.min(480,d.ms)):480);stepFx(p.pos);focusCell();break;
+    trailDot(p.pos,PCOL[d.player%8]);p.pos=d.to;placeAll(d.player,Number.isFinite(d.ms)?Math.max(150,Math.min(480,d.ms)):480,Number.isInteger(d.from)?d.from:null);stepFx(p.pos);focusCell();break;
    }
    case 'land':if(G&&Number.isInteger(d.cell)&&d.cell>=0&&d.cell<NC)landFx(d.cell);break;
    case 'avatar':if(G?.players[d.player])jumpTo(d.player);break;
@@ -3466,8 +3481,8 @@ renderRoster();draw();
 </script>
 <script src="./seating.js?v=4"></script>
 <script src="./session.js?v=1"></script>
-<script src="./immersion.js?v=1"></script>
-<script src="./immersion-random.js?v=1"></script>
+<script src="./immersion.js?v=2"></script>
+<script src="./immersion-random.js?v=2"></script>
 <script src="./probable.js?v=1"></script>
 <script src="./impostor.js?v=2"></script>
 <script src="./moon-arcade.js?v=5"></script>

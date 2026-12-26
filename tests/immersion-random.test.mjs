@@ -13,11 +13,11 @@ vm.runInNewContext(source,sandbox);const A=window.WachakaAmbient;
 function tick(){let [id,t]=[...tasks].sort((a,b)=>a[1].when-b[1].when)[0];tasks.delete(id);now=t.when;t.f();}
 assert.equal(tasks.size,1);
 const seen=[];for(let i=0;i<14;i++){tick();assert.equal(clip.children.length,1);assert.equal(tasks.size,1);let k=clip.children[0].class.split(' ').pop().slice(3);seen.push(k);assert(clip.children[0].innerHTML.length>100);tick();assert.equal(clip.children.length,0);assert.equal(tasks.size,1);}
-assert.equal(new Set(seen.slice(0,7)).size,7);assert.equal(new Set(seen.slice(7)).size,7);assert.notEqual(seen[6],seen[7]);
+assert.deepEqual(seen,Array(14).fill("palomas"));assert.equal(A.kinds.length,1);assert.equal(A.art("perro",false),"");
 tick();doc.hidden=true;events.visibilitychange();assert.equal(clip.children.length,0);assert.equal(tasks.size,0);
 doc.hidden=false;events.visibilitychange();assert.equal(tasks.size,1);tick();assert.equal(clip.children.length,1);
 const prior=clip;prior.isConnected=false;clip=makeClip();portrait=true;observed();assert.equal(prior.children.length,0);assert.equal(tasks.size,1);tick();assert.equal(clip.children.length,1);
 motion.matches=true;motionEvents.change();assert.equal(clip.children.length,0);assert.equal(tasks.size,0);
 motion.matches=false;motionEvents.change();assert.equal(tasks.size,1);game.hidden=true;observed();assert.equal(tasks.size,0);game.hidden=false;observed();assert.equal(tasks.size,1);winEvents.pagehide();assert.equal(tasks.size,0);
 for(const k of A.kinds){for(const p of [false,true]){const markup=A.art(k,p);assert(markup.length>90);assert.equal((markup.match(/<g(?:\s|>)/g)||[]).length,(markup.match(/<\/g>/g)||[]).length);assert(!/id=|<script|onclick|NaN|undefined/.test(markup));}}
-console.log('PASS: 7 escenas, dos orientaciones, rotación sin repeticiones, temporizador único, reconstrucción, pestaña/lobby oculto, movimiento reducido y pagehide.');
+console.log('PASS: solo palomas, dos orientaciones, frecuencia ocasional, temporizador único, reconstrucción, pestaña/lobby oculto, movimiento reducido y pagehide.');

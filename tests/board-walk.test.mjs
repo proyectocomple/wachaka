@@ -1,0 +1,24 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+const index=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const css=fs.readFileSync(new URL('../animations.css',import.meta.url),'utf8');
+const code=index.slice(index.indexOf('const tokenWalkTimers='),index.indexOf('/* =====================================================================',index.indexOf('const tokenWalkTimers=')));
+let reduce=false,flushes=0,seq=0,timers=new Map();
+function token(){const classes=new Set();return {dataset:{},style:{setProperty(k,v){this[k]=v}},classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k),toggle(k,b){b?classes.add(k):classes.delete(k)}},getBoundingClientRect(){assert.equal(this.classList.contains('hop'),false);flushes++}}}
+const a=token(),b=token(),G={players:[{pos:0},{pos:2}],cur:0};
+const sandbox={G,NC:4,matchMedia:()=>({matches:reduce}),cellXY:i=>[[0,0],[90,0],[90,90],[0,90]][i],$:id=>id==='#tk0'?a:id==='#tk1'?b:null,cu:()=>G.players[0],document:{querySelectorAll:()=>[]},syncStatus(){},mpCapture(){},setTimeout(fn,ms){timers.set(++seq,{fn,ms});return seq},clearTimeout(id){timers.delete(id)}};
+vm.runInNewContext(code,sandbox);
+sandbox.placeAll();assert.equal(a.dataset.tile,'0');assert(!a.classList.contains('hop'));
+G.players[0].pos=1;sandbox.placeAll(0,300,0);
+assert.equal(a.style['--fx'],1);assert.equal(a.style['--hop-ms'],'300ms');assert.equal(a.style.transitionDuration,'300ms');assert(a.classList.contains('hop'));assert(!b.classList.contains('hop'));assert.equal(timers.size,1);
+sandbox.placeAll();assert(a.classList.contains('hop'));assert.equal(a.style.transitionDuration,'300ms');
+G.players[0].pos=0;sandbox.placeAll(0,465,1);
+assert.equal(a.style['--fx'],-1);assert.equal(a.style['--hop-ms'],'465ms');assert.equal(timers.size,1);assert.equal(flushes,2);
+const t=[...timers.values()][0];assert.equal(t.ms,481);t.fn();timers.clear();assert(!a.classList.contains('hop'));
+reduce=true;G.players[0].pos=3;sandbox.placeAll(0,300,0);assert(!a.classList.contains('hop'));assert.equal(a.style.transitionDuration,'0ms');assert.equal(timers.size,0);
+assert.match(css,/#sv \.tk\.hop \.puppet\{animation:wa-board-walk var\(--hop-ms,480ms\)/);
+assert.match(css,/@keyframes wa-board-walk\{[\s\S]*22%\{transform:translateY\(-13px\)[\s\S]*74%\{transform:translateY\(-14px\)/);
+assert.match(index,/placeAll\(d\.player,[^;]+d\.from[^;]+\);stepFx/);
+assert.match(index,/placeAll\(index,ms-25,from\);mpEmit\('hop'/);
+console.log('PASS: caminata real en cada salto, reinicio fiable en SVG, dirección, duración local/remota, estados durante movimiento, limpieza y movimiento reducido.');

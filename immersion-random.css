@@ -1,30 +1,8 @@
-/* Sorpresas ambientales: un grupo pequeño, animaciones finitas y discretas. */
+/* Bandada ocasional, sin alterar el resto de la ciudad. */
 #sv .wa-random{pointer-events:none;animation:wa-ambient var(--wa-time) linear both}
-#sv .wa-cross,#sv .wa-follow{animation:wa-cross var(--wa-time) linear both;transform-origin:0 0}
-#sv .wa-follow{animation-timing-function:ease-in-out}
-#sv .wa-cross .wa-body,#sv .wa-follow .wa-body,#sv .wa-cat .wa-body{animation:wa-step .32s ease-in-out infinite alternate}
-#sv .wa-tail{animation:wa-tail .55s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:right center}
-#sv .wa-cat>g .wa-tail{transform-origin:right center}
-#sv .wa-cat-walk{animation:wa-cat var(--wa-time) ease-in-out both}
 #sv .wa-fly{animation:wa-fly 3.9s cubic-bezier(.24,.4,.3,1) var(--wa-d) both}
-#sv .wa-vendor{animation:wa-vendor var(--wa-time) ease-in-out both}
-#sv .wa-taxi{animation:wa-taxi var(--wa-time) ease-in-out both;transform-origin:0 0}
-#sv .wa-pass-a{animation:wa-pass-a var(--wa-time) ease-in-out both}
-#sv .wa-pass-b{animation:wa-pass-b var(--wa-time) ease-in-out both}
-#sv .wa-cheer{animation:wa-cheer 1.3s ease-in-out var(--wa-d) 4 both;transform-origin:0 0}
-#sv .wa-spark{animation:wa-spark 2.3s ease-out var(--wa-d) 2 both}
-#sv .wa-firework{opacity:.8}
-#sv .wa-second .wa-spark{animation-delay:calc(var(--wa-d) + 700ms);animation-iteration-count:1}
+#sv .wa-wing{transform-box:fill-box;transform-origin:center;animation:wa-flap .24s ease-in-out infinite alternate}
 @keyframes wa-ambient{0%,100%{opacity:0}9%,87%{opacity:1}}
-@keyframes wa-cross{from{transform:translateX(0)}to{transform:translateX(var(--wa-dx))}}
-@keyframes wa-step{from{transform:translateY(0)}to{transform:translateY(-1.2px)}}
-@keyframes wa-tail{from{transform:rotate(-8deg)}to{transform:rotate(12deg)}}
-@keyframes wa-cat{0%{transform:translateX(0)}36%,64%{transform:translateX(calc(var(--wa-dx)*.48))}100%{transform:translateX(var(--wa-dx))}}
 @keyframes wa-fly{0%,20%{transform:translate(0,0);opacity:1}38%{transform:translate(-5px,-27px) rotate(-10deg)}100%{transform:translate(var(--wa-x),var(--wa-y)) rotate(-18deg);opacity:0}}
-@keyframes wa-vendor{0%{transform:translateX(-38px)}27%,73%{transform:translateX(0)}100%{transform:translateX(45px)}}
-@keyframes wa-taxi{0%{transform:translateX(var(--wa-dx));opacity:0}8%{opacity:1}26%,70%{transform:translateX(0);opacity:1}100%{transform:translateX(calc(var(--wa-dx)*-1));opacity:0}}
-@keyframes wa-pass-a{0%,26%{opacity:0;transform:translate(3px,-6px)}33%{opacity:1}70%,100%{transform:translate(-29px,31px);opacity:1}}
-@keyframes wa-pass-b{0%,26%{opacity:1;transform:translate(35px,27px)}55%,100%{opacity:0;transform:translate(4px,-3px)}}
-@keyframes wa-cheer{0%,100%{transform:translateY(0)}27%{transform:translateY(-6px)}45%{transform:translateY(0)}70%{transform:translateY(-3px)}}
-@keyframes wa-spark{0%{transform:translate(0,0) scale(.3);opacity:0}17%{opacity:.95}66%{opacity:.85}100%{transform:translate(var(--wa-x),var(--wa-y)) scale(1.1);opacity:0}}
+@keyframes wa-flap{from{transform:scaleY(.4)}to{transform:scaleY(1.35)}}
 @media(prefers-reduced-motion:reduce){#sv .wa-random{display:none!important}}

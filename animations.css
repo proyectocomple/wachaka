@@ -26,7 +26,21 @@
  100%{transform:none}
 }
 /* Board: compact impact, less distortion, fade instead of blooming light.
-   Token position and jump duration continue to be owned by placeAll/WAAPI. */
+   Token position and step duration are owned by placeAll on host and guest. */
+/* Two visible steps per tile, rather than sliding in a single short jump.
+   Override the idle animation only while the token is walking. */
+#sv .tk.hop{transition-timing-function:linear}
+#sv .tk.hop .puppet{animation:wa-board-walk var(--hop-ms,480ms) linear both;transform-box:fill-box;transform-origin:50% 100%}
+#sv .tk.hop .shd{animation:wa-board-shadow var(--hop-ms,480ms) linear both;transform-box:fill-box;transform-origin:center}
+@keyframes wa-board-walk{
+ 0%{transform:rotate(-7deg) scale(1.06,.94)}
+ 22%{transform:translateY(-13px) rotate(-4deg) scale(.97,1.06)}
+ 50%{transform:rotate(7deg) scale(1.06,.94)}
+ 74%{transform:translateY(-14px) rotate(4deg) scale(.97,1.06)}
+ 92%{transform:scale(1.045,.955)}
+ 100%{transform:none}
+}
+@keyframes wa-board-shadow{0%,50%,100%{transform:scale(1);opacity:.28}22%,74%{transform:scale(.72);opacity:.14}}
 #sv .cell.step{animation:wa-cell-step .30s var(--wa-out)}
 #sv .cell.land{animation:wa-cell-land .65s var(--wa-out)}
 #sv .fxg .ring{stroke-width:3.5;animation:wa-ring .70s var(--wa-out) forwards}
@@ -51,7 +65,8 @@
 #game:not(.moon-active) #bx .ev:not(:has(.bbt,.sc9,.fx9)){animation:wa-panel .38s var(--wa-out) both}
 #game #bx .ev::before,#game #bx .ucard::after{display:none}
 #bx .ev .pcard,#bx .ev .ucard{transform-origin:50% 54%;backface-visibility:hidden;animation:wa-card .75s var(--wa-out) both}
-#bx .ev .pcard{animation-duration:.85s;animation-delay:.2s}
+#bx .ev .pcard{animation:pcflip .85s var(--wa-out) .2s both}
+#bx .ev .ucard{animation:unoFlip .75s var(--wa-out) both}
 @keyframes wa-panel{0%{opacity:0;transform:translateY(8px) scale(.988)}100%{opacity:1;transform:none}}
 @keyframes wa-card{
  0%{opacity:0;transform:perspective(700px) translateY(-10px) rotateY(-78deg) scale(.91)}
@@ -81,6 +96,9 @@
 #bx .kitem svg{animation:wa-item .6s var(--wa-out) .3s both}
 #bx .item-offer,#game .itm,#bx .item-targets .btn{transition:transform .16s var(--wa-out),background-color .14s ease,border-color .14s ease}
 #bx .item-offer:active:not(:disabled),#game .itm:active:not(:disabled),#bx .item-targets .btn:active:not(:disabled){transform:scale(.95)}
+#bx .kio-scene .kio-interior{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#bx .kio-scene::before{animation:wa-kio-awning .48s var(--wa-out) both;transform-origin:top}
+@keyframes wa-kio-awning{0%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
 #bx .kio-scene .kio-av{animation:wa-kio-hop 1.4s var(--wa-soft) infinite}
 #bx .kio-scene .kio-loot{animation:wa-kio-drop .9s var(--wa-out) both;filter:drop-shadow(0 2px 0 #3c353044)}
 @keyframes wa-item{0%{transform:translateY(7px) rotate(-7deg) scale(.85);opacity:0}60%{transform:translateY(-2px) rotate(2deg) scale(1.035);opacity:1}100%{transform:none;opacity:1}}
@@ -115,11 +133,12 @@
  #game #bx .ev:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.ok-p:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.bad-s:not(:has(.bbt,.sc9,.fx9)),
  #bx .ev .pcard,#bx .ev .ucard,#bx .ok-t,.turnbar.in,.tb-pop,.sip.bump,
  #bx .pkw .pk.on .gc,#bx .pkw .pk.on .beer-icons svg,#bx .pkw .pk.on .beer-num,#bx .kitem svg,
- #bx .kio-scene .kio-av,#bx .kio-scene .kio-loot,#rls li.new,#bx .prob-result,#bx .imp-result,
+ #bx .kio-scene::before,#bx .kio-scene .kio-av,#bx .kio-scene .kio-loot,#rls li.new,#bx .prob-result,#bx .imp-result,
  #bx .prob-winner,#bx .prob-result-track>i,#bx .imp-role,#game.moon-active #bx .moon-heading{animation:none!important}
  #sv .fxg,.jump-dot,.conf{visibility:hidden}
  #sv .pill{animation:wa-location-out .1s linear 1.4s forwards}
  #sv .tk{transition:none!important}
+ #sv .tk.hop .puppet,#sv .tk.hop .shd{animation:none!important}
  #bx .item-offer,#game .itm,#bx .item-targets .btn,#bx .prob-char{transition:none!important}
  #bx .item-offer:active,#game .itm:active,#bx .item-targets .btn:active,#bx .prob-candidate.on .prob-char{transform:none}
 }

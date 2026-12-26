@@ -27,15 +27,15 @@ for(const portrait of [false,true]){
  for(const k of ['bot','podcast','kio']){
   const to=I.sceneTarget(k,portrait);assert(to.x>=90&&to.x<=b.w-90&&to.y>=90&&to.y<=b.h-90);
   const frames=I.travelFrames({x:45,y:78},to,k);assert.equal(frames.length,9);assert.equal(frames[0].transform,frames.at(-1).transform);assert(frames.every(f=>!(/NaN|undefined/.test(f.transform))));
-  const art=I.sceneArt(k,portrait,to);assert(!/NaN|undefined/.test(art));if(k==='bot')assert.match(art,/imm-door/);if(k==='podcast')assert.match(art,/imm-mic-wave/);
+  const art=I.sceneArt(k,portrait,to);assert(!/NaN|undefined/.test(art));if(k!=='podcast'){assert.match(art,/imm-door/);assert.equal(to.x,to.doorX+20);assert.equal(to.y,to.doorY+56);const walk=I.shopFrames({x:45,y:78},to);assert.equal(walk[4].opacity,0);assert.equal(walk[5].opacity,0);assert.equal(walk.at(-1).transform,walk[0].transform);}if(k==='podcast')assert.match(art,/imm-mic-wave/);
  }
 }
 assert.equal(I.sceneTarget('rey',true),null);assert.equal(I.travelFrames(null,{x:1,y:1},'bot').length,0);
 assert.equal(I.decorate(),true);assert.equal(I.decorate(),true);
 assert.equal(I.visit('rey',0),false);assert.equal(I.visit('kio',9),false);
-assert(I.visit('kio',0));assert.equal(tk.style.transform,'translate(45px,78px)');assert(tk.classes.has('imm-travelling'));assert.equal(anims.filter(a=>a.node===tk).length,1);
-assert(I.gift(0,'<svg viewBox="0 0 28 28"><circle r="4"/></svg>'));await new Promise(r=>setTimeout(r,740));
+assert(I.visit('kio',0));assert.equal(tk.style.transform,'translate(45px,78px)');assert(tk.classes.has('imm-travelling'));assert.equal(anims.filter(a=>a.node===tk).length,0);assert(tk.classes.has('imm-shop-visit'));assert.equal(anims.filter(a=>a.node.attrs.class==='imm-visitor').length,1);
+assert(I.gift(0,'<svg viewBox="0 0 28 28"><circle r="4"/></svg>'));await new Promise(r=>setTimeout(r,1100));
 assert(all.some(n=>n.attrs.class==='imm-loot'));assert(all.some(n=>n.attrs.class==='imm-expression'));
-assert(I.react(0,'frustration'));I.clear();assert(!tk.classes.has('imm-travelling'));assert.equal(tk.style.transform,'translate(45px,78px)');assert(anims.every(a=>a.cancelled));assert(all.filter(n=>['imm-expression','imm-loot','imm-marks'].includes(n.attrs.class)).every(n=>n.removed));
+assert(I.react(0,'frustration'));I.clear();assert(!tk.classes.has('imm-travelling'));assert(!tk.classes.has('imm-shop-visit'));assert.equal(tk.style.transform,'translate(45px,78px)');assert(anims.every(a=>a.cancelled));assert(all.filter(n=>['imm-expression','imm-loot','imm-marks'].includes(n.attrs.class)).every(n=>n.removed));
 reduce=true;const count=anims.length;assert(I.visit('bot',0));assert.equal(anims.length,count);I.clear();
 console.log('PASS: barrio vivo, dos geometrías, viaje y regreso sin estado, ítem entregado, expresiones, limpieza y movimiento reducido.');
