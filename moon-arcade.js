@@ -6,7 +6,7 @@
  // A deterministic, per-player simulation. Traffic and coins are generated
  // from the same round seed, but each device simulates its own body locally.
  // The host replays timestamped steering changes to validate the score.
- const COLS=5,DX=104,CX=112,Y0=126,DY=74,TRAVEL=2360,STEP_MS=20,SPEED=215;
+ const COLS=5,DX=104,CX=112,Y0=126,DY=74,TRAVEL=2360,STEP_MS=20,HOP_MS=180;
  const mx=x=>CX+x*DX,my=y=>Y0+y*DY;
  const keys={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]};
  function rng(seed){let a=seed>>>0;return ()=>((a=Math.imul(a,1664525)+1013904223>>>0)/4294967296);}
@@ -21,19 +21,26 @@
   for(let t=800;t<duration-1400;t+=1800)coins.push({at:t,x:Math.floor(random()*COLS),y:Math.floor(random()*3)});
   const value={obs,coins};if(courses.size>=6)courses.delete(courses.keys().next().value);courses.set(key,value);return value;
  }
- const startPerson=i=>({x:mx((i+2)%COLS),y:my(1+i%2),dx:0,dy:0,score:0,fx:-2000,kind:'',stun:0,hits:0,collected:[],passed:[],t:0,walk:0});
+ const startPerson=i=>({x:mx((i+2)%COLS),y:my(1+i%2),dx:0,dy:0,col:(i+2)%COLS,row:1+i%2,jump:null,axis:0,score:0,fx:-2000,kind:'',stun:0,hits:0,collected:[],passed:[],t:0,walk:0});
  const obstacleY=(o,t)=>-42+(t-o.at)/TRAVEL*430;
  const active=(o,t)=>t>=o.at&&t<=o.at+TRAVEL;
- const publicPerson=p=>({x:round(p.x),y:round(p.y),dx:p.dx,dy:p.dy,score:p.score,fx:p.fx,kind:p.kind,stun:p.stun,hits:p.hits,collected:p.collected.slice(),walk:round(p.walk)});
+ const publicPerson=p=>({x:round(p.x),y:round(p.y),dx:p.dx,dy:p.dy,score:p.score,fx:p.fx,kind:p.kind,stun:p.stun,hits:p.hits,collected:p.collected.slice(),walk:round(p.walk),hop:p.jump?round(Math.sin(Math.PI*clamp((p.t-p.jump.at)/HOP_MS,0,1))*9):0});
  function steer(a){
   if(a?.k==='steer'&&Array.isArray(a.v)&&a.v.length===2&&a.v.every(x=>Number.isInteger(x)&&Math.abs(x)<=1))return a.v.slice();
   return keys[a?.k]?.slice()||null;
  }
  function integrate(p,dt,t,c){
-  if(t>=p.stun){
-   const norm=Math.hypot(p.dx,p.dy)||1,ox=p.x,oy=p.y;
-   p.x=clamp(p.x+p.dx/norm*SPEED*dt/1000,76,564);p.y=clamp(p.y+p.dy/norm*SPEED*dt/1000,99,296);
-   p.walk+=Math.hypot(p.x-ox,p.y-oy);
+  // Each directional press commits exactly one adjacent cell. Holding
+  // repeats at a fixed cadence; releasing never leaves the avatar between tiles.
+  if(p.jump&&t>=p.jump.at+HOP_MS){p.x=mx(p.col);p.y=my(p.row);p.jump=null;}
+  if(!p.jump&&t>=p.stun&&(p.dx||p.dy)){
+   let dx=p.dx,dy=p.dy;if(dx&&dy){if(p.axis++%2)dx=0;else dy=0;}
+   let col=clamp(p.col+dx,0,COLS-1),row=clamp(p.row+dy,0,2);
+   if(col===p.col&&row===p.row&&p.dx&&p.dy){col=clamp(p.col+p.dx,0,COLS-1);row=clamp(p.row+p.dy,0,2);}
+   if(col!==p.col||row!==p.row){p.jump={x:p.x,y:p.y,at:t-dt};p.col=col;p.row=row;}
+  }
+  if(p.jump){const u=clamp((t-p.jump.at)/HOP_MS,0,1),ease=u*u*(3-2*u),ox=p.x,oy=p.y;
+   p.x=p.jump.x+(mx(p.col)-p.jump.x)*ease;p.y=p.jump.y+(my(p.row)-p.jump.y)*ease;p.walk+=Math.hypot(p.x-ox,p.y-oy);
   }
   for(let j=0;j<c.obs.length;j++){
    const o=c.obs[j];if(p.passed.includes(j)||!active(o,t))continue;const by=obstacleY(o,t);
@@ -68,39 +75,39 @@
   return true;
  }
  function state(seed,duration,n){return {seed,duration,...course(seed,duration),p:Array.from({length:n},(_,i)=>startPerson(i)),logs:Array.from({length:n},()=>[])};}
+ const grid=()=>Array.from({length:15},(_,j)=>{const x=j%5,y=Math.floor(j/5);return `<rect x="${mx(x)-DX/2+2}" y="${my(y)-DY/2+2}" width="${DX-4}" height="${DY-4}" rx="7" fill="${(x+y)%2?'#354d55':'#405960'}" stroke="#80948d" stroke-opacity=".50" stroke-width="1.4"/><circle cx="${mx(x)}" cy="${my(y)+26}" r="2" fill="#b0c2bb" opacity=".45"/>`;}).join('');
  const bus=(o,t)=>{
   const x=mx(o.lane),y=obstacleY(o,t),c=o.color;
   return `<g transform="translate(${round(x)} ${round(y)})"><ellipse cy="4" rx="25" ry="34" fill="#152731" opacity=".32"/><rect x="-18" y="-32" width="36" height="62" rx="7" fill="${c}" stroke="#1b2830" stroke-width="2.5"/><rect x="-14" y="-27" width="28" height="17" rx="4" fill="#c9dedc"/><path d="M-14-4h28v22h-28z" fill="#283f4a" opacity=".65"/><path d="M-11 0v14M0 0v14M11 0v14" stroke="#c4dada" stroke-width="5"/><path d="M-17 23h34" stroke="#e8d9a8" stroke-width="4"/><circle cx="-12" cy="26" r="3" fill="#fff0b9"/><circle cx="12" cy="26" r="3" fill="#fff0b9"/><path d="M-22-19v14m44-14v14M-22 9v13m44-13v13" stroke="#162832" stroke-width="5" stroke-linecap="round"/></g>`;
  };
  M.micro={
-  title:'Micro en puerto',hint:'Mantén las flechas pulsadas, esquiva las micros y junta monedas. Puedes moverte en diagonal.',duration:26000,min:2,team:false,
+  title:'Micro en puerto',hint:'Salta de casilla en casilla con las flechas. Esquiva las micros y recoge monedas.',duration:26000,min:2,team:false,
   init(ctx){return state(Math.floor(ctx.random()*4294967296),ctx.duration,ctx.n);},
   input(s,i,a,t){return addSteer(s,i,a,t);},
   tick(s,t){for(let i=0;i<s.p.length;i++)advance(s.p[i],t,s,s.logs[i]);},
   snapshot(s,t){return {seed:s.seed,t,p:s.p.map(publicPerson)};},
   localInit(v,ctx,i){const s=state(v.seed,ctx.duration,ctx.n);return {s,i};},
   localInput(l,a,t){return addSteer(l.s,l.i,a,t);},
-  localView(l,v,t){advance(l.s.p[l.i],t,l.s,l.s.logs[l.i]);const p=l.s.p[l.i],out={...v,p:v.p.slice()},display=publicPerson(p),log=l.s.logs[l.i],current=log.at(-1),d=current?.at<=t?current.dir:[p.dx,p.dy],remain=Math.max(0,t-Math.max(p.t,current?.at??0));
-   if(t>=p.stun){const n=Math.hypot(...d)||1;display.x=round(clamp(p.x+d[0]/n*SPEED*remain/1000,76,564));display.y=round(clamp(p.y+d[1]/n*SPEED*remain/1000,99,296));display.dx=d[0];display.dy=d[1];display.walk=p.walk+Math.hypot(display.x-p.x,display.y-p.y);}
-   out.p[l.i]=display;return out;},
+  localView(l,v,t){advance(l.s.p[l.i],t,l.s,l.s.logs[l.i]);const out={...v,p:v.p.slice()};out.p[l.i]=publicPerson(l.s.p[l.i]);return out;},
   scores(s){return s.p.map(p=>p.score);},
-  controls(v,i,H){const p=v.p[i];return `<div class="moon-micro-info"><b>${p?.score||0} pts</b><span>${p?.stun>H.t?'¡Cuidado!':'Mantén las flechas · esquiva'}</span></div><div class="moon-dpad" aria-label="Mover personaje">${H.btn('↑','up')}${H.btn('←','left')}${H.btn('↓','down')}${H.btn('→','right')}</div>`;},
+  controls(v,i,H){const p=v.p[i];return `<div class="moon-micro-info"><b>${p?.score||0} pts</b><span>${p?.stun>H.t?'¡Cuidado!':'Flechas · una casilla por salto'}</span></div><div class="moon-dpad" aria-label="Mover personaje">${H.btn('↑','up')}${H.btn('←','left')}${H.btn('↓','down')}${H.btn('→','right')}</div>`;},
   paint(art,v,t,H){
    const seed=v.seed,c=course(seed,H.duration||26000),self=H.self??-1;
    if(!art._micro||art._micro.seed!==seed||art._micro.self!==self||!art.querySelector('.micro-scene')){
     const obs=c.obs.map((o,j)=>bus(o,o.at).replace('<g transform=',`<g data-bus="${j}" transform=`)).join('');
     const coins=c.coins.map((coin,j)=>`<g data-coin="${j}" transform="translate(${mx(coin.x)} ${my(coin.y)-15})"><circle r="13" fill="#f5ce53" stroke="#866329" stroke-width="2"/><circle r="9" fill="none" stroke="#fff1a0" stroke-width="1.5"/><path d="M0-6v12" stroke="#866329" stroke-width="2.5" stroke-linecap="round"/></g>`).join('');
-    const players=v.p.map((p,i)=>{const col=H.colors[i],mine=i===self;return `<g data-runner="${i}"><ellipse cy="23" rx="16" ry="5" fill="#162831" opacity=".65"/><ellipse cy="23" rx="20" ry="7" fill="none" stroke="${col}" stroke-width="${mine?3:1.5}"/><g class="runner-body">${H.avatar(i,0,22,mine?57:51)}</g><text y="36" text-anchor="middle" fill="${col}" font-size="10" font-weight="900" stroke="#20313a" stroke-width="1.4" paint-order="stroke">${mine?'TÚ':safeName(H,i)}</text><text class="runner-fx" x="14" y="-25" font-size="16" stroke="#213238" stroke-width="2" paint-order="stroke" font-weight="900"></text></g>`;}).join('');
+    const players=v.p.map((p,i)=>{const col=H.colors[i],mine=i===self;return `<g data-runner="${i}" opacity="${self>=0&&!mine?.46:1}"><ellipse cy="23" rx="16" ry="5" fill="#162831" opacity=".65"/><ellipse cy="23" rx="20" ry="7" fill="none" stroke="${col}" stroke-width="${mine?3:1.5}"/><g class="runner-body">${H.avatar(i,0,22,mine?57:51)}</g><text y="36" text-anchor="middle" fill="${col}" font-size="10" font-weight="900" stroke="#20313a" stroke-width="1.4" paint-order="stroke">${mine?'TÚ':safeName(H,i)}</text><text class="runner-fx" x="14" y="-25" font-size="16" stroke="#213238" stroke-width="2" paint-order="stroke" font-weight="900"></text></g>`;}).join('');
     const width=Math.min(90,620/H.n),scores=v.p.map((p,i)=>{const x=10+i*width;return `<rect x="${x}" y="343" width="${width-4}" height="15" rx="5" fill="#132832"/><circle cx="${x+7}" cy="350.5" r="3" fill="${H.colors[i]}"/><text data-runner-score="${i}" x="${x+13}" y="354" font-size="10" font-weight="900" fill="#f4ecdd"></text>`;}).join('');
-    art.innerHTML=`<g class="micro-scene"><defs><clipPath id="moon-road-clip"><rect x="52" y="39" width="536" height="302" rx="9"/></clipPath></defs><rect width="640" height="360" rx="13" fill="#1a3039"/><rect x="52" y="39" width="536" height="302" rx="9" fill="#354c55"/><path d="M55 40V340M585 40V340" stroke="#e6c778" stroke-width="5"/><g clip-path="url(#moon-road-clip)"><g class="micro-stripes" stroke="#d5decc" stroke-opacity=".36" stroke-width="2" stroke-dasharray="18 12">${Array.from({length:4},(_,i)=>`<path d="M${mx(i)+DX/2} 35V380"/>`).join('')}</g>${Array.from({length:3},(_,y)=>`<path d="M58 ${my(y)+32}H582" stroke="#273e47" stroke-width="2" opacity=".6"/>`).join('')}${obs}${coins}${players}</g><text x="12" y="21" fill="#f4d582" font-size="15" font-weight="900">PUERTO · ESQUIVA</text>${scores}</g>`;
-    art._micro={seed,self,buses:[...art.querySelectorAll('[data-bus]')],coins:[...art.querySelectorAll('[data-coin]')],runners:[...art.querySelectorAll('[data-runner]')].map(e=>({e,body:e.querySelector('.runner-body'),fx:e.querySelector('.runner-fx')})),scores:[...art.querySelectorAll('[data-runner-score]')],stripes:art.querySelector('.micro-stripes')};
+    art.innerHTML=`<g class="micro-scene"><defs><clipPath id="moon-road-clip"><rect x="52" y="39" width="536" height="302" rx="9"/></clipPath></defs><rect width="640" height="360" rx="13" fill="#1a3039"/><rect x="52" y="39" width="536" height="302" rx="9" fill="#354c55"/><path d="M55 40V340M585 40V340" stroke="#e6c778" stroke-width="5"/><g clip-path="url(#moon-road-clip)"><g class="micro-stripes"></g>${grid()}${obs}${coins}${players}</g><text x="12" y="21" fill="#f4d582" font-size="15" font-weight="900">PUERTO · ESQUIVA</text>${scores}</g>`;
+    if(self>=0){const mine=art.querySelector('[data-runner="'+self+'"]');mine?.parentNode.appendChild(mine);}
+    art._micro={seed,self,buses:[...art.querySelectorAll('[data-bus]')],coins:[...art.querySelectorAll('[data-coin]')],runners:[...art.querySelectorAll('[data-runner]')].sort((a,b)=>Number(a.getAttribute('data-runner'))-Number(b.getAttribute('data-runner'))).map(e=>({e,body:e.querySelector('.runner-body'),fx:e.querySelector('.runner-fx')})),scores:[...art.querySelectorAll('[data-runner-score]')],stripes:art.querySelector('.micro-stripes')};
    }
    const r=art._micro,set=(e,k,val)=>{val=String(val);if(e.getAttribute(k)!==val)e.setAttribute(k,val);},show=(e,on)=>set(e,'display',on?'':'none');
-   set(r.stripes,'stroke-dashoffset',round(-(t/12)%30));
+
    for(let j=0;j<r.buses.length;j++){const o=c.obs[j],e=r.buses[j],on=active(o,t);show(e,on);if(on)set(e,'transform',`translate(${mx(o.lane)} ${round(obstacleY(o,t))})`);}
    for(let j=0;j<r.coins.length;j++){const coin=c.coins[j],e=r.coins[j],on=t>=coin.at&&t<coin.at+1550&&!(self>=0&&v.p[self]?.collected.includes(j));show(e,on);if(on)set(e,'transform',`translate(${mx(coin.x)} ${my(coin.y)-15}) scale(${round(.9+.1*Math.sin(t/110))})`);}
    for(let i=0;i<v.p.length;i++){
-    const p=v.p[i],{e,body,fx}=r.runners[i],stun=t<p.stun,bob=stun?0:Math.abs(Math.sin(p.walk/13))*3,lean=stun?-6:p.dx*5;
+    const p=v.p[i],{e,body,fx}=r.runners[i],stun=t<p.stun,bob=p.hop||0,lean=stun?-6:p.hop?p.dx*5:0;
     set(e,'transform',`translate(${round(p.x)} ${round(p.y)})`);set(body,'transform',`translate(0 ${round(-bob)}) rotate(${lean} 0 22)`);set(body,'opacity',stun?.72:1);
     const flash=t-p.fx>=0&&t-p.fx<700;show(fx,flash);if(flash){const label=p.kind==='hit'?'−8':'+6';if(fx.textContent!==label)fx.textContent=label;set(fx,'fill',p.kind==='hit'?'#ffaf91':'#ffda69');set(fx,'y',round(-25-(t-p.fx)/45));}
     const text=String(H.players[i]?.name||'').slice(0,5)+' '+p.score;if(r.scores[i].textContent!==text)r.scores[i].textContent=text;
@@ -109,14 +116,13 @@
   render(v,t,H){
    const self=H.self??-1,c=course(v.seed,H.duration||26000);
    let a=`<defs><clipPath id="moon-road-clip"><rect x="52" y="39" width="536" height="302" rx="9"/></clipPath></defs><rect width="640" height="360" rx="13" fill="#1a3039"/><rect x="52" y="39" width="536" height="302" rx="9" fill="#354c55"/><path d="M55 40V340M585 40V340" stroke="#e6c778" stroke-width="5"/><g clip-path="url(#moon-road-clip)">`;
-   for(let i=0;i<COLS-1;i++)a+=`<path d="M${mx(i)+DX/2} ${40+(t/12)%30}V370" stroke="#d5decc" stroke-opacity=".36" stroke-width="2" stroke-dasharray="18 12"/>`;
-   for(let y=0;y<3;y++)a+=`<path d="M58 ${my(y)+32}H582" stroke="#273e47" stroke-width="2" opacity=".6"/>`;
+   a+=grid();
    for(const o of c.obs)if(active(o,t))a+=bus(o,t);
    for(let j=0;j<c.coins.length;j++){const coin=c.coins[j];if(t<coin.at||t>=coin.at+1550||(self>=0&&v.p[self]?.collected.includes(j)))continue;const x=mx(coin.x),y=my(coin.y);a+=`<g transform="translate(${x} ${y-15}) scale(${.9+.1*Math.sin(t/110)})"><circle r="13" fill="#f5ce53" stroke="#866329" stroke-width="2"/><circle r="9" fill="none" stroke="#fff1a0" stroke-width="1.5"/><path d="M0-6v12" stroke="#866329" stroke-width="2.5" stroke-linecap="round"/></g>`;}
    // Stable player order and no lane/group offset snaps. Local avatar is
    // drawn at its continuous coordinates, remote avatars are interpolated.
    for(let i=0;i<v.p.length;i++){
-    const p=v.p[i],x=p.x,y=p.y,col=H.colors[i],mine=i===self,flash=t-p.fx>=0&&t-p.fx<700,stun=t<p.stun,bob=stun?0:Math.abs(Math.sin(p.walk/13))*3,lean=stun?-6:p.dx*5;
+    const p=v.p[i],x=p.x,y=p.y,col=H.colors[i],mine=i===self,flash=t-p.fx>=0&&t-p.fx<700,stun=t<p.stun,bob=p.hop||0,lean=stun?-6:p.hop?p.dx*5:0;
     a+=`<ellipse cx="${round(x)}" cy="${round(y+23)}" rx="16" ry="5" fill="#162831" opacity=".65"/><ellipse cx="${round(x)}" cy="${round(y+23)}" rx="20" ry="7" fill="none" stroke="${col}" stroke-width="${mine?3:1.5}"/><g transform="rotate(${lean} ${x} ${y+22})" opacity="${stun?.72:1}">${H.avatar(i,x,y+22-bob,mine?57:51)}</g><text x="${round(x)}" y="${round(y+36)}" text-anchor="middle" fill="${col}" font-size="10" font-weight="900" stroke="#20313a" stroke-width="1.4" paint-order="stroke">${mine?'TÚ':safeName(H,i)}</text>`;
     if(flash)a+=`<text x="${round(x+14)}" y="${round(y-25-(t-p.fx)/45)}" fill="${p.kind==='hit'?'#ffaf91':'#ffda69'}" font-size="16" stroke="#213238" stroke-width="2" paint-order="stroke" font-weight="900">${p.kind==='hit'?'−8':'+6'}</text>`;
    }
@@ -145,13 +151,21 @@
   scores(s,ctx){return s.p.map(p=>p.x+(p.done===null?0:Math.max(1,Math.round((ctx.duration-p.done)/100))));},
   controls(v,i,H){const green=v.sig&&Number.isFinite(H.t)?signalAt(v,H.t).c:v.signal.c;return `<p class="moon-light ${green?'green':'red'}">${green?'🟢 VERDE · AVANZA':'🔴 ROJO · NO TOQUES'}</p>`+H.btn('¡AVANZAR!','go',undefined,v.p?.[i]?.done!=null);},
   render(v,t,H){
-   const n=H.n,lh=255/n,green=Boolean(v.sig?signalAt(v,t).c:v.signal?.c);let a=`<defs><linearGradient id="race-bg" x2="0" y2="1"><stop stop-color="#2f4b57"/><stop offset="1" stop-color="#1b3039"/></linearGradient><pattern id="race-check" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#e8dfbd"/><path d="M0 0h4v4H0zM4 4h4v4H4z" fill="#364653"/></pattern></defs><rect width="640" height="360" rx="13" fill="url(#race-bg)"/><path d="M0 53L94 16 173 45 253 20 340 53 420 20 510 42 590 18 640 47V60H0Z" fill="#355266"/><rect x="10" y="8" width="620" height="46" rx="9" fill="${green?'#356953':'#833F43'}" stroke="${green?'#8BBE8E':'#E5A493'}" stroke-width="1.4"/><circle cx="34" cy="31" r="12" fill="${green?'#C3E7AB':'#F09786'}"/><text x="320" y="29" fill="#FFF4DF" font-size="19" text-anchor="middle" font-weight="900">${green?'¡VERDE!':'¡ROJO!'}</text><text x="320" y="44" fill="#FFF4DF" font-size="11" text-anchor="middle" font-weight="700">${green?'TOCA PARA AVANZAR':'NO TOQUES'}</text><rect x="585" y="15" width="28" height="32" rx="5" fill="#1A2730"/><circle cx="599" cy="24" r="5" fill="${green?'#573F42':'#F08C79'}"/><circle cx="599" cy="38" r="5" fill="${green?'#AEE9A4':'#365449'}"/>`;
-   for(let i=0;i<n;i++){
-    const p=v.p[i],top=61+i*lh,y=top+lh-3,color=H.colors[i]||'#F0AD58',hh=clamp(lh*.86,24,53),px=128+((p.prev??p.x)+(p.x-(p.prev??p.x))*clamp((t-p.fx)/100,0,1))/finish*447,flash=t-p.fx>=0&&t-p.fx<440;
-    a+=`<rect x="8" y="${round(top)}" width="624" height="${round(lh-2)}" rx="5" fill="${i%2?'#263d48':'#304e55'}"/><path d="M120 ${round(y)}H576" stroke="#63828A" stroke-width="1" stroke-dasharray="10 10"/><rect x="13" y="${round(top+4)}" width="4" height="${round(lh-10)}" rx="2" fill="${color}"/><text x="24" y="${round(top+lh*.59)}" font-weight="800" font-size="${n>6?10:12}" fill="#F4E6D9">${safeName(H,i)}</text><rect x="128" y="${round(y-2)}" width="${round(p.x/finish*447)}" height="2.5" rx="1" fill="${color}" opacity=".65"/><ellipse cx="${round(px)}" cy="${round(y)}" rx="${round(hh*.28)}" ry="3" fill="#152930" opacity=".6"/>${H.avatar(i,px,y-(flash&&p.good?Math.max(0,(1-(t-p.fx)/440)*4):0),hh)}<rect x="583" y="${round(top+4)}" width="43" height="${round(lh-10)}" rx="5" fill="#192C37"/><text x="604" y="${round(top+lh*.62)}" fill="${color}" font-size="12" text-anchor="middle" font-weight="900">${p.done!==null?'✓':Math.round(p.x/4)+'%'}</text>`;
-    if(flash&&!p.good)a+=`<text x="${round(px+17)}" y="${round(top+12)}" font-size="11" font-weight="900" fill="#F7B7A5">−10</text>`;
+   const n=H.n,self=H.self??-1,green=Boolean(v.sig?signalAt(v,t).c:v.signal?.c),base=254,start=65,end=569,phase=v.sig?signalAt(v,t):v.signal;
+   const pos=p=>start+((p.prev??p.x)+(p.x-(p.prev??p.x))*clamp((t-p.fx)/110,0,1))/finish*(end-start);
+   let a=`<defs><linearGradient id="race-bg" x2="0" y2="1"><stop stop-color="#526675"/><stop offset="1" stop-color="#243945"/></linearGradient><pattern id="race-check" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#e8dfbd"/><path d="M0 0h6v6H0zM6 6h6v6H6z" fill="#364653"/></pattern></defs><rect width="640" height="360" rx="13" fill="url(#race-bg)"/><path d="M0 145L83 99 151 135 220 104 290 146 390 105 450 134 535 100 640 137V195H0Z" fill="#384c5c"/><g fill="#2d424d"><path d="M10 139V88h38v51M49 139V104h28v35M490 142V88h38v54M535 142V103h42v39M581 145V93h54v52"/></g><rect x="18" y="82" width="604" height="76" rx="12" fill="#182b35" opacity=".7"/><rect x="18" y="82" width="604" height="76" rx="12" fill="none" stroke="#9dab9e" stroke-opacity=".4"/><g transform="translate(38 93)"><rect width="57" height="54" rx="10" fill="#203137" stroke="#121f26" stroke-width="3"/><circle cx="28" cy="15" r="10" fill="${green?'#4d3d42':'#ff9a87'}"/><circle cx="28" cy="39" r="10" fill="${green?'#b5e99a':'#36564a'}"/></g><text x="117" y="113" font-size="26" fill="${green?'#c2edac':'#ffb09d'}" font-weight="900">${green?'¡VERDE!':'¡ROJO!'}</text><text x="119" y="136" font-size="13" fill="#e4e9db" font-weight="800">${green?'AVANZA A TOQUES':'QUÉDATE QUIETO'}</text><rect x="10" y="184" width="620" height="92" rx="10" fill="#41575b"/><path d="M12 189H628M12 271H628" stroke="#c0c296" stroke-width="3"/><path d="M20 254H620" stroke="#e9e2b7" stroke-width="1" stroke-dasharray="11 9" opacity=".45"/><path d="M${start} 185V275" stroke="#e4cc8a" stroke-width="3"/><rect x="${end-5}" y="185" width="12" height="90" fill="url(#race-check)"/><text x="${start}" y="178" fill="#eae3bc" font-size="11" font-weight="900" text-anchor="middle">SALIDA</text><text x="${end}" y="178" fill="#eae3bc" font-size="11" font-weight="900" text-anchor="middle">META</text>`;
+   const order=Array.from({length:n},(_,i)=>i).sort((i,j)=>(i===self?1:j===self?-1:0)||v.p[i].x-v.p[j].x||i-j);
+   for(const i of order){const p=v.p[i],px=pos(p),mine=i===self,ghost=self>=0&&!mine,flash=t-p.fx>=0&&t-p.fx<380,color=H.colors[i]||'#f0ad58',hop=flash&&p.good?Math.sin(Math.PI*clamp((t-p.fx)/180,0,1))*6:0;
+    a+=`<g data-racer="${i}" opacity="${ghost?.36:self<0?.72:1}"><ellipse cx="${round(px)}" cy="${base+3}" rx="${mine?21:16}" ry="5" fill="#172b33"/><ellipse cx="${round(px)}" cy="${base+3}" rx="${mine?23:18}" ry="6" stroke="${color}" stroke-width="${mine?3:1.8}" fill="none"/>${H.avatar(i,px,base-hop,mine?84:70)}</g>`;
+    if(mine){a+=`<text x="${round(px)}" y="${base+19}" text-anchor="middle" fill="${color}" stroke="#28353b" stroke-width="2" paint-order="stroke" font-size="12" font-weight="900">TÚ</text>`;if(flash&&!p.good)a+=`<text x="${round(px+21)}" y="${base-75}" fill="#ffb49e" font-size="17" font-weight="900" stroke="#2b3039" stroke-width="2" paint-order="stroke">−10</text>`;}
    }
-   return a+`<path d="M120 60V316" stroke="#E4CC8A" stroke-width="2" stroke-dasharray="5 4" opacity=".65"/><rect x="571" y="60" width="8" height="256" fill="url(#race-check)"/><rect x="8" y="325" width="624" height="27" rx="6" fill="#142833"/><text x="320" y="343" fill="#DCE8D9" font-weight="800" text-anchor="middle" font-size="12">VERDE: +5 · ROJO: −10 · LLEGA A LA META</text>`;
+   // Separate compact progress strip: every player stays identifiable even
+   // when all eight avatars overlap at exactly the same point.
+   a+=`<rect x="23" y="289" width="594" height="9" rx="4.5" fill="#162a36"/>`;
+   for(let i=0;i<n;i++){const p=v.p[i],x=29+p.x/finish*582,cy=293+((i%3)-1)*4;a+=`<circle cx="${round(x)}" cy="${cy}" r="${i===self?5:3.5}" fill="${H.colors[i]}" stroke="#192a31" stroke-width="1.4"/>`;}
+   const cols=Math.min(4,n),ww=620/cols;
+   v.p.forEach((p,i)=>{const x=10+(i%cols)*ww,y=307+Math.floor(i/cols)*22,co=H.colors[i]||'#e4cc8a';a+=`<rect x="${x}" y="${y}" width="${ww-5}" height="19" rx="6" fill="${i===self?'#536064':'#21343e'}"/><circle cx="${x+10}" cy="${y+9.5}" r="4" fill="${co}"/><text x="${x+19}" y="${y+13}" font-size="11" font-weight="800" fill="#f6eede">${i===self?'TÚ':safeName(H,i)}</text><text x="${x+ww-13}" y="${y+13}" text-anchor="end" font-size="11" font-weight="900" fill="${co}">${p.done!==null?'✓':Math.round(p.x/4)+'%'}</text>`;});
+   return a;
   }
  };
 })();

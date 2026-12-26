@@ -180,3 +180,22 @@ body:has(#game.moon-active) .jump-clone,body:has(#game.moon-active) .jump-dot{di
  #game.moon-active #bx .moon-dpad{width:min(100%,330px);max-width:none;grid-template-rows:repeat(2,minmax(74px,1fr));gap:8px}
  #game.moon-active #bx .moon-dpad .moon-btn{min-height:74px}
 }
+
+/* Luna II: clean shared lane, tactile grid and a real board-token entrance. */
+#game.moon-active #tk{transition:none}
+#game.moon-entering #moon-arena{pointer-events:none}
+#game.moon-entering #bx .moon-wait{font-weight:900;letter-spacing:.04em}
+#bx .moon-dpad .moon-btn{background:#ebc365;border:2px solid #3b3533;border-radius:15px;box-shadow:0 4px 0 #342e32}
+#bx .moon-dpad .moon-btn.moon-pressed{background:#e3ae41;box-shadow:0 1px 0 #342e32}
+#bx .moon-odd-grid .moon-btn{border-radius:16px;overflow:hidden}
+#bx .moon-odd-grid .moon-btn small{letter-spacing:.12em;font-size:10px}
+#bx .moon-odd-grid .moon-btn:not(:disabled):active{background:#f3d992}
+#bx .moon-draw-controller{gap:9px}
+#bx .moon-draw-controller [data-moon-draw]{outline:none;border:2px solid #aa8a60;box-shadow:0 3px 0 #684f36;user-select:none}
+@media(max-width:700px){
+ #game.moon-cropped.moon-drawing-self #bcol{display:none}
+ #game.moon-cropped.moon-drawing-self #bx [data-moon-draw]{max-width:none;min-height:0;aspect-ratio:478/229}
+ #game.moon-active[data-moon-mode="semaforo"] #bx .moon-light{font-size:16px;padding:12px}
+ #game.moon-active[data-moon-mode="semaforo"] #bx .moon-light+.moon-btn{min-height:110px;font-size:27px}
+ #game.moon-cropped.moon-drawing-self #bx .moon-draw-tools .moon-btn{min-height:53px}
+}

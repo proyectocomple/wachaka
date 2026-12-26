@@ -54,7 +54,7 @@
   }).join('');
  }
  let arena=null,arenaLast='',lastLocalStroke=-Infinity;
- function removeArena(){const sv=q('#sv');if(sv?.dataset.moonView){sv.setAttribute('viewBox',sv.dataset.moonView);delete sv.dataset.moonView;}q('#moon-arena')?.remove();q('#game')?.classList.remove('moon-active','moon-cropped','moon-entering');if(q('#game'))delete q('#game').dataset.moonMode;arena=null;arenaLast='';stopHold(false);}
+ function removeArena(){const sv=q('#sv');if(sv?.dataset.moonView){sv.setAttribute('viewBox',sv.dataset.moonView);delete sv.dataset.moonView;}q('#moon-arena')?.remove();q('#game')?.classList.remove('moon-active','moon-cropped','moon-entering','moon-drawing-self');if(q('#game'))delete q('#game').dataset.moonMode;arena=null;arenaLast='';stopHold(false);}
  function ensureArena(r){
   const sv=q('#sv');if(!sv)return null;
   // Keep the real board coordinate system when we crop the phone viewport.
@@ -101,12 +101,21 @@
    ack:r.lastBatch.slice(),scores:r.scores||null,winners:r.winners||[],gifts:r.gifts||{},teamResult:r.teamResult||null,result:r.resultText||null};
  }
  function introArt(r,t){
-  const H=HFor(r,-1),p=clamp((t+4200)/1250,0,1),eased=p*p*(3-2*p),count=Math.max(1,Math.ceil(-t/1000));
-  let out='<defs><linearGradient id="moon-intro-bg" x2="1" y2="1"><stop stop-color="#29223e"/><stop offset="1" stop-color="#182a3f"/></linearGradient></defs><rect width="640" height="360" rx="14" fill="url(#moon-intro-bg)"/><circle cx="535" cy="63" r="36" fill="#F4E1A0" opacity=".8"/><path d="M0 260Q160 220 320 260T640 260V360H0Z" fill="#323647"/><path d="M15 296H625" stroke="#f4e1a0" stroke-opacity=".25" stroke-width="2" stroke-dasharray="16 12"/>';
-  const name=ht(modes[r.mode].title);
-  out+=`<text x="320" y="72" fill="#F5DEA1" text-anchor="middle" font-size="13" font-weight="900" letter-spacing="3">LUNA · MINIJUEGO</text><text x="320" y="108" font-family="var(--d)" font-size="31" fill="#FFF6DA" text-anchor="middle" font-weight="900">${name}</text><circle cx="320" cy="164" r="34" fill="#E6B544" stroke="#201d29" stroke-width="3"/><text x="320" y="176" font-family="var(--d)" font-size="34" fill="#211c27" text-anchor="middle" font-weight="900">${count}</text>`;
-  r.players.forEach((_,i)=>{const n=r.players.length,x=48+i*(544/Math.max(1,n-1)),from=arena?._entries?.[i]||[320,180],xx=from[0]+(x-from[0])*eased,y=from[1]+(293-from[1])*eased-Math.sin(Math.PI*p)*68;out+=`<ellipse cx="${x}" cy="297" rx="20" ry="6" fill="#0F1323" opacity=".6"/>${H.avatar(i,n===1?320:xx,y,(from[2]||100)*(1-eased)+(n>5?70:86)*eased)}<text x="${n===1?320:x}" y="321" fill="#F7ECE2" font-size="12" text-anchor="middle" font-weight="800">${H.name(i)}</text>`;});
-  return out;
+  const H=HFor(r,-1),reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches,elapsed=t+4200,
+   fade=clamp(elapsed/350,0,1),count=Math.min(3,Math.max(1,Math.ceil(-t/1000))),counting=t>=-3000;
+  let out=`<defs><linearGradient id="moon-intro-bg" x2="1" y2="1"><stop stop-color="#35304b"/><stop offset="1" stop-color="#192c3e"/></linearGradient></defs><g opacity="${fade}"><rect width="640" height="360" rx="14" fill="url(#moon-intro-bg)"/><circle cx="543" cy="66" r="36" fill="#f4e1a0" opacity=".8"/><circle cx="556" cy="57" r="15" fill="#f1cc78" opacity=".36"/><g fill="#e6d2a4" opacity=".55"><circle cx="61" cy="41" r="2"/><circle cx="145" cy="81" r="1.8"/><circle cx="440" cy="26" r="2.2"/><circle cx="598" cy="122" r="1.7"/></g><path d="M0 263Q160 223 320 263T640 263V360H0Z" fill="#34374a"/><path d="M15 298H625" stroke="#f4e1a0" stroke-opacity=".27" stroke-width="2" stroke-dasharray="13 10"/><text x="320" y="51" fill="#f5dea1" text-anchor="middle" font-size="12" font-weight="900" letter-spacing="3">LUNA · MINIJUEGO</text><text x="320" y="91" font-family="var(--d)" font-size="32" fill="#fff6da" text-anchor="middle" font-weight="900">${ht(modes[r.mode].title)}</text>`;
+  if(counting){const pulse=1+(!reduced?.10*Math.max(0,1-((3000+t)%1000)/300):0);out+=`<g transform="translate(320 161) scale(${pulse})"><circle r="35" fill="#e6b544" stroke="#201d29" stroke-width="3"/><circle r="29" fill="none" stroke="#fff0bd" stroke-opacity=".45" stroke-width="1.5"/><text y="12" font-family="var(--d)" font-size="35" fill="#211c27" text-anchor="middle" font-weight="900">${count}</text></g>`;}
+  else out+='<text x="320" y="159" fill="#f7dca6" font-size="20" font-weight="900" text-anchor="middle">¡A LA ARENA!</text>';
+  out+='</g>';
+  r.players.forEach((_,i)=>{
+   const n=r.players.length,x=n===1?320:48+i*(544/Math.max(1,n-1)),from=arena?._entries?.[i]||[320,180,100],y0=293,delay=120+i*45,age=elapsed-delay,p=reduced?1:clamp((age-100)/1020,0,1),ease=p*p*(3-2*p),rise=Math.sin(Math.PI*p)*96,
+    xx=from[0]+(x-from[0])*ease,ground=from[1]+(y0-from[1])*ease,y=ground-rise,
+    size=(from[2]||100)*(1-ease)+(n>5?70:86)*ease,windup=reduced?0:Math.sin(Math.PI*clamp(age/100,0,1))*.12,land=reduced?0:Math.sin(Math.PI*clamp((age-1120)/200,0,1))*.17,
+    tilt=reduced?0:Math.sin(2*Math.PI*p)*clamp((x-from[0])/60,-12,12),dust=clamp((age-1120)/280,0,1),landed=age>=1120;
+   out+=`<ellipse cx="${fmt(xx)}" cy="${fmt(ground+2)}" rx="${fmt(20-8*Math.sin(Math.PI*p))}" ry="5" fill="#151826" opacity="${.55-.30*Math.sin(Math.PI*p)}"/><g transform="translate(${fmt(xx)} ${fmt(y)}) rotate(${fmt(tilt)}) scale(${(1+windup+land).toFixed(3)} ${(1-windup-land).toFixed(3)})">${H.avatar(i,0,0,size)}</g>`;
+   if(landed&&dust<1&&!reduced)out+=`<ellipse cx="${x}" cy="297" rx="${20+dust*18}" ry="${5+dust*4}" stroke="#f5d998" stroke-width="2" fill="none" opacity="${1-dust}"/><g fill="#eacb91" opacity="${1-dust}"><circle cx="${x-16-dust*18}" cy="${293-dust*11}" r="2.5"/><circle cx="${x+16+dust*18}" cy="${293-dust*9}" r="2.5"/></g>`;
+   if(landed||reduced)out+=`<text x="${x}" y="321" fill="#f7ece2" font-size="${n>6?10:12}" text-anchor="middle" font-weight="800">${ht(String(r.players[i].name).slice(0,n>6?8:11))}</text>`;
+  });return out;
  }
  function resultArt(r){
   const H=HFor(r,-1),ordered=(r.scores||[]).map((score,i)=>({i,score})).sort((a,b)=>b.score-a.score||a.i-b.i);
@@ -198,6 +207,7 @@
    const template=document.createElement('template');template.innerHTML=`<div class="moon-local" data-private data-moon-player="${i}">${content}</div>`;mpPatchChildren(s,template.content,false);lastControl=stable;
    const inp=s.querySelector('[data-moon-guess]');if(inp&&inp!==oldInput&&draft)inp.value=draft;
   }
+  if(r.mode==='dibujo'){q('#game')?.classList.toggle('moon-drawing-self',i>=0&&r.v?.drawer===i&&r.phase==='play');}else q('#game')?.classList.remove('moon-drawing-self');
   if(r.mode==='dibujo')paintDrawing(predictedView(r,guest?guestTime(performance.now()):Math.max(0,performance.now()-r.start)),s);
  }
  function paintDrawing(v,s){
@@ -206,7 +216,7 @@
   const c=canvas.getContext('2d');if(!c)return;
   // Los trazos locales en curso no se borran hasta recibir su instantánea.
   if(pointer?.canvas===canvas||performance.now()-lastLocalStroke<420)return;
-  c.clearRect(0,0,canvas.width,canvas.height);c.strokeStyle='#2b2838';c.lineWidth=3;c.lineCap='round';c.lineJoin='round';c.beginPath();
+  c.clearRect(0,0,canvas.width,canvas.height);c.strokeStyle='#2b2838';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';c.beginPath();
   for(const p of points){if(!Array.isArray(p)||p.length<2)continue;const x=p[0]/1000*canvas.width,y=p[1]/1000*canvas.height;if(p[2]){c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else c.lineTo(x,y)}
   c.stroke();
  }
@@ -310,7 +320,7 @@
  function acknowledge(f){const a=f.ack?.[playerIx()];if(Number.isSafeInteger(a)&&a>ackSerial&&a<=serial){ackSerial=a;lastAckAt=performance.now();queue=queue.filter(x=>x.seq>a);}}
  function guestLoop(now){
   guestRAF=null;const r=remote;if(!r||!validRoot(r))return;
-  if(now-lastPaint>=(r.mode==='micro'?15:32)){lastPaint=now;const t=guestTime(now);renderArena(r,t);if(t>=r.duration&&r.phase==='play')stopHold(false);}
+  if(now-lastPaint>=(r.mode==='micro'||r.phase==='intro'?15:32)){lastPaint=now;const t=guestTime(now);renderArena(r,t);if(t>=r.duration&&r.phase==='play')stopHold(false);}
   if(now-lastControlPaint>=33){lastControlPaint=now;paintControls(r,true);}
   if(['intro','play'].includes(r.phase))guestRAF=requestAnimationFrame(guestLoop);
  }
@@ -410,18 +420,22 @@
  document.addEventListener('keydown',e=>{const k=keyDir[e.key];if(k&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&steeringActive()){e.preventDefault();directionKeys.add(k);updateSteer();return;}if(e.key==='Enter'&&e.target.matches?.('[data-moon-guess]')){e.preventDefault();const b=slot()?.querySelector('[data-moon-input="guess"]');b?.click()}});
  document.addEventListener('keyup',e=>{const k=keyDir[e.key];if(k&&directionKeys.delete(k)){e.preventDefault();updateSteer();}});
  const point=(canvas,e,begin)=>{const r=canvas.getBoundingClientRect();return [Math.round(clamp((e.clientX-r.left)/r.width*1000,0,1000)),Math.round(clamp((e.clientY-r.top)/r.height*1000,0,1000)),begin?1:0];};
- function stroke(e,begin){
+ function stroke(e,begin,ending=false){
   const canvas=begin?e.target.closest?.('canvas[data-moon-draw]'):pointer?.canvas;if(!canvas||!canvas.closest('#bx [data-moon-slot]'))return;
   const r=guest?remote:round,i=guest?playerIx():localIndex;if(!r||r.phase!=='play'||i<0)return;
-  if(begin){pointer={canvas,id:e.pointerId,last:0};canvas.setPointerCapture?.(e.pointerId);}else if(pointer.id!==e.pointerId)return;
-  e.preventDefault();const now=performance.now();if(!begin&&now-pointer.last<45)return;pointer.last=now;lastLocalStroke=now;
-  const p=point(canvas,e,begin),c=canvas.getContext('2d');if(c){const x=p[0]/1000*canvas.width,y=p[1]/1000*canvas.height;c.strokeStyle='#2b2838';c.lineWidth=3;c.lineCap='round';if(begin){c.beginPath();c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else c.lineTo(x,y);c.stroke();}
-  queueAction({k:'stroke',v:p},i);
+  if(begin){pointer={canvas,id:e.pointerId,last:0,sent:null,drawn:null};try{canvas.setPointerCapture?.(e.pointerId)}catch{}}else if(pointer.id!==e.pointerId)return;
+  e.preventDefault();const now=performance.now(),p=point(canvas,e,begin);lastLocalStroke=now;
+  const c=canvas.getContext('2d');if(c){const samples=!begin&&!ending&&e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e];c.strokeStyle='#2b2838';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+   for(const sample of samples){const q=point(canvas,sample,begin),x=q[0]/1000*canvas.width,y=q[1]/1000*canvas.height,prev=pointer.drawn;c.beginPath();if(begin||!prev){c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else{c.moveTo(prev[0],prev[1]);c.lineTo(x,y);}c.stroke();pointer.drawn=[x,y];}
+  }
+  // Native pointer movement renders at device refresh; only sample the
+  // network trajectory at a bounded rate, including the final endpoint.
+  if(begin||((ending||now-pointer.last>=48)&&(!pointer.sent||Math.hypot(p[0]-pointer.sent[0],p[1]-pointer.sent[1])>=4))){pointer.last=now;pointer.sent=p;queueAction({k:'stroke',v:p},i);}
  }
  document.addEventListener('pointerdown',e=>stroke(e,true),{passive:false});
  document.addEventListener('pointermove',e=>{if(pointer)stroke(e,false)},{passive:false});
  window.addEventListener('resize',()=>requestAnimationFrame(()=>{const r=guest?remote:round;if(r&&validRoot(r)){const t=guest?guestTime(performance.now()):clamp(performance.now()-r.start,-4200,r.duration);renderArena(r,t);}}));
- document.addEventListener('pointerup',()=>{pointer=null});document.addEventListener('pointercancel',()=>{pointer=null});
+ document.addEventListener('pointerup',e=>{if(pointer?.id===e.pointerId){stroke(e,false,true);pointer=null;}},{passive:false});document.addEventListener('pointercancel',e=>{if(pointer?.id===e.pointerId)pointer=null;});
  window.WachakaMoon={modes,ranking,teamResult,validateInput,inputWindow,canPlay,start,dispatch,renderGuest,receiveFrame,afterPublicHTML,hostSceneChanged,guestClick:handleClick,
   enableHost(c){host=c},enableGuest(c){guest=c},stop(){clearHostRound();clearGuest();host=null;guest=null;early.clear();}};
 })();
