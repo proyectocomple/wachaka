@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script src="./motion.js?v=1"></script>
 <title>Wachaka · El juego de carrete</title>
 <meta name="claude:search" content="Juego de beber chileno tipo juego de mesa con tablero de 26 casillas en una calle con paradero, kiosco y botillería. Los jugadores arman su personaje, tiran el dado y cumplen retos, cartas y reglas. Estilo cartoon con trazo grueso; parecido a un juego de carrete o de tablero.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -167,9 +168,19 @@ dialog h3{margin:0 0 4px;font:700 22px var(--d)}
 dialog p{margin:0 0 12px;color:var(--mu)}
 dialog textarea{width:100%;min-height:96px;padding:10px 12px;border:2.5px solid var(--ln);border-radius:12px;background:var(--s2);color:var(--tx);font:600 13px/1.3 ui-monospace,monospace;resize:vertical}
 dialog .ft{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
-@media(prefers-reduced-motion:reduce){
-.sc-st circle,.sc-cl,.fl,.sc-glow,#stage .av,.tk .cring,.tk.cu .puppet,.cell.here .hl,.pl.cu .av,.tba .av,.pk.on .av{animation:none!important}
-}
+
+:where(:root[data-motion="reduced"]) .sc-st circle,
+:where(:root[data-motion="reduced"]) .sc-cl,
+:where(:root[data-motion="reduced"]) .fl,
+:where(:root[data-motion="reduced"]) .sc-glow,
+:where(:root[data-motion="reduced"]) #stage .av,
+:where(:root[data-motion="reduced"]) .tk .cring,
+:where(:root[data-motion="reduced"]) .tk.cu .puppet,
+:where(:root[data-motion="reduced"]) .cell.here .hl,
+:where(:root[data-motion="reduced"]) .pl.cu .av,
+:where(:root[data-motion="reduced"]) .tba .av,
+:where(:root[data-motion="reduced"]) .pk.on .av{animation:none!important}
+
 @media(max-width:860px){
 .sub{display:none}
 .top{padding-top:14px}
@@ -541,9 +552,10 @@ button.chp:hover{border-color:var(--ln);background:var(--as)}
 .ifx-c span{max-width:300px;color:var(--mu);font:700 16px var(--f)}
 .ifx-i{animation:none}
 .ifx.ace .ifx-i{animation:none}
-@media(prefers-reduced-motion:reduce){
-.ifx *,.itm.hot{animation-duration:.01s!important}
-}
+
+:where(:root[data-motion="reduced"]) .ifx *,
+:where(:root[data-motion="reduced"]) .itm.hot{animation-duration:.01s!important}
+
 #dbg{width:min(360px,92vw);max-height:72vh;overflow:auto;gap:6px}
 #dbg h5{margin:6px 0 0;font:800 11px var(--f);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
 #dbg .dh{display:flex;justify-content:space-between;align-items:center}
@@ -655,9 +667,9 @@ body[data-screen=game] .logo{font-size:15px;text-shadow:none}
 @media(max-width:700px){
 body[data-screen=game] .logo{font-size:13px}
 }
-@media(prefers-reduced-motion:reduce){
-.lg i{transition:none}
-}
+
+:where(:root[data-motion="reduced"]) .lg i{transition:none}
+
 .bbt .lp-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 .bbt.lp::before{display:none}
 .lp-dash{animation:lpDash .42s linear infinite}
@@ -668,9 +680,9 @@ body[data-screen=game] .logo{font-size:13px}
 .bbt .mug-p::after,.bbt .pato-p::after,.bbt .bbt-av::after{content:"";position:absolute;left:50%;bottom:-3px;width:78%;height:9px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(35,29,34,.34),transparent 70%);z-index:-1;pointer-events:none}
 .bbt .mug-p.ko::after{display:none}
 .bbt .floor-bill svg{display:block}
-@media(prefers-reduced-motion:reduce){
-.lp-dash{animation:none!important}
-}
+
+:where(:root[data-motion="reduced"]) .lp-dash{animation:none!important}
+
 @keyframes potBump{0%,100%{transform:scale(1)}
   21%,46%,71%,96%{transform:scale(1.14,.9)}
   25%,50%,75%,99%{transform:scale(.96,1.08)}
@@ -711,12 +723,16 @@ body[data-screen=game] .logo{font-size:13px}
   14%{opacity:1}
   55%{opacity:1;transform:translate(calc(var(--tx,70px)*.55),-52px) rotate(160deg) scale(1.1)}
   100%{opacity:0;transform:translate(var(--tx,70px),-14px) rotate(300deg) scale(.7)}}
-@media(prefers-reduced-motion:reduce){
-.bbt .pot-plus{display:none}
-.bbt .rb,.bbt .dz i,.bbt .loot{animation:none!important}
-.bbt.fgt .mug-stage,.bbt .fgt-flash{animation:none!important}
-.bbt .fg,.bbt .fw{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
-}
+
+:where(:root[data-motion="reduced"]) .bbt .pot-plus{display:none}
+:where(:root[data-motion="reduced"]) .bbt .rb,
+:where(:root[data-motion="reduced"]) .bbt .dz i,
+:where(:root[data-motion="reduced"]) .bbt .loot{animation:none!important}
+:where(:root[data-motion="reduced"]) .bbt.fgt .mug-stage,
+:where(:root[data-motion="reduced"]) .bbt .fgt-flash{animation:none!important}
+:where(:root[data-motion="reduced"]) .bbt .fg,
+:where(:root[data-motion="reduced"]) .bbt .fw{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+
 .bbt .lp-fg{z-index:8}
 .bbt .lp-mid{z-index:2}
 .bbt.patos .pato-stage{gap:96px}
@@ -830,9 +846,12 @@ body[data-screen=game] .logo{font-size:13px}
 .bbt .brawl b:nth-of-type(3){left:84px;top:-14px;animation-delay:-.33s}
 .bbt .shock{position:absolute;left:50%;bottom:44px;width:30px;height:30px;margin-left:-15px;border:4px solid #FFFDF7;border-radius:50%;opacity:0;z-index:5;pointer-events:none;animation:shockR .55s ease-out 2.95s both}
 .bbt.fgt2 .mug-tag{z-index:7}
-@media(prefers-reduced-motion:reduce){
-.bbt.esc2 *,.bbt.fgt2 *,.bbt.esc2,.bbt.fgt2{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
-}
+
+:where(:root[data-motion="reduced"]) .bbt.esc2 *,
+:where(:root[data-motion="reduced"]) .bbt.fgt2 *,
+:where(:root[data-motion="reduced"]) .bbt.esc2,
+:where(:root[data-motion="reduced"]) .bbt.fgt2{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+
 .bbt.patos .pato-stage{gap:112px}
 .bbt.fgt2 .mug-stage{position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:64px;padding-bottom:14px}
 .bbt.fgt2 .fg2{position:relative;z-index:3;transform-origin:50% 100%}
@@ -1104,11 +1123,14 @@ body[data-screen=game] .logo{font-size:13px}
     height: 52px;
     margin: -26px 0 0 -26px;}
 }
-@media(prefers-reduced-motion:reduce){
-.bbt.fgt2 *,.bbt.esc2 *,.bbt.fgt2,.bbt.esc2{animation-duration: .01s !important;
+
+:where(:root[data-motion="reduced"]) .bbt.fgt2 *,
+:where(:root[data-motion="reduced"]) .bbt.esc2 *,
+:where(:root[data-motion="reduced"]) .bbt.fgt2,
+:where(:root[data-motion="reduced"]) .bbt.esc2{animation-duration: .01s !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;}
-}
+
 .bbt.brl{height:206px}
 @media(max-width:700px){
 .bbt.brl{height:178px}
@@ -1278,11 +1300,17 @@ body[data-screen=game] .logo{font-size:13px}
 @keyframes k30Ds{0%{opacity:.95;translate:0 0;scale:.4}100%{opacity:0;translate:-24px -8px;scale:1.5}}
 .brl .bang{position:absolute;left:-8px;bottom:122px;font:900 36px var(--d);color:#F7CB45;-webkit-text-stroke:2px #231D22;animation:k30Bg .55s ease-out both}
 @keyframes k30Bg{0%{scale:0;opacity:0}30%{scale:1.5;rotate:-10deg;opacity:1}70%{scale:1;opacity:1}100%{scale:1;opacity:0}}
-@media(prefers-reduced-motion:reduce){
-.bbt.brl .stg,.bbt.brl .cl-in,.bbt.brl .cl-in>i,.bbt.brl .sp,.bbt.brl .dst i{animation:none!important}
-.bbt.brl .spl,.bbt.brl .rflash,.bbt.brl .sp{display:none!important}
-.bbt.brl .lm s{animation-duration:1s!important}
-}
+
+:where(:root[data-motion="reduced"]) .bbt.brl .stg,
+:where(:root[data-motion="reduced"]) .bbt.brl .cl-in,
+:where(:root[data-motion="reduced"]) .bbt.brl .cl-in>i,
+:where(:root[data-motion="reduced"]) .bbt.brl .sp,
+:where(:root[data-motion="reduced"]) .bbt.brl .dst i{animation:none!important}
+:where(:root[data-motion="reduced"]) .bbt.brl .spl,
+:where(:root[data-motion="reduced"]) .bbt.brl .rflash,
+:where(:root[data-motion="reduced"]) .bbt.brl .sp{display:none!important}
+:where(:root[data-motion="reduced"]) .bbt.brl .lm s{animation-duration:1s!important}
+
 .brl.ch.ok .pan{animation:k30Pan 3s cubic-bezier(.3,.1,.4,1) .5s both}
 .brl.ok .spl{animation:k30Sl .22s linear infinite,k30SlO 3s linear .5s both}
 .brl .ac.okV{animation:k30OkV 4.8s linear forwards}
@@ -1458,16 +1486,16 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
-<link rel="stylesheet" href="./ui.css?v=39">
-<link rel="stylesheet" href="./seating.css?v=4">
-<link rel="stylesheet" href="./moon.css?v=6">
-<link rel="stylesheet" href="./probable.css?v=1">
+<link rel="stylesheet" href="./ui.css?v=40">
+<link rel="stylesheet" href="./seating.css?v=5">
+<link rel="stylesheet" href="./moon.css?v=7">
+<link rel="stylesheet" href="./probable.css?v=2">
 <link rel="stylesheet" href="./session.css?v=1">
-<link rel="stylesheet" href="./immersion.css?v=3">
-<link rel="stylesheet" href="./gameplay.css?v=1">
-<link rel="stylesheet" href="./animations.css?v=5">
-<link rel="stylesheet" href="./immersion-random.css?v=2">
-<link rel="stylesheet" href="./mobile.css?v=2">
+<link rel="stylesheet" href="./immersion.css?v=4">
+<link rel="stylesheet" href="./gameplay.css?v=2">
+<link rel="stylesheet" href="./animations.css?v=6">
+<link rel="stylesheet" href="./immersion-random.css?v=3">
+<link rel="stylesheet" href="./mobile.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1498,6 +1526,7 @@ body:not([data-screen=game]) #hostB{display:none}
     <svg class="i" aria-hidden="true"><use href="#i-sound" id="snd-i"/></svg>
   </button>
   <button class="ib" id="hostB" type="button" aria-label="Modo Host (tecla H)" title="Modo Host (H)"><svg class="i" aria-hidden="true"><use href="#i-host"/></svg></button>
+  <button class="ib motion-mode" id="motion-mode" type="button" aria-label="Animaciones del juego" title="Animaciones del juego"><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h5m-3-5h5m-5 10h5M13 7l7 5-7 5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span aria-hidden="true">A</span></button>
   <button class="ib" id="th" type="button" aria-label="Cambiar tema claro u oscuro" title="Tema claro / oscuro">
     <svg class="i" aria-hidden="true"><use href="#i-theme"/></svg>
   </button>
@@ -2249,7 +2278,7 @@ function renderHostSeats(){
  window.WachakaSeating.render($('#host-seats'),PL,avx,{interactive:true,selected:seatSelected});
  $('#seat-status').textContent=seatSelected>=0?`Seleccionado: ${PL[seatSelected].name} · derecha: ${PL[(seatSelected+PL.length-1)%PL.length].name} · izquierda: ${PL[(seatSelected+1)%PL.length].name}. Toca otro asiento.`:'Selecciona dos asientos para cambiar su orden.';
 }
-$('#seat-jump').onclick=()=>$('#host-seating').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'});
+$('#seat-jump').onclick=()=>$('#host-seating').scrollIntoView({behavior:(typeof window!=='undefined'&&window.WachakaMotion?window.WachakaMotion.reduced():matchMedia('(prefers-reduced-motion:reduce)').matches)?'auto':'smooth',block:'center'});
 $('#host-seats').addEventListener('click',e=>{
  const b=e.target.closest('button[data-seat]');if(!b||document.body.dataset.role==='player')return;
  const i=Number(b.dataset.seat);if(!Number.isInteger(i)||i<0||i>=PL.length)return;
@@ -2551,7 +2580,7 @@ function moveToken(e,x,y,hopMs,fromPos,reduced,final=false){
  draw(record.started);
 }
 function placeAll(hopIdx=-1,hopMs=480,fromPos=null,final=false){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
- const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const reduce=(typeof window!=='undefined'&&window.WachakaMotion?window.WachakaMotion.reduced():matchMedia('(prefers-reduced-motion:reduce)').matches);
  for(const pos in by){const n=by[pos].length,sp=n<=2?38:n===3?31:25;by[pos].forEach((i,k)=>{const[x,y]=cellXY(+pos),e=$('#tk'+i);if(!e)return;
   const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2,tx=x+45+col*sp,ty=y+78-row*24;
   if(i===hopIdx){
@@ -2575,6 +2604,33 @@ function placeAll(hopIdx=-1,hopMs=480,fromPos=null,final=false){if(!G)return;con
    ===================================================================== */
 const PIPS={1:[[1,1]],2:[[0,0],[2,2]],3:[[0,0],[1,1],[2,2]],4:[[0,0],[2,0],[0,2],[2,2]],5:[[0,0],[2,0],[1,1],[0,2],[2,2]],6:[[0,0],[2,0],[0,1],[2,1],[0,2],[2,2]]};
 const die=n=>`<svg viewBox="0 0 80 84" width="88" height="92" role="img" aria-label="Dado: ${n}"><rect x="5" y="9" width="72" height="72" rx="14" fill="${INK}"/><rect x="3" y="4" width="72" height="72" rx="14" fill="#FFFDF7" stroke="${INK}" stroke-width="3.5"/>${PIPS[n].map(([a,b])=>`<circle cx="${22+a*18}" cy="${21+b*17}" r="6" fill="${INK}"/>`).join('')}</svg>`;
+
+// El dado conserva un contenedor estable y usa su reloj local, no el SVG
+// que se reemplaza en cada cara. También funciona sin animaciones CSS.
+const diceMotions=new WeakMap();
+const diceRollKeys=[[0,0,-8,1.05,.95],[.22,-12,13,.97,1.04],[.46,-2,28,1,1],[.52,0,38,1.06,.94],[.72,-8,64,.98,1.03],[1,0,82,1.05,.95]];
+const diceLandKeys=[[0,-9,-10,.96,1.05],[.16,0,2,1.15,.88],[.42,-4,-3,.98,1.03],[.68,0,1,1.035,.98],[1,0,0,1,1]];
+function diceMotion(el,phase){
+ const old=diceMotions.get(el);if(old)old.stop();
+ const reduce=()=>typeof window!=='undefined'&&window.WachakaMotion?window.WachakaMotion.reduced():matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(reduce())return;
+ const rolling=phase==='roll',keys=rolling?diceRollKeys:diceLandKeys,length=rolling?330:500;
+ const started=performance.now();let raf=0,stopped=false;
+ el.classList.add('wa-js-dice');
+ const record={stop(){if(stopped)return;stopped=true;cancelAnimationFrame(raf);if(diceMotions.get(el)===record)diceMotions.delete(el);el.classList.remove('wa-js-dice');if(!rolling)el.classList.remove('land');el.style.removeProperty('transform')}};
+ diceMotions.set(el,record);
+ const draw=now=>{
+  if(stopped)return;
+  if(!el.isConnected||reduce()||(rolling&&!el.classList.contains('rolling'))){record.stop();return}
+  const elapsed=Math.max(0,now-started);
+  if(!rolling&&elapsed>=length){record.stop();return}
+  const t=rolling?(elapsed%length)/length:Math.min(1,elapsed/length),i=Math.min(keys.length-2,Math.max(0,keys.findIndex(k=>k[0]>=t)-1)),a=keys[i],b=keys[i+1],u=(t-a[0])/(b[0]-a[0]);
+  const [y,rot,sx,sy]=a.slice(1).map((v,j)=>v+(b[j+1]-v)*u);
+  el.style.transform=`translateY(${y.toFixed(2)}px) rotate(${rot.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  raf=requestAnimationFrame(draw)
+ };
+ draw(started)
+}
 
 const SUITS=['♠','♥','♦','♣'],RK=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const mkDeck=()=>shuf(SUITS.flatMap(s=>RK.map(r=>({r,s}))));
@@ -2676,9 +2732,9 @@ async function roll(){
  if(!G||G.busy||G.turnAdvance||G.ended)return;window.WachakaImmersion?.clear();G.busy=1;const p=cu(),index=G.cur;
  const rollDie=async()=>{
   const d=DBG.die||1+Math.random()*6|0,dz=$('#die');if(!dz)return d;
-  sfx('dice');dz.classList.add('rolling');mpEmit('dice',{phase:'start'});const rb=$('#bx .pri');if(rb)rb.disabled=true;
+  sfx('dice');dz.classList.add('rolling');diceMotion(dz,'roll');mpEmit('dice',{phase:'start'});const rb=$('#bx .pri');if(rb)rb.disabled=true;
   for(let i=0;i<6;i++){const face=1+Math.random()*6|0;dz.innerHTML=die(face);mpEmit('dice',{phase:'frame',face});await sl(55);}
-  dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');sfx('dl');
+  dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');diceMotion(dz,'land');sfx('dl');
   document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));$('#c'+((p.pos+d)%NC))?.classList.add('dest');
   mpEmit('dice',{phase:'land',face:d,dest:(p.pos+d)%NC});await sl(250);return d;
  };
@@ -3200,7 +3256,7 @@ async function resolve(t){const p=cu(),nm=esc(p.name);G.busy=0;G.why=(TY[t]||TY.
  if(['bot','podcast','kio'].includes(t)){
   const game=G,idx=G.cur,turn=G.turns,shown=window.WachakaImmersion?.visit(t,idx);
   mpEmit('immersion-visit',{kind:t,player:idx});
-  if(shown&&t!=='podcast'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){G.busy=1;await sl(1050);if(G!==game||G.cur!==idx||G.turns!==turn||G.ended)return;G.busy=0;}
+  if(shown&&t!=='podcast'&&!(typeof window!=='undefined'&&window.WachakaMotion?window.WachakaMotion.reduced():matchMedia('(prefers-reduced-motion:reduce)').matches)){G.busy=1;await sl(1050);if(G!==game||G.cur!==idx||G.turns!==turn||G.ended)return;G.busy=0;}
  }
  if(t==='start'){drinkAll(1);show(frame(t,`<p>${nm} cayó exactamente en la Salida. Todos toman <b>1 sorbo</b>.</p>`)+nb);autoTurn(1900);return;}
  if(t==='rey')return drawCard();
@@ -3235,7 +3291,7 @@ function avatarRect(node){if(!node)return null;const r=(node.querySelector?.('sv
 function flyAv(html,fr,tr,col,dur,done,key='in'){
  if(!fr||!tr){done?.();return false}
  flyingAvatars.get(key)?.();
- const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches,w=document.createElement('div');
+ const reduced=(typeof window!=='undefined'&&window.WachakaMotion?window.WachakaMotion.reduced():matchMedia('(prefers-reduced-motion:reduce)').matches),w=document.createElement('div');
  w.className='jump-clone face';w.setAttribute('aria-hidden','true');w.dataset.flight=key;
  // The mobile roster may scroll; start from the nearest visible edge.
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),fix=r=>({...r,left:clamp(r.left,4,Math.max(4,innerWidth-r.width-4)),top:clamp(r.top,4,Math.max(4,innerHeight-r.height-4))});
@@ -3393,7 +3449,7 @@ function mpHTML(id){
  // Los dados y el avatar tienen sus propios eventos, no se vuelven a
  // montar al cambiar un contador o una animación ajena.
  if(id==='bx'){
-  const dz=copy.querySelector('#die');if(dz){dz.className='';dz.innerHTML=die(1);}
+  const dz=copy.querySelector('#die');if(dz){dz.className='';dz.removeAttribute('style');dz.innerHTML=die(1);}
   copy.querySelector('.tba')?.removeAttribute('style');
   copy.querySelector('.tba')?.classList.remove('tb-pop','avatar-flight-target');
   copy.querySelectorAll('.fx9 > .cv').forEach(c=>{c.style.removeProperty('--k');if(!c.style.cssText)c.removeAttribute('style')});
@@ -3482,10 +3538,10 @@ function mpReplay(row){
    case 'moon-state':window.WachakaMoon?.renderGuest(d);break;
    case 'dice':{
     const z=$('#die');if(!z)break;
-    if(d.phase==='start'){window.WachakaImmersion?.clear();z.classList.remove('land');z.classList.add('rolling')}
+    if(d.phase==='start'){window.WachakaImmersion?.clear();z.classList.remove('land');z.classList.add('rolling');diceMotion(z,'roll')}
     else if(d.phase==='frame'&&PIPS[d.face])z.innerHTML=die(d.face);
     else if(d.phase==='land'&&PIPS[d.face]){
-     z.classList.remove('rolling','land');z.innerHTML=die(d.face);void z.offsetWidth;z.classList.add('land');
+     z.classList.remove('rolling','land');z.innerHTML=die(d.face);void z.offsetWidth;z.classList.add('land');diceMotion(z,'land');
      $('#c'+d.dest)?.classList.add('dest');
     }
     break;
@@ -3558,8 +3614,8 @@ renderRoster();draw();
 </script>
 <script src="./seating.js?v=4"></script>
 <script src="./session.js?v=1"></script>
-<script src="./immersion.js?v=3"></script>
-<script src="./immersion-random.js?v=2"></script>
+<script src="./immersion.js?v=4"></script>
+<script src="./immersion-random.js?v=3"></script>
 <script src="./probable.js?v=1"></script>
 <script src="./impostor.js?v=2"></script>
 <script src="./moon-arcade.js?v=5"></script>
@@ -3567,7 +3623,7 @@ renderRoster();draw();
 <script src="./moon-tug-tower.js?v=6"></script>
 <script src="./moon-drawing.js?v=5"></script>
 <script src="./moon-duel.js?v=1"></script>
-<script src="./moon.js?v=7"></script>
+<script src="./moon.js?v=8"></script>
 <script src="./interaction.js?v=40"></script>
 <script type="module">
 import {

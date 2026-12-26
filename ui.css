@@ -181,10 +181,14 @@ dialog::backdrop{background:#231D2270;backdrop-filter:blur(3px)}
  #bx .pkw .pk .beer-icons svg{width:17px;height:19px}
  #mp-entry .mp-cover{padding:14px}
 }
-@media(prefers-reduced-motion:reduce){
- .btn,.ib,.tab,.pkw .pk,.pkw .pk .face{transition:none!important}
- #bx .pkw .pk .gc{animation:none!important}
-}
+
+:where(:root[data-motion="reduced"]) .btn,
+:where(:root[data-motion="reduced"]) .ib,
+:where(:root[data-motion="reduced"]) .tab,
+:where(:root[data-motion="reduced"]) .pkw .pk,
+:where(:root[data-motion="reduced"]) .pkw .pk .face{transition:none!important}
+:where(:root[data-motion="reduced"]) #bx .pkw .pk .gc{animation:none!important}
+
 
 @media(max-height:570px){
  #mp-entry .mp-cover{align-items:start}
@@ -436,7 +440,9 @@ dialog textarea{border-width:1.5px}
 #bx .imp-tally{display:grid;gap:4px;text-align:left}
 #bx .imp-tally>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ui-edge);font-size:12px;padding:5px 3px}
 @keyframes impFlip{from{opacity:0;transform:perspective(550px) rotateY(-85deg) scale(.86)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#bx .imp-role,#bx .imp-result{animation:none}}
+
+:where(:root[data-motion="reduced"]) #bx .imp-role,
+:where(:root[data-motion="reduced"]) #bx .imp-result{animation:none}
 /* Objetos del kiosko · decisión compacta y selector privado no modal. */
 #bx .item-offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}
 #bx .item-offer{min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:10px 8px;white-space:normal;min-width:0}
@@ -463,7 +469,8 @@ dialog textarea{border-width:1.5px}
 @keyframes boti-award-hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-13px)}66%{transform:translateY(0)}80%{transform:translateY(-3px)}}
 @keyframes boti-award{0%{transform:translate(-50%,0) rotate(-12deg) scale(.75)}70%{transform:translate(22px,-82px) rotate(8deg) scale(1.06)}100%{transform:translate(26px,-72px) rotate(3deg) scale(1)}}
 @keyframes boti-dust{0%,100%{opacity:0;transform:translateY(5px) scale(.5)}40%{opacity:.9;transform:translateY(-7px) scale(1)}}
-@media(prefers-reduced-motion:reduce){
- #bx .ev .boti-award-bill{animation:none;transform:translate(26px,-72px) rotate(3deg)}
- #bx .ev .bbt.boti-win .bbt-av,#bx .ev .boti-award-dust{animation:none}
-}
+
+:where(:root[data-motion="reduced"]) #bx .ev .boti-award-bill{animation:none;transform:translate(26px,-72px) rotate(3deg)}
+:where(:root[data-motion="reduced"]) #bx .ev .bbt.boti-win .bbt-av,
+:where(:root[data-motion="reduced"]) #bx .ev .boti-award-dust{animation:none}
+

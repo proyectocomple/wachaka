@@ -5,4 +5,5 @@
 @keyframes wa-ambient{0%,100%{opacity:0}9%,87%{opacity:1}}
 @keyframes wa-fly{0%,20%{transform:translate(0,0);opacity:1}38%{transform:translate(-5px,-27px) rotate(-10deg)}100%{transform:translate(var(--wa-x),var(--wa-y)) rotate(-18deg);opacity:0}}
 @keyframes wa-flap{from{transform:scaleY(.4)}to{transform:scaleY(1.35)}}
-@media(prefers-reduced-motion:reduce){#sv .wa-random{display:none!important}}
+
+:where(:root[data-motion="reduced"]) #sv .wa-random{display:none!important}

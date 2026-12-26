@@ -61,5 +61,5 @@ for(let p=0;p<N.pants.length;p++)for(let f=0;f<N.fit.length;f++)for(let h=0;h<N.
  assert(!/NaN|undefined/.test(head));
 }
 assert(src.includes('class="bgm" viewBox="0 0 1440 900"'));
-assert(src.includes('./ui.css?v=39'));
+assert(src.includes('./ui.css?v=40'));
 console.log('PASS: índices y paletas, seis peinados mate y tono nuevo, 686 combinaciones, tamaño de ficha, vistas de editor y fondo.');

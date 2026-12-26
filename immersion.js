@@ -7,7 +7,7 @@
  const moods=new Set(['surprise','pride','frustration']);
  const $=(s,r=document)=>r.querySelector(s);
  const board=()=>$('#sv'),token=i=>Number.isInteger(i)&&i>=0&&i<8?$('#tk'+i):null;
- const motionAllowed=()=>!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ const motionAllowed=()=>!(window.WachakaMotion?.reduced()??window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
  const svgNode=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
  const round=n=>Math.round(n*10)/10;
  const px=n=>round(n)+'px';

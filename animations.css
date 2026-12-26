@@ -10,6 +10,7 @@
 #die.rolling{animation:wa-dice-roll .33s linear infinite}
 #die.rolling svg{animation:none!important}
 #die.land svg{animation:wa-dice-land .50s var(--wa-out) both}
+#die.wa-js-dice,#die.wa-js-dice svg{animation:none!important}
 @keyframes wa-dice-roll{
  0%{transform:translateY(0) rotate(-8deg) scale(1.05,.95)}
  22%{transform:translateY(-12px) rotate(13deg) scale(.97,1.04)}
@@ -124,18 +125,59 @@
  #sv .fxg .spk:nth-child(n+8){display:none}
  #bx .kio-scene .kio-av{animation-iteration-count:2}
 }
-@media(prefers-reduced-motion:reduce){
- #die.rolling,#die.rolling svg,#die.land svg,#sv .cell.step,#sv .cell.land,
- #sv .fxg .ring,#sv .fxg .spk,#sv .tdot,.jump-dot,.conf i,
- #game #bx .ev:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.ok-p:not(:has(.bbt,.sc9,.fx9)),#game #bx .ev.bad-s:not(:has(.bbt,.sc9,.fx9)),
- #bx .ev .pcard,#bx .ev .ucard,#bx .ok-t,.turnbar.in,.tb-pop,.sip.bump,
- #bx .pkw .pk.on .gc,#bx .pkw .pk.on .beer-icons svg,#bx .pkw .pk.on .beer-num,#bx .kitem svg,
- #bx .kio-scene::before,#bx .kio-scene .kio-av,#bx .kio-scene .kio-loot,#rls li.new,#bx .prob-result,#bx .imp-result,
- #bx .prob-winner,#bx .prob-result-track>i,#bx .imp-role,#game.moon-active #bx .moon-heading{animation:none!important}
- #sv .fxg,.jump-dot,.conf{visibility:hidden}
- #sv .pill{animation:wa-location-out .1s linear 1.4s forwards}
- #sv .tk{transition:none!important}
- #sv .tk.hop .puppet,#sv .tk.hop .shd{animation:none!important}
- #bx .item-offer,#game .itm,#bx .item-targets .btn,#bx .prob-char{transition:none!important}
- #bx .item-offer:active,#game .itm:active,#bx .item-targets .btn:active,#bx .prob-candidate.on .prob-char{transform:none}
-}
+
+:where(:root[data-motion="reduced"]) #die.rolling,
+:where(:root[data-motion="reduced"]) #die.rolling svg,
+:where(:root[data-motion="reduced"]) #die.land svg,
+:where(:root[data-motion="reduced"]) #sv .cell.step,
+:where(:root[data-motion="reduced"]) #sv .cell.land,
+:where(:root[data-motion="reduced"]) #sv .fxg .ring,
+:where(:root[data-motion="reduced"]) #sv .fxg .spk,
+:where(:root[data-motion="reduced"]) #sv .tdot,
+:where(:root[data-motion="reduced"]) .jump-dot,
+:where(:root[data-motion="reduced"]) .conf i,
+:where(:root[data-motion="reduced"]) #game #bx .ev:not(:has(.bbt,.sc9,.fx9)),
+:where(:root[data-motion="reduced"]) #game #bx .ev.ok-p:not(:has(.bbt,.sc9,.fx9)),
+:where(:root[data-motion="reduced"]) #game #bx .ev.bad-s:not(:has(.bbt,.sc9,.fx9)),
+:where(:root[data-motion="reduced"]) #bx .ev .pcard,
+:where(:root[data-motion="reduced"]) #bx .ev .ucard,
+:where(:root[data-motion="reduced"]) #bx .ok-t,
+:where(:root[data-motion="reduced"]) .turnbar.in,
+:where(:root[data-motion="reduced"]) .tb-pop,
+:where(:root[data-motion="reduced"]) .sip.bump,
+:where(:root[data-motion="reduced"]) #bx .pkw .pk.on .gc,
+:where(:root[data-motion="reduced"]) #bx .pkw .pk.on .beer-icons svg,
+:where(:root[data-motion="reduced"]) #bx .pkw .pk.on .beer-num,
+:where(:root[data-motion="reduced"]) #bx .kitem svg,
+:where(:root[data-motion="reduced"]) #bx .kio-scene::before,
+:where(:root[data-motion="reduced"]) #bx .kio-scene .kio-av,
+:where(:root[data-motion="reduced"]) #bx .kio-scene .kio-loot,
+:where(:root[data-motion="reduced"]) #rls li.new,
+:where(:root[data-motion="reduced"]) #bx .prob-result,
+:where(:root[data-motion="reduced"]) #bx .imp-result,
+:where(:root[data-motion="reduced"]) #bx .prob-winner,
+:where(:root[data-motion="reduced"]) #bx .prob-result-track>i,
+:where(:root[data-motion="reduced"]) #bx .imp-role,
+:where(:root[data-motion="reduced"]) #game.moon-active #bx .moon-heading{animation:none!important}
+:where(:root[data-motion="reduced"]) #sv .fxg,
+:where(:root[data-motion="reduced"]) .jump-dot,
+:where(:root[data-motion="reduced"]) .conf{visibility:hidden}
+:where(:root[data-motion="reduced"]) #sv .pill{animation:wa-location-out .1s linear 1.4s forwards}
+:where(:root[data-motion="reduced"]) #sv .tk{transition:none!important}
+:where(:root[data-motion="reduced"]) #sv .tk.hop .puppet,
+:where(:root[data-motion="reduced"]) #sv .tk.hop .shd{animation:none!important}
+:where(:root[data-motion="reduced"]) #bx .item-offer,
+:where(:root[data-motion="reduced"]) #game .itm,
+:where(:root[data-motion="reduced"]) #bx .item-targets .btn,
+:where(:root[data-motion="reduced"]) #bx .prob-char{transition:none!important}
+:where(:root[data-motion="reduced"]) #bx .item-offer:active,
+:where(:root[data-motion="reduced"]) #game .itm:active,
+:where(:root[data-motion="reduced"]) #bx .item-targets .btn:active,
+:where(:root[data-motion="reduced"]) #bx .prob-candidate.on .prob-char{transform:none}
+
+
+/* Control pequeño: A = automático, ✓ = completo, − = reducido. */
+#motion-mode{position:relative;flex:none}
+#motion-mode span{position:absolute;right:2px;bottom:1px;min-width:12px;height:12px;display:grid;place-items:center;border-radius:4px;background:var(--s2);color:var(--mu);font:800 9px/1 var(--f)}
+#motion-mode[data-mode="full"] span{background:#628b70;color:#fff}
+#motion-mode[data-mode="reduced"] span{background:var(--as);color:var(--tx)}

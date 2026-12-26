@@ -167,7 +167,8 @@
  @keyframes wa-mobile-item{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
  #game:not(.moon-active) #mobile-tools button{height:44px}
 }
-@media(max-width:700px) and (prefers-reduced-motion:reduce){.ifx-c{animation:none}}
+@media(max-width:700px){
+:where(:root[data-motion="reduced"]) .ifx-c{animation:none}}
 @media(max-width:700px){
  #dbg{top:calc(49px + env(safe-area-inset-top,0px));bottom:auto;max-height:calc(var(--game-vh,100dvh) - 65px);overflow:auto;overscroll-behavior:contain}
 }

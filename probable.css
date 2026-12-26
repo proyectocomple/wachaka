@@ -38,4 +38,9 @@
 @keyframes probJump{0%{transform:scale(.88) translateY(10px);opacity:0}55%{transform:scale(1.05) translateY(-7px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
 @keyframes probReveal{from{width:0}to{width:var(--prob-share)}}
 @media(max-width:420px){#bx .prob-candidate{min-width:61px;max-width:78px;flex-basis:23%}#bx .prob-char{height:74px}#bx .prob-char .av{height:71px!important}#bx .prob{gap:7px}#bx .prob-row{padding:1px 0}}
-@media(prefers-reduced-motion:reduce){#bx .prob-result,#bx .prob-winner,#bx .prob-result-track>i{animation:none}#bx .prob-track>i,#bx .prob-char{transition:none}}
+
+:where(:root[data-motion="reduced"]) #bx .prob-result,
+:where(:root[data-motion="reduced"]) #bx .prob-winner,
+:where(:root[data-motion="reduced"]) #bx .prob-result-track>i{animation:none}
+:where(:root[data-motion="reduced"]) #bx .prob-track>i,
+:where(:root[data-motion="reduced"]) #bx .prob-char{transition:none}

@@ -30,7 +30,9 @@ button.mesa-seat:focus-visible{outline:2px dashed var(--ac);outline-offset:2px;b
 .mesa-wait{width:min(calc(100% - 24px),540px);margin:18px auto;padding:14px;text-align:center}
 .mesa-wait .mesa-board{width:min(100%,405px)}.mesa-wait p{margin:5px 0;color:var(--mu);font:700 13px/1.4 var(--f)}
 @media(max-width:700px){.mesa-card{width:calc(100% - 24px);padding:10px}.mesa-card .mesa-board,.mesa-wait .mesa-board{width:min(100%,320px)}.mesa-avatar svg{height:100%!important}.mesa-seat{font-size:9.5px}.mesa-wait{margin:8px auto}}
-@media(prefers-reduced-motion:reduce){.mesa-avatar svg{animation:none}.mesa-avatar{transition:none}}
+
+:where(:root[data-motion="reduced"]) .mesa-avatar svg{animation:none}
+:where(:root[data-motion="reduced"]) .mesa-avatar{transition:none}
 #seat-jump{border:0;background:none;color:var(--ac);font:800 11px var(--f);padding:3px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #host-seating{scroll-margin-block:20px}
 

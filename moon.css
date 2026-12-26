@@ -42,7 +42,8 @@
  #bx .moon-find-pad .moon-btn{min-height:38px}
  #bx [data-moon-draw]{max-height:120px}
 }
-@media(prefers-reduced-motion:reduce){#bx .moon-btn{transition:none}}
+
+:where(:root[data-motion="reduced"]) #bx .moon-btn{transition:none}
 
 /* Moon: clear arena, real board-token entrances, a full-width mobile console. */
 #game.moon-entering #moon-arena{overflow:visible;isolation:auto;filter:none}

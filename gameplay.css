@@ -13,7 +13,8 @@ body[data-role=player] #bx .turnbar.mp-your-turn small{color:var(--fg);font-weig
  body[data-role=player] #game:not(.moon-active) #bx .btn.pri:not(:disabled){min-height:52px}
  body[data-role=player] #game[data-moon-mode="encuentra"] #bx .moon-odd-scoreline{flex-wrap:wrap}
 }
-@media(prefers-reduced-motion:reduce){#bx .auto-turn::after{animation:none;display:none}}
+
+:where(:root[data-motion="reduced"]) #bx .auto-turn::after{animation:none;display:none}
 #game.moon-active.moon-duel #tk{opacity:1}
 #game.moon-active.moon-duel #tk .moon-dueler{opacity:0}
 .item-targets .btn{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:5px;min-height:76px}

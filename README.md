@@ -79,3 +79,6 @@ Una bandada de palomas alza el vuelo ocasionalmente en el centro de la ciudad, s
 En celulares el tablero cabe en un área flexible, sin quedar detrás del panel del turno. La lista de jugadores es horizontal y mantiene a la vista tu ficha, tus objetos y puntos; las reglas se consultan desde el botón compacto y el tablero se puede ampliar con el control de vista existente. El panel del turno tiene desplazamiento propio para escenas largas. Se conservan las 26 casillas y los mandos originales. En `mobile.html` se puede probar el juego real desde el computador con tamaños de pantalla de celular.
 
 Las animaciones de cartas, dado, fichas, reparto y resultados se pulieron sin cambiar la secuencia ni la sincronización. El cogoteo vuelve al azar en Botillería y continúa disponible como objeto; es un evento ficticio del tablero.
+
+### Preferencia de movimiento
+El botón de la cabecera cambia entre automático (según el sistema), completo y reducido. El enlace `?motion=full` activa y guarda localmente las animaciones completas; `?motion=auto` vuelve a respetar el sistema. No cambia los ajustes de Windows ni la sala.
