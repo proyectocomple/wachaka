@@ -50,3 +50,9 @@ Ambos tipos de reparto muestran los mismos avatares con nombre, cervezas y canti
 
 ## v3.5 · Reparto limpio
 El selector vuelve a mostrar personajes sueltos, sin tarjetas, nombres visibles ni anillos. Al seleccionar, las cervezas aparecen a su lado con el número correspondiente. Se mantienen los nombres accesibles, ambos modos de reparto, el resumen compacto y todas las demás mejoras de interfaz.
+
+## v3.8 · Mesa, cartas y objetos
+- El host intercambia asientos tocando dos personajes en la mesa cuadrada. El orden horario se usa para turnos y para cartas de izquierda/derecha; una instantánea autenticada comparte la disposición con los invitados y se solicita al entrar o reconectar.
+- El Cuarto Rey usa las reglas actualizadas; el vaso completo tiene su contador separado de los sorbos. El ocho reparte exactamente dos entre los demás y el nueve solo ofrece Nunca Nunca.
+- Pase escolar y Cuchillo aparecen en Kiosko. Se usan al comenzar el turno, en vez de tirar el dado. Pase escolar lleva a la Botillería distinta más cercana; Cuchillo activa el evento virtual de cogoteo, que ya no aparece al azar en Botillería.
+- El host deja de consultar el lobby al comenzar la partida. No hace falta ejecutar SQL adicional; las salas previas y los datos históricos no se eliminan automáticamente.

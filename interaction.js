@@ -2,7 +2,7 @@
    ningún invitado ejecuta las reglas ni recibe respuestas ajenas. */
 (()=>{
  const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)];
- const allowed=new Set(['roll','nextTurn','freeJail','truthDare','verdict','mm','cogoteoChoice','botChoice','carnetChoice','fuercitaWin','afterDuel','afterWin','pigPick','diezG','diezW','diezW2','v2m','takePen','penForm','savePen','penaltyPrompt','pickLucaTarget','sendLuca']);
+ const allowed=new Set(['roll','nextTurn','freeJail','truthDare','verdict','mm','cogoteoChoice','mugChoose','mugCancel','botChoice','carnetChoice','fuercitaWin','afterDuel','afterWin','pigPick','diezG','diezW','diezW2','v2m','takePen','penForm','savePen','penaltyPrompt','pickLucaTarget','sendLuca']);
  let host=null,guest=null,scene=null,current=null,signature='';
  let remote=null,selection=[],pending=false,textDraft='',secretTimer=null,secretValue=null;
  const actorId=i=>G?.players[i]?._mpId||null;
@@ -39,15 +39,16 @@
   const all=players(),buttons=getButtons(),picker=q('#bx .pkw'),names=buttons.map(nameOf);
   let actor=G.cur;
   if(names.includes('pigPick'))actor=G.pigQ?.[0]??actor;
+  if(names.includes('cogoteoChoice'))actor=G.mugTarget??actor;
   if(names.some(n=>['pickLucaTarget','sendLuca'].includes(n)))actor=G.lucaCtx?.pi??actor;
   if(picker&&G.gf>=0)actor=G.gf;
   const d={scene,actor:actorId(actor),players:all,secret:!!q('#bx [data-mp-secret]')};
   if(picker&&q('.pk[data-i]',picker)){
    const distribute=!!q('.gv',picker),picks=qa('.pk[data-i]',picker);
-   return {...d,kind:distribute?'distribute':'select',n:Number(picker.dataset.n),
+   return {...d,kind:distribute?'distribute':'select',n:Number(picker.dataset.n),excluded:picker.dataset.exclude===undefined?null:Number(picker.dataset.exclude),
     initial:picks.map(b=>distribute?Number(b.dataset.c||0):Number(b.classList.contains('on')))};
   }
-  return {...d,kind:buttons.length?'choices':'wait',options:buttons.map(b=>({text:['savePen','sendLuca'].includes(nameOf(b))}))};
+  return {...d,kind:buttons.length?'choices':'wait',items:names.includes('roll')?(G.players[actor]?.items||[]).flatMap((key,index)=>turnItemReady(actor,index)?[{key,index}]:[]):[],options:buttons.map(b=>({text:['savePen','sendLuca'].includes(nameOf(b))}))};
  }
  function beforeScene(){
   if(!host)return;scene=crypto.randomUUID();current=null;signature='';
@@ -68,9 +69,11 @@
  function authorize(d,row){
   if(!d||row.stage!==d.id||!d.actor||row.player_id!==d.actor||!d.players.some(p=>p.id===row.player_id))return false;
   const a=row.action||{};
+  if(a.type==='item')return d.kind==='choices'&&Number.isInteger(a.index)&&Array.isArray(d.items)&&d.items.some(it=>it.index===a.index&&it.key===a.key);
   if(d.kind==='choices')return a.type==='choose'&&isIndex(a.index,d.options.length)&&(!d.options[a.index].text||(typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=100));
   if(d.kind==='select'||d.kind==='distribute'){
    if(a.type!=='pick'||!Array.isArray(a.values)||a.values.length!==d.players.length||a.values.some(v=>!Number.isInteger(v)||v<0||v>(d.kind==='distribute'?d.n:1)))return false;
+   if(Number.isInteger(d.excluded)&&a.values[d.excluded]!==0)return false;
    return d.kind!=='distribute'||a.values.reduce((x,y)=>x+y,0)===d.n;
   }
   return false;
@@ -80,6 +83,7 @@
   if(!host||!G||!current||G.busy)return;
   if(JSON.stringify(describe())!==signature){capture();return;}
   const d=current,a=row.action||{};if(!authorize(d,row))return;
+  if(a.type==='item'){if(G.players[G.cur]?.items?.[a.index]!==a.key||!turnItemReady(G.cur,a.index))return;current=null;signature='';useItem(G.cur,a.index);capture();return;}
   if(d.kind==='choices'){
    const b=getButtons()[a.index];if(!b||b.disabled)return;
    if(d.options[a.index].text){const input=q('#bx #nr');if(!input)return;input.value=a.text.trim()}
@@ -96,8 +100,11 @@
  }
  const mine=()=>!!(guest&&remote&&remote.actor===guest.id&&!pending);
  function active(b,yes){if(!b)return;b.disabled=!yes;b.setAttribute('aria-disabled',String(!yes));b.style.cursor=yes?'pointer':'default'}
+ function paintTurnItems(){
+  qa('#pls [data-turn-item]').forEach(b=>{const [pi,x]=String(b.dataset.use||'').split(',').map(Number);active(b,!!(mine()&&remote.players[pi]?.id===guest.id&&remote.items?.some(it=>it.index===x&&it.key===b.dataset.turnItem)))});
+ }
  function paint(){
-  const bx=q('#bx');if(!bx)return;
+  paintTurnItems();const bx=q('#bx');if(!bx)return;
   qa('[data-mp-choice],[data-mp-pick],[data-mp-pick-action],[data-mp-input]',bx).forEach(b=>active(b,false));
   const editable=mine(),d=remote;
   if(d?.kind==='choices'){
@@ -107,6 +114,7 @@
    const distributed=d.kind==='distribute';
    qa('[data-mp-pick]',bx).forEach(b=>{
     const i=Number(b.dataset.mpPick);if(!isIndex(i,selection.length))return;
+    if(i===d.excluded){setPickCount(b,0);return;}
     active(b,true);const count=selection[i]||0;
     setPickCount(b,distributed?count:(count?d.n:0));
    });
@@ -155,7 +163,9 @@
   // la selección local y el envío de una acción autorizada al host.
   const input=e.target.closest('#bx [data-mp-input]');if(input&&mine()&&!input.disabled){e.stopImmediatePropagation();return}
   e.preventDefault();e.stopImmediatePropagation();if(!mine())return;
-  const d=remote,bx=q('#bx');if(!bx||!bx.contains(e.target))return;
+  const d=remote,bx=q('#bx'),item=e.target.closest('#pls [data-turn-item]');
+  if(item&&!item.disabled){const [pi,x]=String(item.dataset.use||'').split(',').map(Number);if(d.players[pi]?.id===guest.id&&d.items?.some(it=>it.index===x&&it.key===item.dataset.turnItem))void send({type:'item',index:x,key:item.dataset.turnItem});return;}
+  if(!bx||!bx.contains(e.target))return;
   let b=e.target.closest('button');
   if(!b&&e.target.closest('#die'))b=qa('[data-mp-choice]',bx).find(x=>/tirar dado/i.test(x.textContent));
   if(!b||b.disabled)return;
@@ -171,5 +181,5 @@
    else if(b.dataset.mpPickAction==='apply')void send({type:'pick',values:[...selection]});
   }
  }
- window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop()}};
+ window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,paintSide:paintTurnItems,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop()}};
 })();

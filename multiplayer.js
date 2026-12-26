@@ -31,10 +31,10 @@ function roomSignal(code){
   send(event,payload={}){if(!signal.ready||typeof channel.send!=='function')return;try{void Promise.resolve(channel.send({type:'broadcast',event,payload})).catch(()=>{})}catch{}},
   close(){signals.delete(key);signal.ready=false;listeners.clear();void db().removeChannel(channel)}
  };
- try{for(const event of ['action-ready','events-ready','join-ready','fast-events','fast-action'])channel.on('broadcast',{event},message=>{
+ try{for(const event of ['action-ready','events-ready','join-ready','fast-events','fast-action','lobby-table','lobby-request'])channel.on('broadcast',{event},message=>{
   for(const fn of listeners.get(event)||[])try{fn(message?.payload||{})}catch(e){console.error('[Wachaka wake]',e)}
  });
- channel.subscribe(status=>{signal.ready=status==='SUBSCRIBED'});}catch{signal.ready=false;}
+ channel.subscribe(status=>{const was=signal.ready;signal.ready=status==='SUBSCRIBED';if(signal.ready&&!was)for(const fn of listeners.get('connected')||[])try{fn()}catch(e){console.error('[Wachaka connected]',e)}});}catch{signal.ready=false;}
  signals.set(key,signal);return signal;
 }
 const signingKeys=new Map(),guestSigners=new Map();
@@ -106,6 +106,39 @@ async function broadcastAction(code,stage,action,request){
  if(packet)roomSignal(code).send('fast-action',{...packet,playerId:signer.id});
 }
 
+// Mesa previa al juego: el host publica el orden firmado, repetido para
+// quien llega tarde o recupera conexión. No escribe el diario ni sus tokens.
+export async function broadcastLobbyTable(code,seq,players){
+ const cleanCode=String(code||'').trim().toUpperCase(),key=signingKeys.get(cleanCode),signal=roomSignal(cleanCode);
+ if(!key||!signal.ready||!Number.isSafeInteger(seq)||seq<1||!Array.isArray(players)||players.length>8)return;
+ const packet=await packFastEvents(cleanCode,[{seq,at_ms:0,kind:'lobby-table',payload:{players}}],key);
+ if(packet)signal.send('lobby-table',packet);
+}
+// Los invitados solicitan una instantánea al llegar o reconectar. Se deja de
+// emitir constantemente cuando el orden permanece igual.
+export function watchLobbyRequests(code,onRequest){
+ const signal=roomSignal(code);let last=-Infinity;
+ const reply=()=>{const now=performance.now();if(now-last<120)return;last=now;onRequest();};
+ const off=signal.listen('lobby-request',reply),offJoin=signal.listen('join-ready',reply),offConnected=signal.listen('connected',reply);
+ return ()=>{off();offJoin();offConnected();};
+}
+export function watchLobbyTable(code,publicKey,onSeats){
+ const cleanCode=String(code||'').trim().toUpperCase(),key=importFastKey(publicKey),signal=roomSignal(cleanCode);let closed=false,last=0,inflight=0,retry=null;
+ const request=()=>{if(!closed)signal.send('lobby-request')};
+ const connect=()=>{request();if(retry===null)retry=setInterval(request,1500);};
+ const offConnect=signal.listen('connected',connect);
+ const off=signal.listen('lobby-table',async packet=>{
+  if(closed||inflight>=4)return;inflight++;
+  try{
+   const rows=await verifyFastEvents(cleanCode,packet,await key),row=rows[0],players=row?.payload?.players;
+   if(closed||rows.length!==1||row.kind!=='lobby-table'||row.seq<=last||!Array.isArray(players)||players.length>8||players.some(p=>!p||typeof p.character!=='object'||!p.character||(p.id!==null&&typeof p.id!=='string')))return;
+   last=row.seq;clearInterval(retry);retry=null;onSeats(players);
+  }finally{inflight--;}
+ });
+ connect();
+ return ()=>{closed=true;clearInterval(retry);offConnect();off();};
+}
+
 export async function createRoom(initialState={}){
   let identity=null;try{identity=await makeFastIdentity()}catch{}
   const roomState=identity?{...initialState,fastPublicKey:identity.publicKey}:initialState;
@@ -158,7 +191,7 @@ export function watchRoom(code,onUpdate,onError=console.error){
     .subscribe(()=>void refresh());
   const unhint=roomSignal(cleanCode).listen('join-ready',()=>void refresh());
   const timer=setInterval(refresh,1000);void refresh();
-  return ()=>{closed=true;clearInterval(timer);unhint();void db().removeChannel(channel);closeSignals(cleanCode);};
+  return (keepSignal=false)=>{closed=true;clearInterval(timer);unhint();void db().removeChannel(channel);if(!keepSignal)closeSignals(cleanCode);};
 }
 export function watchEvents(code,onRows,onError=console.error,fastPublicKey=null){
   let closed=false,busy=false,again=false,contiguous=0;

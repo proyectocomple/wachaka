@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=fs.readFileSync(new URL('../ui.css',import.meta.url),'utf8');
-const JS=html.slice(html.indexOf('const pick=(n,g,gv)'),html.indexOf('const okFail='));
+const JS=html.slice(html.indexOf('const pick=(n,g,gv,exclude)'),html.indexOf('const okFail='));
 const players=[{name:'Ana',g:0},{name:'Beto',g:1}],received=[];
 let picker;
 function mockButton(count,idx){
