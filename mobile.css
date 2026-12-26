@@ -213,7 +213,7 @@
    jugadores queda anclada abajo, siempre disponible para usar los ítems. */
 @media(max-width:700px){
  body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){
-  --mobile-dock-h:clamp(112px,16dvh,132px);
+  --mobile-dock-h:clamp(136px,18dvh,140px);
   --mobile-roster-h:75px;
   --mobile-gap:5px;
  }
@@ -267,10 +267,13 @@
  body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #session-strip{height:44px;min-height:44px}
 }
 @media(max-width:700px) and (max-height:710px){
- body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:112px;--mobile-roster-h:67px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:136px;--mobile-roster-h:67px}
 }
 @media(max-width:700px) and (max-height:540px){
- body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:100px;--mobile-roster-h:58px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active){--mobile-dock-h:122px;--mobile-roster-h:58px}
  body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #plc>.gh{display:none}
  body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx{min-height:95px;max-height:min(57dvh,calc(100% - var(--mobile-roster-h) - 54px))}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx:has(#die):not(:has(#item-roll-gate)){padding:5px 8px 7px}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx:has(#die) .mini .av{height:34px!important}
+ body[data-screen="game"]:not([data-session-ended="true"]) #game:not(.moon-active) #bx:has(#die) #die svg{width:42px}
 }

@@ -9,5 +9,5 @@ assert.match(stable,/#bx\{[\s\S]*position:absolute;left:9px;right:9px;top:auto;[
 assert.match(stable,/#bx\.min\{\s*min-height:54px;max-height:64px/);
 assert.match(stable,/overflow-y:auto/);
 assert.match(stable,/body\[data-screen="game"\]:not\(\[data-session-ended="true"\]\) #game:not\(\.moon-active\)/);
-assert.match(html,/mobile.css\?v=4/);assert.match(html,/Minimizar tarjeta para ver el tablero/);
+assert.match(html,/mobile.css\?v=5/);assert.match(html,/Minimizar tarjeta para ver el tablero/);
 console.log('PASS: reserva fija del tablero, tarjetas fuera del flujo, fila de jugadores fija, hoja minimizable, espacio interno para contenido y exclusión de Luna/final.');
