@@ -14,7 +14,7 @@ function setPicker(mode,n,values){
  const buttons=values.map(mockButton),apply={disabled:false},left={textContent:''};
  picker={dataset:{mode,n:String(n)},innerHTML:'',querySelectorAll(sel){return sel.includes('.on')?buttons.filter(b=>b.classList.contains('on')):buttons},querySelector(sel){return sel==='.btn.ok'?apply:sel==='.gl'?left:null},buttons,apply,left};return picker;
 }
-const ctx=vm.createContext({G:{players},document:{querySelector(sel){return sel.includes('.pkw')?picker:null}},$:sel=>({addEventListener(){}}),esc:String,avx:()=>'<svg class="av"></svg>',drink:(p,n)=>received.push([p.name,n]),sfx(){},performance:{now:()=>0},SIPT:0});
+const ctx=vm.createContext({window:{},G:{players},document:{querySelector(sel){return sel.includes('.pkw')?picker:null}},$:sel=>({addEventListener(){}}),autoTurn(){},esc:String,avx:()=>'<svg class="av"></svg>',drink:(p,n)=>received.push([p.name,n]),sfx(){},performance:{now:()=>0},SIPT:0});
 vm.runInContext(JS,ctx);
 const fixed=vm.runInContext('pick(3,0,0)',ctx);
 assert(fixed.includes('por persona')&&!fixed.includes('pk-name')&&fixed.includes('aria-label="Ana"')&&fixed.includes('×3'));

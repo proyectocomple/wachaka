@@ -437,3 +437,15 @@ dialog textarea{border-width:1.5px}
 #bx .imp-tally>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ui-edge);font-size:12px;padding:5px 3px}
 @keyframes impFlip{from{opacity:0;transform:perspective(550px) rotateY(-85deg) scale(.86)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#bx .imp-role,#bx .imp-result{animation:none}}
+/* Objetos del kiosko · decisión compacta y selector privado no modal. */
+#bx .item-offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}
+#bx .item-offer{min-height:105px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:10px 8px;white-space:normal;min-width:0}
+#bx .item-offer span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+#bx .item-offer small{font-size:11px;line-height:1.25;color:var(--muted,#A5A0AA);font-weight:700}
+#bx .item-roll-gate{padding:10px;border:1px solid var(--ln);background:var(--s2);border-radius:11px;margin-top:9px;font-size:13px}
+.item-chooser{position:fixed;z-index:9500;right:16px;bottom:16px;width:min(360px,calc(100% - 24px));padding:16px;box-shadow:0 8px 30px #0005;max-height:65vh;overflow:auto}
+.item-chooser header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item-chooser p{font-size:13px;margin:8px 0}.item-chooser input{width:100%;margin:0 0 8px}
+.item-chooser .item-targets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.item-chooser .item-targets button{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){.item-chooser{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}#bx .item-offer{min-height:94px}}

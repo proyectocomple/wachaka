@@ -2,7 +2,7 @@
    ningún invitado ejecuta las reglas ni recibe respuestas ajenas. */
 (()=>{
  const q=(s,r=document)=>r.querySelector(s),qa=(s,r=document)=>[...r.querySelectorAll(s)];
- const allowed=new Set(['roll','nextTurn','freeJail','truthDare','verdict','mm','cogoteoChoice','mugChoose','mugCancel','botChoice','carnetChoice','fuercitaWin','afterDuel','afterWin','pigPick','diezG','diezW','diezW2','v2m','takePen','penForm','savePen','penaltyPrompt','pickLucaTarget','sendLuca']);
+ const allowed=new Set(['roll','nextTurn','freeJail','truthDare','verdict','mm','cogoteoChoice','kioChoose','kioReplace','boletoMove','boletoCancel','itemRollChoice','mugChoose','mugCancel','botChoice','carnetChoice','fuercitaWin','afterDuel','afterWin','pigPick','diezG','diezW','diezW2','v2m','takePen','penForm','savePen','penaltyPrompt','pickLucaTarget','sendLuca']);
  let host=null,guest=null,scene=null,current=null,signature='';
  let remote=null,selection=[],pending=false,textDraft='',secretTimer=null,secretValue=null;
  const actorId=i=>G?.players[i]?._mpId||null;
@@ -40,15 +40,16 @@
   let actor=G.cur;
   if(names.includes('pigPick'))actor=G.pigQ?.[0]??actor;
   if(names.includes('cogoteoChoice'))actor=G.mugTarget??actor;
+  if(names.includes('kioChoose')||names.includes('kioReplace'))actor=G.kioOffer?.owner??actor;
   if(names.some(n=>['pickLucaTarget','sendLuca'].includes(n)))actor=G.lucaCtx?.pi??actor;
   if(picker&&G.gf>=0)actor=G.gf;
-  const d={scene,actor:actorId(actor),players:all,secret:!!q('#bx [data-mp-secret]')};
+  const d={scene,actor:actorId(actor),players:all,items:itemDescriptors(),secret:!!q('#bx [data-mp-secret]')};
   if(picker&&q('.pk[data-i]',picker)){
    const distribute=!!q('.gv',picker),picks=qa('.pk[data-i]',picker);
    return {...d,kind:distribute?'distribute':'select',n:Number(picker.dataset.n),excluded:picker.dataset.exclude===undefined?null:Number(picker.dataset.exclude),
     initial:picks.map(b=>distribute?Number(b.dataset.c||0):Number(b.classList.contains('on')))};
   }
-  return {...d,kind:buttons.length?'choices':'wait',items:names.includes('roll')?(G.players[actor]?.items||[]).flatMap((key,index)=>turnItemReady(actor,index)?[{key,index}]:[]):[],options:buttons.map(b=>({text:['savePen','sendLuca'].includes(nameOf(b))}))};
+  return {...d,kind:buttons.length?'choices':'wait',options:buttons.map(b=>({text:['savePen','sendLuca'].includes(nameOf(b))}))};
  }
  function beforeScene(){
   if(!host)return;scene=crypto.randomUUID();current=null;signature='';
@@ -67,9 +68,14 @@
   if(sig===signature)return;signature=sig;current={...d,id:crypto.randomUUID()};mpEmit('controls',current);
  }
  function authorize(d,row){
-  if(!d||row.stage!==d.id||!d.actor||row.player_id!==d.actor||!d.players.some(p=>p.id===row.player_id))return false;
+  if(!d||row.stage!==d.id||!d.players.some(p=>p.id===row.player_id))return false;
   const a=row.action||{};
-  if(a.type==='item')return d.kind==='choices'&&Number.isInteger(a.index)&&Array.isArray(d.items)&&d.items.some(it=>it.index===a.index&&it.key===a.key);
+  if(a.type==='item'){
+   if(!isIndex(a.pi,d.players.length)||d.players[a.pi]?.id!==row.player_id||!Number.isInteger(a.index)||!Array.isArray(d.items)||!d.items.some(it=>it.pi===a.pi&&it.index===a.index&&it.key===a.key))return false;
+   if(['as','desafio','luca'].includes(a.key))return isIndex(a.target,d.players.length)&&(a.key==='luca'||a.target!==a.pi)&&(a.key!=='luca'||typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=100);
+   return a.target===undefined&&a.text===undefined;
+  }
+  if(!d.actor||row.player_id!==d.actor)return false;
   if(d.kind==='choices')return a.type==='choose'&&isIndex(a.index,d.options.length)&&(!d.options[a.index].text||(typeof a.text==='string'&&a.text.trim().length>0&&a.text.length<=100));
   if(d.kind==='select'||d.kind==='distribute'){
    if(a.type!=='pick'||!Array.isArray(a.values)||a.values.length!==d.players.length||a.values.some(v=>!Number.isInteger(v)||v<0||v>(d.kind==='distribute'?d.n:1)))return false;
@@ -81,12 +87,14 @@
  function dispatch(row){
   if(window.WachakaMoon?.dispatch(row))return;
   if(window.WachakaImpostor?.dispatch(row))return;
-  if(!host||!G||!current||G.busy)return;
+  if(window.WachakaProbable?.dispatch(row))return;
+  if(!host||!G||!current||G.busy&&!G.itemRollGate&&!G.itemReaction?.open)return;
   if(JSON.stringify(describe())!==signature){capture();return;}
   const d=current,a=row.action||{};if(!authorize(d,row))return;
-  if(a.type==='item'){if(G.players[G.cur]?.items?.[a.index]!==a.key||!turnItemReady(G.cur,a.index))return;current=null;signature='';useItem(G.cur,a.index);capture();return;}
+  if(a.type==='item'){if(!itemReady(a.pi,a.index,a.key))return;current=null;signature='';applyOwnItem(a.pi,a.index,a.key,a.target,a.text);capture();return;}
+  if(G.itemReaction?.open)return;
   if(d.kind==='choices'){
-   const b=getButtons()[a.index];if(!b||b.disabled)return;
+   const b=getButtons()[a.index];if(!b||b.disabled||G.busy&&nameOf(b)!=='itemRollChoice')return;
    if(d.options[a.index].text){const input=q('#bx #nr');if(!input)return;input.value=a.text.trim()}
    current=null;signature='';b.click();capture();
   }else{
@@ -100,9 +108,11 @@
   clearTimeout(secretTimer);secretTimer=null;secretValue=null;remote=null;selection=[];pending=false;textDraft='';
  }
  const mine=()=>!!(guest&&remote&&remote.actor===guest.id&&!pending);
+ const ownItem=(pi,index,key)=>!!(guest&&remote&&!pending&&remote.players[pi]?.id===guest.id&&remote.items?.some(it=>it.pi===pi&&it.index===index&&it.key===key));
  function active(b,yes){if(!b)return;b.disabled=!yes;b.setAttribute('aria-disabled',String(!yes));b.style.cursor=yes?'pointer':'default'}
  function paintTurnItems(){
-  qa('#pls [data-turn-item]').forEach(b=>{const [pi,x]=String(b.dataset.use||'').split(',').map(Number);active(b,!!(mine()&&remote.players[pi]?.id===guest.id&&remote.items?.some(it=>it.index===x&&it.key===b.dataset.turnItem)))});
+  if(guest){const plist=remote?.players||G?.players||[];const self=plist.findIndex(p=>(p.id||p._mpId)===guest.id);qa('#pls .pl').forEach((el,i)=>el.classList.toggle('mp-self',i===self));const turn=q('#bx .turnbar');if(turn){turn.classList.toggle('mp-your-turn',mine());}}
+  qa('#pls [data-item-key]').forEach(b=>{const [pi,x]=b.dataset.pig!==undefined?[Number(b.dataset.pig),-1]:String(b.dataset.use||'').split(',').map(Number);active(b,ownItem(pi,x,b.dataset.itemKey))});
  }
  function paint(){
   paintTurnItems();const bx=q('#bx');if(!bx)return;
@@ -141,10 +151,10 @@
   };void attempt();
  }
  function beforePublicHTML(kind){
-  if(kind==='scene')resetGuest();
+  if(kind==='scene'){closeItemChooser();resetGuest();}
   else {const input=q('#bx [data-mp-input]');if(input&&mine())textDraft=input.value;}
  }
- function afterPublicHTML(){paint();window.WachakaImpostor?.afterPublicHTML();window.WachakaMoon?.afterPublicHTML()}
+ function afterPublicHTML(){paint();window.WachakaImpostor?.afterPublicHTML();window.WachakaMoon?.afterPublicHTML();window.WachakaProbable?.afterPublicHTML();window.WachakaSession?.dom(q('#bx'))}
  function renderGuest(d){
   if(!guest||!d||typeof d.id!=='string'||remote?.id===d.id)return;
   const priorScene=remote?.scene,priorSecret=secretValue,priorText=textDraft;
@@ -153,21 +163,27 @@
   selection=(d.initial||d.players.map(()=>0)).slice();paint();if(secretValue===null)getSecret(d);
  }
  async function send(a){
-  if(!mine())return;
+  if(a.type==='item'?!ownItem(a.pi,a.index,a.key):!mine())return;
   const id=remote.id;pending=true;paint();
-  try{await guest.send(id,a);if(remote?.id===id)say('Acción enviada')}
+  try{await guest.send(id,a);if(remote?.id===id){say('Acción enviada');setTimeout(()=>{if(remote?.id===id&&pending){pending=false;paint();}},2200);}}
   catch(e){if(remote?.id===id){pending=false;paint();say(e.message||'No se pudo enviar. Reintenta.')}}
  }
  function handleGuestClick(e){
   if(window.WachakaMoon?.guestClick(e))return;
   if(window.WachakaImpostor?.guestClick(e))return;
+  if(window.WachakaProbable?.guestClick(e))return;
   // Mantener la lógica del juego bloqueada en el cliente. Permitir solo
   // la selección local y el envío de una acción autorizada al host.
   const input=e.target.closest('#bx [data-mp-input]');if(input&&mine()&&!input.disabled){e.stopImmediatePropagation();return}
-  e.preventDefault();e.stopImmediatePropagation();if(!mine())return;
-  const d=remote,bx=q('#bx'),item=e.target.closest('#pls [data-turn-item]');
-  if(item&&!item.disabled){const [pi,x]=String(item.dataset.use||'').split(',').map(Number);if(d.players[pi]?.id===guest.id&&d.items?.some(it=>it.index===x&&it.key===item.dataset.turnItem))void send({type:'item',index:x,key:item.dataset.turnItem});return;}
-  if(!bx||!bx.contains(e.target))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const item=e.target.closest('#pls [data-item-key]');
+  if(item){const [pi,x]=item.dataset.pig!==undefined?[Number(item.dataset.pig),-1]:String(item.dataset.use||'').split(',').map(Number),key=item.dataset.itemKey;
+   if(!item.disabled&&ownItem(pi,x,key)){
+    if(['as','luca','desafio'].includes(key))showItemChooser(pi,x,key,(target,text)=>{if(!ownItem(pi,x,key)){say('El objeto ya no está disponible.');return false;}void send({type:'item',pi,index:x,key,target,...(key==='luca'?{text}: {})});return true;},remote.players);
+    else void send({type:'item',pi,index:x,key});
+   }return;
+  }
+  if(!mine())return;const d=remote,bx=q('#bx');if(!bx||!bx.contains(e.target))return;
   let b=e.target.closest('button');
   if(!b&&e.target.closest('#die'))b=qa('[data-mp-choice]',bx).find(x=>/tirar dado/i.test(x.textContent));
   if(!b||b.disabled)return;
@@ -183,5 +199,5 @@
    else if(b.dataset.mpPickAction==='apply')void send({type:'pick',values:[...selection]});
   }
  }
- window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaImpostor?.enableHost(config);window.WachakaMoon?.enableHost(config)},enableGuest(config){guest=config;window.WachakaImpostor?.enableGuest(config);window.WachakaMoon?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,paintSide:paintTurnItems,renderGuest,handleGuestClick,stop(){resetGuest();host=null;guest=null;current=null;window.WachakaImpostor?.stop();window.WachakaMoon?.stop()}};
+ window.WachakaInteractions={authorize,enableHost(config){host=config;window.WachakaProbable?.enableHost(config);window.WachakaImpostor?.enableHost(config);window.WachakaMoon?.enableHost(config)},enableGuest(config){guest=config;window.WachakaProbable?.enableGuest(config);window.WachakaImpostor?.enableGuest(config);window.WachakaMoon?.enableGuest(config)},beforeScene,capture,privateClone,markControls,dispatch,beforePublicHTML,afterPublicHTML,paintSide:paintTurnItems,renderGuest,handleGuestClick,stop(){closeItemChooser();resetGuest();host=null;guest=null;current=null;window.WachakaProbable?.stop();window.WachakaImpostor?.stop();window.WachakaMoon?.stop()}};
 })();

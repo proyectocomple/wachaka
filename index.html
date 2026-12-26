@@ -1458,9 +1458,13 @@ body:not([data-screen=game]) #hostB{display:none}
 
 .pk.gv .gc{top:auto;right:-4px;bottom:10px;left:auto;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;flex-direction:row-reverse;pointer-events:none}.pk.gv.on .gc{display:flex}.pk.gv .gc svg{width:26px;height:26px;margin-left:-11px;filter:drop-shadow(1px 2px 0 rgba(35,29,34,.35))}.pk.gv::after,.pk.gv::before{display:none!important}
 </style>
-<link rel="stylesheet" href="./ui.css?v=37">
+<link rel="stylesheet" href="./ui.css?v=38">
 <link rel="stylesheet" href="./seating.css?v=4">
-<link rel="stylesheet" href="./moon.css?v=5">
+<link rel="stylesheet" href="./moon.css?v=6">
+<link rel="stylesheet" href="./probable.css?v=1">
+<link rel="stylesheet" href="./session.css?v=1">
+<link rel="stylesheet" href="./immersion.css?v=1">
+<link rel="stylesheet" href="./gameplay.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2020,7 +2024,7 @@ const pigSvg=h=>{const w=h*48/85;return `<svg class="av pigav" viewBox="-26 -43 
 const avx=(p,h,v)=>p&&p.pigOn?pigSvg(h):build(p,h,v).replace('role="img" aria-label="Personaje"','aria-hidden="true"');
 const IC=(k,s=20,c='currentColor')=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="${c}" style="color:${c}" aria-hidden="true">${ICP[k]}</svg>`;
 
-let tt;const say=(m,ms)=>{mpEmit('toast',{message:String(m),ms:ms||2200});const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)};
+let tt;const say=(m,ms)=>{m=window.WachakaSession?.text?.(String(m))??m;mpEmit('toast',{message:String(m),ms:ms||2200});const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2200)};
 const toast=say;
 let mpSend=null, mpQuiet=false;
 const mpEmit=(kind,payload={})=>{if(mpSend&&!$('#game').hidden)mpSend(kind,payload)};
@@ -2058,7 +2062,7 @@ const ck=(t,p,L=1)=>{tone(t,{f:820*p,f2:740*p,d:.07*L+.05,v:.06,at:.001,lp:2000,
 const fizz=(t,d,v)=>noise(t,{ft:'highpass',f:5500,f2:3000,q:.4,d,v,at:.01,wet:.1}),exhale=(t,v)=>noise(t,{f:1800,f2:700,q:.9,d:.4,v,at:.05,wet:.2});
 const SFX={
  hop:s=>{const p=RV()*(1+(s||0)*.055);tone(0,{f:640*p,f2:300*p,d:.085,v:.2,at:.002,wet:.08});tone(0,{f:150,f2:95,d:.09,v:.16,at:.002});noise(0,{f:2300,q:1.2,d:.03,v:.1})},
- dice:()=>{const sc=[72,74,76,79,81,84,86,88,91];for(let i=0;i<9;i++){const t=i*.07+Math.random()*.01,f=NT(sc[i]),a=.07+i*.004;noise(t,{ft:'highpass',f:4800,q:.6,d:.05,v:.09+(i%2)*.05});tone(t,{f,d:.2,v:a,at:.003,wet:.2});tone(t,{f:f*3.9,d:.07,v:a*.3,wet:.2});tone(t+.002,{f:240+Math.random()*80,f2:140,d:.04,w:'triangle',v:.08})}},
+ dice:()=>{const sc=[72,74,76,79,81,84,86,88,91];for(let i=0;i<6;i++){const t=i*.055+Math.random()*.01,f=NT(sc[i]),a=.07+i*.004;noise(t,{ft:'highpass',f:4800,q:.6,d:.05,v:.09+(i%2)*.05});tone(t,{f,d:.2,v:a,at:.003,wet:.2});tone(t,{f:f*3.9,d:.07,v:a*.3,wet:.2});tone(t+.002,{f:240+Math.random()*80,f2:140,d:.04,w:'triangle',v:.08})}},
  dl:()=>{tone(0,{f:170,f2:70,d:.13,v:.24,at:.002});noise(0,{f:1800,q:1,d:.05,v:.12});tone(.02,{f:190,f2:520,d:.26,gd:.2,v:.1,vib:[16,30],lp:1800,wet:.15});[1568,2093,2637].forEach((f,i)=>tone(.2+i*.05,{f,d:.2,v:.04,wet:.3}))},
  pop:()=>{const p=RV();tone(0,{f:380*p,f2:820*p,d:.08,v:.15,at:.003,wet:.1});tone(.04,{f:1240*p,d:.07,w:'triangle',v:.05,wet:.2})},
  tap:()=>{tone(0,{f:900*RV(),f2:600,d:.04,w:'triangle',v:.05,at:.002})},
@@ -2481,19 +2485,19 @@ function buildBoard(){
   const av=tkAv(p);
   const nm=esc(p.name.slice(0,9)),lw=Math.max(28,Math.min(66,p.name.slice(0,9).length*6.2+12));
   return `<g class="tk" id="tk${i}"><ellipse class="cring" cx="0" cy="1" rx="24" ry="7"/><ellipse class="shd" cx="0" cy="1" rx="17" ry="4.5" fill="${INK}" opacity=".28"/><g class="puppet"><g class="fl2">${av}</g></g><path class="mk" d="M-7 -126h14l-7 10z"/><g class="tkc" style="display:none"><rect x="-32" y="-116" width="64" height="120" rx="8" fill="none" stroke="#231D22" stroke-width="3.8"/><path d="M-16 -116V4M0 -116V4M16 -116V4" stroke="#231D22" stroke-width="3.2"/></g><g class="rb" style="display:none"><title></title><rect x="28" y="-114" width="24" height="24" rx="6" fill="url(#bHatch)" stroke="#231D22" stroke-width="2.5"/></g><g class="lbl"><rect x="${-lw/2}" y="4" width="${lw}" height="14" rx="7"/><text y="14.2">${nm}</text></g></g>`}).join('')+'</g>';
- const svg=$('#sv');svg.setAttribute('viewBox',`0 0 ${BW()} ${BH()}`);svg.classList.toggle('pt',PORT());svg.innerHTML=s;syncSR()}
+ const svg=$('#sv');svg.setAttribute('viewBox',`0 0 ${BW()} ${BH()}`);svg.classList.toggle('pt',PORT());svg.innerHTML=s;syncSR();window.WachakaImmersion?.decorate()}
 /* el marco de la tarjeta sigue el radio real del tablero (24 u del viewBox) para que las esquinas queden concéntricas */
 function syncSR(){const sv=document.getElementById('sv'),bd=sv&&sv.parentElement;if(!bd)return;const w=sv.getBoundingClientRect().width;if(w>0)bd.style.setProperty('--sr',(24*w/BW()).toFixed(2)+'px')}
 if(window.ResizeObserver)new ResizeObserver(()=>requestAnimationFrame(syncSR)).observe(document.getElementById('sv'));
 
-function placeAll(hopIdx=-1){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
+function placeAll(hopIdx=-1,hopMs=480){if(!G)return;const by={};G.players.forEach((p,i)=>{(by[p.pos]=by[p.pos]||[]).push(i)});
  for(const pos in by){const n=by[pos].length,sp=n<=2?38:n===3?31:25;by[pos].forEach((i,k)=>{const[x,y]=cellXY(+pos),e=$('#tk'+i);if(!e)return;
   const row=k>>2,inRow=Math.min(4,n-row*4),col=k%4-(inRow-1)/2;
   e.style.transform=`translate(${x+45+col*sp}px,${y+78-row*24}px)`;
   e.classList.toggle('cu',i===G.cur);e.classList.toggle('solo',n===1);
   if(i===hopIdx){e.classList.remove('hop');void e.offsetWidth;{const q=G.players[i],dx=cellXY(q.pos)[0]-cellXY((q.pos+NC-1)%NC)[0];if(dx)e.style.setProperty('--fx',dx<0?-1:1)}const pp=e.querySelector('.puppet'),sh=e.querySelector('.shd'),EA='cubic-bezier(.28,.92,.32,1)';
-   pp&&pp.animate&&pp.animate([{transform:'scale(1.22,.8)'},{transform:'translateY(-34px) scale(1.1,1.28) rotate(-9deg)',offset:.38},{transform:'translateY(-24px) scale(1.18) rotate(8deg)',offset:.68},{transform:'scale(1.24,.78)',offset:.88},{transform:'none'}],{duration:480,easing:EA});
-   sh&&sh.animate&&sh.animate([{transform:'scale(1)'},{transform:'scale(.5)',opacity:.1,offset:.4},{transform:'scale(1.15)',offset:.88},{transform:'none'}],{duration:480,easing:EA})}
+   pp&&pp.animate&&pp.animate([{transform:'scale(1.22,.8)'},{transform:'translateY(-34px) scale(1.1,1.28) rotate(-9deg)',offset:.38},{transform:'translateY(-24px) scale(1.18) rotate(8deg)',offset:.68},{transform:'scale(1.24,.78)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA});
+   sh&&sh.animate&&sh.animate([{transform:'scale(1)'},{transform:'scale(.5)',opacity:.1,offset:.4},{transform:'scale(1.15)',offset:.88},{transform:'none'}],{duration:hopMs,easing:EA})}
  })}
  document.querySelectorAll('.cell.here').forEach(e=>e.classList.remove('here'));const hc=$('#c'+cu().pos);hc&&hc.classList.add('here');syncStatus();if(hopIdx<0)mpCapture('board')}
 
@@ -2517,14 +2521,17 @@ const PROB=["se quede dormido en el Uber","termine llorando en el carrete","pier
 const IK='#231D22',sv=(s,b)=>`<svg viewBox="0 0 48 48" width="${s}" height="${s}" aria-hidden="true">${b}</svg>`,GS='stroke="#231D22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
 const EV='evita los últimos sorbos que te tocaron';
 const ITEMS={
+ boleto:{n:'Boleto de micro',d:'avanza o retrocede una casilla en vez de lanzar el dado',svg:s=>sv(s,`<path d="M5 14h38v7a4 4 0 0 0 0 8v7H5v-7a4 4 0 0 0 0-8Z" fill="#EDBC69" ${GS}/><path d="M14 16v18M34 16v18" stroke="#B57644" stroke-width="2" stroke-dasharray="2 3"/><path d="M16 25h16m-12-4-4 4 4 4m8-8 4 4-4 4" fill="none" stroke="#40342B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`)},
+ comodin:{n:'Comodín de dado',d:'repite una tirada antes de mover tu ficha',svg:s=>sv(s,`<rect x="8" y="10" width="30" height="30" rx="7" fill="#F5E6C9" ${GS}/><g fill="#483642"><circle cx="15" cy="17" r="3"/><circle cx="31" cy="17" r="3"/><circle cx="23" cy="25" r="3"/><circle cx="15" cy="33" r="3"/><circle cx="31" cy="33" r="3"/></g><path d="M37 5q7 2 7 10m-4-4 4 4 3-5" stroke="#58A782" stroke-width="2.7" fill="none" stroke-linecap="round"/>`)},
+ desafio:{n:'Desafío digital',d:'elige un rival para jugar un duelo digital de 15 segundos',svg:s=>sv(s,`<path d="M13 14h22q6 0 8 9l2 9q1 8-7 5l-6-6H16l-6 6Q2 40 3 32l2-9q2-9 8-9Z" fill="#7D96D1" ${GS}/><path d="M14 20v10m-5-5h10" stroke="#2E344C" stroke-width="3.2" stroke-linecap="round"/><circle cx="33" cy="21" r="2.5" fill="#F2C663"/><circle cx="38" cy="26" r="2.5" fill="#F2DCDD"/>`)},
  pase:{n:'Pase escolar',d:'viaja a la Botillería más cercana antes de tirar el dado',svg:s=>sv(s,`<rect x="3" y="11" width="42" height="27" rx="4" fill="#E4B64D" ${GS}/><path d="M7 17h34" stroke="#FFF4D5" stroke-width="3"/><rect x="8" y="21" width="11" height="11" rx="2" fill="#75A0AD"/><circle cx="13.5" cy="24.8" r="2.5" fill="#FFF4D5"/><path d="M9.8 30q3.7-5.5 7.4 0" fill="#FFF4D5"/><path d="M23 23h16M23 28h12M23 33h16" stroke="#554A3D" stroke-width="1.9" stroke-linecap="round"/>`)},
  cuchillo:{n:'Cuchillo',d:'activa el evento de cogoteo con otro jugador antes de tirar el dado',svg:s=>sv(s,`<g transform="rotate(38 24 24)"><rect x="19" y="29" width="10" height="15" rx="4" fill="#C87851" ${GS}/><path d="M19 29V7Q29 7 29 17V29Z" fill="#D6DADB" ${GS}/><path d="M16 29h16" stroke="#231D22" stroke-width="3.2" stroke-linecap="round"/></g>`)},
  sopa:{n:'Sopaipilla',d:EV,svg:s=>sv(s,`<circle cx="24" cy="24" r="18" fill="#E8A23C" ${GS}/><circle cx="21" cy="21" r="11" fill="#F4C26A" opacity=".75"/><g fill="#B8741C"><circle cx="30" cy="30" r="1.6"/><circle cx="16" cy="32" r="1.4"/><circle cx="32" cy="18" r="1.4"/></g>`)},
  boleta:{n:'Boleta del kiosko',d:'borra tu penitencia actual',svg:s=>sv(s,`<path d="M10 4h28v40l-4.7-3-4.6 3-4.7-3-4.7 3-4.6-3-4.7 3z" fill="#FFFDF7" ${GS}/><path d="M16 14h16M16 21h16M16 28h8" stroke="#231D22" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="31" cy="30" r="4.2" fill="#4C9B68" stroke="#231D22" stroke-width="1.6"/><path d="m28.8 30 1.6 1.7 2.9-3.2" stroke="#FFFDF7" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)},
  as:{n:'Carta de Devolver (UNO)',d:'devuelve a otro jugador el último trago que te tocó',svg:s=>sv(s,`<rect x="8" y="3" width="32" height="42" rx="5" fill="#D93829" ${GS}/><rect x="11" y="6" width="26" height="36" rx="3" fill="none" stroke="#FFFDF7" stroke-width="1.6"/><ellipse cx="24" cy="24" rx="11.5" ry="16" transform="rotate(-22 24 24)" fill="#FFFDF7"/><g fill="#D93829" stroke="#231D22" stroke-width="1.1" stroke-linejoin="round"><path d="M18 22h8v-3l5 4.5-5 4.5v-3h-8z" transform="rotate(-20 24 24)"/><path d="M30 26h-8v3l-5-4.5 5-4.5v3h8z" transform="rotate(-20 24 24)"/></g>`)},
  luca:{n:'Billete de $1.000',d:'fija una penitencia por 1 ronda a quien quieras',svg:s=>sv(s,`<rect x="3" y="12" width="42" height="24" rx="3.5" fill="#4C9B68" ${GS}/><rect x="6" y="15" width="36" height="18" rx="2" fill="none" stroke="#E8F5E9" stroke-width="1.4"/><circle cx="24" cy="24" r="6.5" fill="#E8F5E9" stroke="#231D22" stroke-width="1.4"/><text x="24" y="27.2" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="8.5" fill="#1F5935">1K</text><circle cx="11" cy="24" r="1.8" fill="#E8F5E9"/><circle cx="37" cy="24" r="1.8" fill="#E8F5E9"/>`)}};
-const KPOOL=['sopa','sopa','boleta','as','as','pase','cuchillo'];
-const turnItem=k=>k==='pase'||k==='cuchillo';
+const KPOOL=['sopa','sopa','boleta','as','as','pase','cuchillo','boleto','comodin','desafio'];
+const turnItem=k=>['pase','cuchillo','boleto','desafio'].includes(k);
 
 /* =====================================================================
    Lógica de partida
@@ -2533,15 +2540,17 @@ let G=null;const cu=()=>G.players[G.cur];
 function startGame(){if(!PL.length)return;musicStop(true);
  if(editing>=0){editing=-1;S.name=''}
  G={players:PL.map(p=>({...p,pos:0,sips:0,_s:0,items:[],joker:0,jail:0,pigOn:false,reto:null,seco:0,last:null})),cur:0,deck:mkDeck(),kings:0,rules:[],busy:0,cv:'',turns:0,casc:1,log:[],pigQ:[],patos:[],rbo:-1,hc:-1,gf:-1};
+ window.WachakaSession?.init(G);
  $('#setup').hidden=true;$('#game').hidden=false;document.body.dataset.screen='game';
- buildBoard();mpCapture('board');sfx('start');turnUI();scrollTo(0,0)}
+ buildBoard();mpCapture('board');sfx('start');turnUI();scrollTo(0,0);
+ window.WachakaSession?.startWelcome(G,()=>window.WachakaMoon?.start(undefined,{warmup:true}));}
 $('#go').onclick=startGame;
 function tkAv(p){return avx(p,118).replace(/style="height:([\d.]+)px;width:([\d.]+)px"/,(m,h,w)=>`height="${h}" width="${w}" x="${(-w/2).toFixed(1)}" y="${-h}"`)}
 function refreshTk(i){const e=$('#tk'+i);if(e&&G){const f=e.querySelector('.fl2');if(f)f.innerHTML=tkAv(G.players[i])}}
 function syncStatus(){if(!G)return;G.players.forEach((p,i)=>{const e=$('#tk'+i);if(!e)return;const c=e.querySelector('.tkc'),r=e.querySelector('.rb');if(c)c.style.display=p.jail?'':'none';if(r){const m=p.reto?`Reto de ${p.name}: ${p.reto.t}`:'';r.style.display=p.reto?'':'none';r.dataset.t=m;const tt2=r.querySelector('title');if(tt2)tt2.textContent=m}})}
 function logS(p,n,why,from){const e={i:G.players.indexOf(p),n,why:why||G.why||''};G.log.push(e);if(G.log.length>200)G.log.shift();if(n>0)p.last={n,from:from!==undefined?from:(G.gf>=0?G.gf:G.cur),t:G.turns};return e}
 function drink(p,n,o){
- o=o||{};if(n>0)sfx('sip',n);
+ o=o||{};if(n>0)sfx(window.WachakaSession?.isPoints()?'pop':'sip',n);
  if(!o.noSplit&&n>0&&G.patos&&G.patos.length){
   const pi=G.players.indexOf(p);
   const lnk=G.patos.find(x=>x.a===pi||x.b===pi);
@@ -2555,46 +2564,69 @@ function drink(p,n,o){
  }
  p.sips+=n;const e=logS(p,n,o.why,o.from);if(o.seco){p.seco=(p.seco||0)+1;e.seco=1}renderSide();return true;
 }
-const drinkAll=(n,q)=>{if(n>0){if(q!=='w')sfx('cheers');sfx('sip',3)}G.players.forEach(p=>{p.sips+=n;logS(p,n)});renderSide()};
+const drinkAll=(n,q)=>{if(n>0){if(q!=='w')sfx('cheers');sfx(window.WachakaSession?.isPoints()?'pop':'sip',3)}G.players.forEach(p=>{p.sips+=n;logS(p,n)});renderSide()};
 function addRule(r){G.rules.push({t:r,until:G.turns+G.players.length});G.rc=(G.rc||0)+1;if(G.rules.length>5)G.rules.shift();renderSide()}
 function setReto(p,r){p.reto={t:r,until:G.turns+G.players.length};renderSide()}
 function expire(){G.rules=G.rules.filter(r=>{if(r.until<=G.turns){toast('Terminó una regla temporal');return false}return true});G.patos=(G.patos||[]).filter(x=>{if(x.until<=G.turns){toast('Terminó la vaquita mitad y mitad');return false}return true});G.players.forEach(p=>{if(p.reto&&p.reto.until<=G.turns){toast(`Terminó el reto de ${p.name}`);p.reto=null}})}
 function renderSide(){
  $('#pls').innerHTML=G.players.map((p,i)=>{const ch=[];
   if(p.jail)ch.push('<span class="chp jl">Enjaulado</span>');
-  if(p.joker>0)ch.push(`<button type="button" class="chp" data-pig="${i}">Chancho ×${p.joker}: activar</button>`);
+  if(p.joker>0)ch.push(`<button type="button" class="chp" data-pig="${i}" data-item-key="chancho">Chancho ×${p.joker}: activar</button>`);
   if(p.pigOn)ch.push('<span class="chp">Chancho inflado</span>');
   if(p.reto)ch.push(`<button type="button" class="rbx" data-rb="${i}" aria-label="Ver reto de ${esc(p.name)}" title="${esc(p.reto.t)}"></button>`);
   const hot=!!(p.last&&!p.last.used&&G.turns-p.last.t<=1);
-  const its=(p.items||[]).map((k,x)=>`<button type="button" class="itm${(turnItem(k)?i===G.cur&&!G.busy:k==='boleta'?p.reto:hot)?' hot':''}${k==='as'?' ace':''}" data-use="${i},${x}"${turnItem(k)?` data-turn-item="${k}"`:''} title="${esc(ITEMS[k].n)}: ${esc(ITEMS[k].d)}" aria-label="Usar ${esc(ITEMS[k].n)}">${ITEMS[k].svg(28)}</button>`).join('');
+  const its=(p.items||[]).map((k,x)=>`<button type="button" class="itm${(turnItem(k)?i===G.cur&&!G.busy:k==='boleta'?p.reto:k==='luca'?true:k==='comodin'?i===G.cur:hot)?' hot':''}${k==='as'?' ace':''}" data-use="${i},${x}" data-item-key="${k}"${turnItem(k)?` data-turn-item="${k}"`:''} title="${esc(ITEMS[k].n)}: ${esc(ITEMS[k].d)}" aria-label="Usar ${esc(ITEMS[k].n)}">${ITEMS[k].svg(28)}</button>`).join('');
   const open=G.rbo===i&&p.reto?`<p class="rtx"><b>Reto:</b> ${esc(p.reto.t)}</p>`:'';
-  const bb=p.seco?`<span class="bb" title="Vasos completos ×${p.seco}" aria-label="Vasos completos ${p.seco}">${'🍺'.repeat(p.seco)}</span>`:'';
+  const bb=p.seco?`<span class="bb" title="Retos del Cuarto Rey ×${p.seco}" aria-label="Retos del Cuarto Rey ${p.seco}">${'👑'.repeat(p.seco)}</span>`:'';
   return `<li class="pl${i===G.cur?' cu':''}"><span class="face${G.away===i||G.back===i?' away':''}${p.jail?' caged':''}">${avx(p,78)}</span><span class="pn"><span class="nrw"><b>${esc(p.name)}</b>${its}</span>${i===G.cur?'<small>Su turno</small>':''}</span><span class="swr">${bb}<b class="sip${p.sips!==p._s?' bump':''}" aria-label="${p.sips} sorbos">${p.sips}</b></span><div class="pm">${ch.join('')}</div>${open}</li>`}).join('');
- $('#rls').innerHTML=G.rules.map((r,i)=>`<li${i===G.rules.length-1&&G.rc!==G.rs?' class="new"':''}><small>Regla ${i+1} · quedan ${Math.max(1,r.until-G.turns)} turnos</small>${r.t}</li>`).join('')||'<li class="empty">Todavía no hay reglas.</li>';G.rs=G.rc;G.players.forEach(p=>p._s=p.sips);renderHost();syncStatus();mpCapture('side')}
+ $('#rls').innerHTML=G.rules.map((r,i)=>`<li${i===G.rules.length-1&&G.rc!==G.rs?' class="new"':''}><small>Regla ${i+1} · quedan ${Math.max(1,r.until-G.turns)} turnos</small>${r.t}</li>`).join('')||'<li class="empty">Todavía no hay reglas.</li>';G.rs=G.rc;G.players.forEach(p=>p._s=p.sips);renderHost();window.WachakaSession?.refresh(G);window.WachakaSession?.dom($('#pls'));window.WachakaSession?.dom($('#rls'));window.WachakaSession?.dom($('#host'));syncStatus();mpCapture('side')}
 function renderHost(){if(!G)return;const n=G.players.length;
  $('#hsub').textContent=`Ronda ${Math.floor(G.turns/n)+1} · Cascada en ${G.casc} · Reyes ${G.kings}/4 · Mazo ${G.deck.length}`;
  $('#hgrid').innerHTML=G.players.map((p,i)=>`<div class="hrow"><span>${esc(p.name)}</span><button type="button" class="btn hb${G.hc===i?' arm':''}" data-h="${i}">${G.hc===i?'¿Confirmar +1?':'+1 sorbo'}</button></div>`).join('');
- $('#hlog').innerHTML=G.log.slice(-8).reverse().map(e=>{if(e.txt)return `<li class="sv">${e.txt}</li>`;const q=G.players[e.i],nm=q?esc(q.name):'?';return `<li>${nm} ${e.seco&&!e.n?' · vaso completo':'+'+e.n+(e.seco?' (al seco)':'')}${e.why?` · ${esc(e.why)}`:''}</li>`}).join('')||'<li>Sin movimientos todavía.</li>'}
+ $('#hlog').innerHTML=G.log.slice(-8).reverse().map(e=>{if(e.txt)return `<li class="sv">${e.txt}</li>`;const q=G.players[e.i],nm=q?esc(q.name):'?';return `<li>${nm} ${e.seco&&!e.n?' · reto del Cuarto Rey':'+'+e.n+(e.seco?' (reto del Cuarto Rey)':'')}${e.why?` · ${esc(e.why)}`:''}</li>`}).join('')||'<li>Sin movimientos todavía.</li>'}
 const tb=()=>{const p=cu(),nq=G.players[(G.cur+1)%G.players.length],nx=nq!==p?`<span class="nx">Luego: ${esc(nq.name)}</span>`:'';return `<div class="turnbar${G.nt?' in':''}"><div class="mini tba"${G.jmp?' style="opacity:0"':''}>${avx(p,120)}</div><div><small>Turno de</small><h2>${esc(p.name)}</h2>${nx}</div></div>`};
-const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaMoon?.hostSceneChanged();window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
-function turnUI(){const p=cu();G.busy=0;renderSide();
+const show=h=>{const b=$('#bx');b.style.pointerEvents='';const t=G&&G.players?tb():'';G.nt=0;b.innerHTML=t+h;window.WachakaSession?.dom(b);window.WachakaMoon?.hostSceneChanged();window.WachakaInteractions?.beforeScene();mpCapture('scene');if(SHEET()){b.classList.remove('min');b.scrollTop=0;const st=$('#sheetT');st&&st.setAttribute('aria-expanded','true');setTimeout(focusCell,90)}else if(innerWidth<=1000)b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+function turnUI(){window.WachakaImmersion?.clear();const p=cu();G.busy=0;renderSide();
  const tk=$('#tk'+G.cur);if(tk)tk.parentNode.appendChild(tk);
  placeAll();
- G.nt=1;G.jmp=1;show(p.jail?frame('bot',botScene('cage',p)+`<p>${esc(p.name)} sigue en la jaula por manejar ebrio. <b>Pierde este turno.</b></p>`)+`<button class="btn pri" type="button" onclick="freeJail()">Cumplir condena</button>`:`<div id="die">${die(1)}</div><button class="btn pri" type="button" onclick="roll()">Tirar dado</button>`);requestAnimationFrame(()=>requestAnimationFrame(()=>jumpTo(G.cur)))}
-function nextTurn(){musicStop();if(G.pigQ.length)return pigPrompt();const o=G.cur,s=document.querySelector('#bx .tba'),fr=s&&s.getBoundingClientRect();G.turns++;G.gf=-1;expire();G.cur=(G.cur+1)%G.players.length;sfx('turn');if(!G.cur&&G.players.length>1)say('Ronda '+(Math.floor(G.turns/G.players.length)+1));G.back=!SHEET()&&o!==G.cur&&fr&&fr.width?o:-1;turnUI();if(G.back===o)backJump(o,fr,PCOL[o%8])}
-async function roll(){if(G.busy)return;G.busy=1;const p=cu(),d=DBG.die||1+Math.random()*6|0;sfx('dice');
- const dz=$('#die');dz.classList.add('rolling');mpEmit('dice',{phase:'start'});const rb=$('#bx .pri');if(rb)rb.disabled=true;
- for(let i=0;i<8;i++){const face=1+Math.random()*6|0;dz.innerHTML=die(face);mpEmit('dice',{phase:'frame',face});await sl(70)}
- dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');sfx('dl');const dst=$('#c'+((p.pos+d)%NC));dst&&dst.classList.add('dest');mpEmit('dice',{phase:'land',face:d,dest:(p.pos+d)%NC});await sl(380);
- for(let i=0;i<d;i++){const from=p.pos;trailDot(from,PCOL[G.cur%8]);p.pos=(from+1)%NC;placeAll(G.cur);mpEmit('hop',{player:G.cur,from,to:p.pos});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<d-1)toast(`${p.name} pasó por la Salida`);await sl(520)}
- await sl(200);landFx(p.pos);resolve(MAP[p.pos])}
+ G.nt=1;G.jmp=1;show(p.jail?frame('bot',botScene('cage',p)+`<p>${esc(p.name)} sigue en la jaula por manejar ebrio. <b>Pierde este turno.</b></p>`)+`<button class="btn pri" type="button" onclick="freeJail()">Cumplir condena</button>`:`<div id="die">${die(1)}</div><button class="btn pri" type="button" onclick="roll()">Tirar dado</button>`);requestAnimationFrame(()=>requestAnimationFrame(()=>{if($('#bx button[onclick="roll()"],#bx button[onclick="freeJail()"]'))jumpTo(G.cur)}))}
+let autoTurnTimer=null;
+function autoTurn(delay=1800){clearTimeout(autoTurnTimer);const game=G,turn=G.turns,b=$('#bx button[onclick="nextTurn()"]');if(!b||b.disabled)return;b.classList.add('auto-turn');autoTurnTimer=setTimeout(()=>{if(G===game&&G.turns===turn&&b.isConnected&&!G.busy&&!G.turnAdvance&&!G.ended)void nextTurn();},delay);}
+async function nextTurn(){
+ if(!G||G.ended||G.turnAdvance||G.itemReaction?.open||G.itemRollGate||G.busy)return;
+ clearTimeout(autoTurnTimer);const game=G;game.turnAdvance=true;
+ try{musicStop();if(typeof itemReactionGate==='function')await itemReactionGate();if(G!==game||game.ended)return;
+  if(G.pigQ.length){pigPrompt();return;}
+  if(window.WachakaSession?.consumeWelcome(G)){turnUI();return;}
+  const o=G.cur,s=document.querySelector('#bx .tba'),fr=s&&s.getBoundingClientRect();G.turns++;G.gf=-1;expire();
+  if(window.WachakaSession?.shouldFinish(G)){window.WachakaSession.finish(G,{show:html=>show(html),avatar:avx});return;}
+  G.cur=(G.cur+1)%G.players.length;sfx('turn');if(!G.cur&&G.players.length>1)say('Ronda '+(Math.floor(G.turns/G.players.length)+1));G.back=!SHEET()&&o!==G.cur&&fr&&fr.width?o:-1;turnUI();if(G.back===o)backJump(o,fr,PCOL[o%8]);
+ }finally{game.turnAdvance=false;}
+}
+async function roll(){
+ if(!G||G.busy||G.turnAdvance||G.ended)return;window.WachakaImmersion?.clear();G.busy=1;const p=cu(),index=G.cur;
+ const rollDie=async()=>{
+  const d=DBG.die||1+Math.random()*6|0,dz=$('#die');if(!dz)return d;
+  sfx('dice');dz.classList.add('rolling');mpEmit('dice',{phase:'start'});const rb=$('#bx .pri');if(rb)rb.disabled=true;
+  for(let i=0;i<6;i++){const face=1+Math.random()*6|0;dz.innerHTML=die(face);mpEmit('dice',{phase:'frame',face});await sl(55);}
+  dz.classList.remove('rolling');dz.innerHTML=die(d);dz.classList.remove('land');void dz.offsetWidth;dz.classList.add('land');sfx('dl');
+  document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));$('#c'+((p.pos+d)%NC))?.classList.add('dest');
+  mpEmit('dice',{phase:'land',face:d,dest:(p.pos+d)%NC});await sl(250);return d;
+ };
+ const d=await rollDie(),dist=typeof itemRollGate==='function'?await itemRollGate(d,rollDie):d;
+ if(!G||cu()!==p||G.ended)return;
+ window.WachakaSession?.dice?.(G,p,dist);
+ document.querySelectorAll('.cell.dest').forEach(e=>e.classList.remove('dest'));$('#c'+((p.pos+dist)%NC))?.classList.add('dest');
+ for(let i=0;i<dist;i++){const from=p.pos,last=i===dist-1,ms=last?440:235;p.pos=(from+1)%NC;trailDot(from,PCOL[index%8]);placeAll(index,ms-25);mpEmit('hop',{player:index,from,to:p.pos,ms:ms-25});mpLast.board=JSON.stringify(mpBoard());sfx('hop',i);stepFx(p.pos);if(p.pos===0&&i<dist-1)toast(p.name+' pasó por la Salida');await sl(ms);}
+ await sl(140);landFx(p.pos);resolve(MAP[p.pos]);
+}
 const frame=(t,b)=>{const y=TY[t]||TY.rey;return `<div class="ev" style="--c:${y.c};--fg:${y.f}"><div class="tg">${IC(y.i,20)}<span>${y.n}</span></div>${b}</div>`};
 const nb='<button class="btn pri" type="button" onclick="nextTurn()">Siguiente turno</button>';
 /* g: 0 = preselecciona personajes hombre, 1 = mujer (se puede ajustar a mano) */
 const pick=(n,g,gv,exclude)=>`<div class="pkw" data-n="${n}" data-mode="${gv?'total':'fixed'}"${exclude===undefined?'':` data-exclude="${exclude}"`}><small class="pkw-hint">${gv?`Toca para sumar 1 · <b class="gl">${n}</b> por repartir`:`Toca los personajes · <b>${n} sorbo${n===1?'':'s'}</b> por persona`}${g===undefined?'':' · Preselección automática'}</small><div class="pks">${G.players.map((q,i)=>{const count=!gv&&g!==undefined&&q.g===g?n:0;return `<button type="button" class="pk${gv?' gv':''}${count?' on':''}" data-i="${i}" data-c="${count}"${i===exclude?' disabled aria-disabled="true"':''} aria-label="${esc(q.name)}" aria-pressed="${!!count}" aria-description="${count} sorbos asignados" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span><span class="gc" data-count="${count}">${beerCounter(count)}</span></button>`}).join('')}</div><div class="two"><button class="btn ok" type="button" onclick="applyPick(${n})"${gv?' disabled':''}>Aplicar sorbos</button><button class="btn" type="button" onclick="giveReset()">Borrar</button></div></div>`;
 $('#bx').addEventListener('click',e=>{const b=e.target.closest('.pk');if(!b||b.disabled)return;if(b.classList.contains('gv'))giveTap(b);else{const w=b.closest('.pkw');if(w)setPickCount(b,b.classList.contains('on')?0:Number(w.dataset.n));else b.classList.toggle('on')}});
 const BEER='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9h2.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H17" fill="none" stroke="#231D22" stroke-width="2"/><path d="M4.5 8h12.5l-.8 12.5a1.5 1.5 0 0 1-1.500 1.400H6.800a1.500 1.500 0 0 1-1.500-1.400z" fill="#F4B63A" stroke="#231D22" stroke-width="1.800" stroke-linejoin="round"/><path d="M9 11v7M12.500 11v7" stroke="#fff" stroke-opacity=".5" stroke-width="1.500" stroke-linecap="round"/><path d="M3.800 8.300c-.4-2.200 1.200-3.500 3-3 .7-1.700 3.500-1.800 4.300-.2 1.800-.8 3.700.3 3.600 2 .9.300 1.600 1.100 1.300 1.700z" fill="#FFFDF7" stroke="#231D22" stroke-width="1.600" stroke-linejoin="round"/></svg>';
-function beerCounter(n){n=Math.max(0,Math.floor(Number(n)||0));return n?`<span class="beer-icons" aria-hidden="true">${BEER.repeat(Math.min(3,n))}</span><b class="beer-num">×${n}</b>`:'<span class="beer-empty" aria-hidden="true">—</span>'}
+function beerCounter(n){if(window.WachakaSession?.isPoints())return window.WachakaSession.counter(n);n=Math.max(0,Math.floor(Number(n)||0));return n?`<span class="beer-icons" aria-hidden="true">${BEER.repeat(Math.min(3,n))}</span><b class="beer-num">×${n}</b>`:'<span class="beer-empty" aria-hidden="true">—</span>'}
 function setPickCount(b,n){n=Math.max(0,Math.floor(Number(n)||0));b.dataset.c=String(n);b.classList.toggle('on',n>0);b.setAttribute('aria-pressed',String(n>0));b.setAttribute('aria-description',n+' sorbos asignados');const c=b.querySelector('.gc');if(c&&c.dataset.count!==String(n)){c.dataset.count=String(n);c.innerHTML=beerCounter(n)}}
 function giveSync(w){const n=Number(w.dataset.n),buttons=[...w.querySelectorAll('.gv')],total=buttons.reduce((s,b)=>s+(Number(b.dataset.c)||0),0);buttons.forEach(b=>setPickCount(b,Number(b.dataset.c)||0));const left=w.querySelector('.gl');if(left)left.textContent=String(Math.max(0,n-total));const apply=w.querySelector('.btn.ok');if(apply)apply.disabled=total!==n}
 function giveTap(b){const w=b.closest('.pkw'),n=Number(w.dataset.n),u=[...w.querySelectorAll('.gv')].reduce((s,x)=>s+(Number(x.dataset.c)||0),0),c=Number(b.dataset.c)||0;setPickCount(b,u<n?c+1:0);giveSync(w)}
@@ -2606,7 +2638,7 @@ function applyPick(n){
  SIPT=performance.now()+700;chosen.forEach(x=>drink(x.player,x.n));
  const ev=document.querySelector('#bx .ev');if(ev&&chosen.length){ev.classList.remove('bad-s');void ev.offsetWidth;ev.classList.add('bad-s')}
  w.innerHTML=chosen.length?`<div class="ok-t pick-result"><div class="pick-result-title">Reparto confirmado <span>${total} sorbo${total===1?'':'s'} en total</span></div><div class="pick-result-list">${chosen.map(x=>`<div class="pick-result-row"><span>${esc(x.player.name)}</span><span class="pick-result-count" aria-label="${x.n} sorbo${x.n===1?'':'s'}">${beerCounter(x.n)}</span></div>`).join('')}</div></div>`:'<p class="ok-t">Nadie tomó</p>';
- sfx(chosen.length?'salud':'pop')
+ window.WachakaSession?.dom(w);sfx(chosen.length?'salud':'pop');if(chosen.length&&$('#bx button[onclick="nextTurn()"]'))autoTurn(2100)
 }
 const okFail=`<div class="two"><button class="btn ok" type="button" onclick="verdict(1)">Cumplió</button><button class="btn bad" type="button" onclick="verdict(0)">Se le hizo (toma 3)</button></div>`;
 function fail(n){drink(cu(),n);sfx('bad');toast(`${cu().name} toma ${n} sorbos`);nextTurn()}
@@ -2660,7 +2692,7 @@ function applyPenalty(v){
 }
 function takePen(i){const v=G.pen[i];sfx('ok');applyPenalty(v)}
 function penForm(){rk('',`<p>Escribe la penitencia personalizada:</p><input id="nr" maxlength="100" placeholder="Ej.: habla susurrando" aria-label="Penitencia" autocomplete="off"><button class="btn ok wide" type="button" onclick="savePen()">Guardar penitencia</button>`);setTimeout(()=>{const i=$('#nr');i&&i.focus()},50)}
-function savePen(){const v=$('#nr').value.trim();if(!v)return toast('Escribe la penitencia primero');sfx('ok');applyPenalty(v)}
+function savePen(){const v=$('#nr').value.trim();if(!v)return toast('Escribe la penitencia primero');window.WachakaSession?.rememberCustom(v);sfx('ok');applyPenalty(v)}
 function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck();G.kings=0;toast('Se rebaraja el mazo y se reinicia el contador de Reyes')}
  const c=DBG.card?{r:DBG.card,s:rnd(SUITS)}:G.deck.pop(),d=CARDS[c.r];G.cv=cardV(c);G.why='Carta '+c.r;sfx('card');let b='';
  switch(d.k){
@@ -2674,13 +2706,14 @@ function drawCard(){const p=cu(),nm=esc(p.name);if(!G.deck.length){G.deck=mkDeck
   case 'cult':b=`<p><b>Cultura chupística:</b> ${rnd(CULT)}. Quien repita o no sepa toma 2.</p>`+pick(2)+nb;break;
   case 'nr':b=`<p><b>Yo nunca nunca ${rnd(NUNCA)}.</b> Quienes sí lo han hecho toman 1.</p>`+pick(1)+nb;break;
   case 'men':case 'women':{const ws=G.players.filter(q=>q.g===(d.k==='men'?0:1));ws.forEach(q=>drink(q,2));b=`<p>${d.t}</p><p class="ok-t">${ws.length?ws.map(q=>esc(q.name)).join(', ')+(ws.length>1?' toman':' toma')+' 2':'No hay jugadores en esa categoría'}</p>`+nb;break}
-  case 'king':{const n=++G.kings;
-   if(n>=4){drink(p,0,{seco:1,noSplit:true});G.kings=0;b=`<p><b>¡Cuarto Rey!</b> ${nm} termina el contenido de su propio vaso.</p><p class="ok-t">${nm} · vaso completo</p>`;sfx('boom');confetti();const bb=$('#bx');bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');mpEmit('shake')}
-   else b=`<p><b>Rey ${n} de 4.</b> Al cuarto Rey, el jugador termina el contenido de su propio vaso.</p>`;
+  case 'king':{const n=++G.kings,rule=window.WachakaSession?.king?.(G)||{n:0,o:{seco:1,noSplit:true},body:`<p><b>¡Cuarto Rey!</b> ${nm} elige un reto sin beber.</p>`,lead:'Al cuarto Rey, elige un reto sin necesidad de beber.'};
+   if(n>=4){drink(p,rule.n,rule.o);G.kings=0;b=rule.body;sfx('boom');confetti();const bb=$('#bx');bb.classList.remove('shake');void bb.offsetWidth;bb.classList.add('shake');mpEmit('shake')}
+   else b=`<p><b>Rey ${n} de 4.</b> ${rule.lead}</p>`;
    b+=nb;break}}
- rk('',b);renderHost()}
+ rk('',b);renderHost();if(['all','self','right','left','men','women'].includes(d.k))autoTurn(2000)}
 function podcast(){const p=cu(),nm=esc(p.name),canImp=window.WachakaImpostor?.canPlay(),k=DBG.pod>=0&&(DBG.pod!==3||canImp)?DBG.pod:Math.random()*(canImp?4:3)|0;
  if(k===3&&canImp)return window.WachakaImpostor.start();
+ if(k===0&&window.WachakaProbable?.start(rnd(PROB)))return;
  if(k===0)return show(frame('podcast',`<p><b>¿Quién es más probable que…</b> ${rnd(PROB)}? El más votado toma <b>2</b>.</p>`+pick(2))+nb);
  if(k===1){const n=1+Math.random()*9|0;G.mpGuessAnswer=n;return show(frame('podcast',`<p><b>Es un 10 pero…</b></p><div class="mp-secret-wrapper" data-mp-secret="diez" data-secret><div data-secret-face>${unoCardV(n)}</div></div><p>Si alguien adivina, ese jugador y tú regalan 1 sorbo cada uno. Si nadie adivina, tomas 2.</p><div class="two"><button class="btn ok" type="button" onclick="diezG(1)">Alguien adivinó</button><button class="btn bad" type="button" onclick="diezG(0)">Nadie adivinó</button></div>`))}
  show(frame('podcast',`<p><b>2 verdades y 1 mentira.</b> El grupo adivina cuál es la mentira.</p><div class="two"><button class="btn bad" type="button" onclick="v2m(1)">Adivinaron (toma 2)</button><button class="btn ok" type="button" onclick="v2m(0)">No adivinaron (reparte 4)</button></div>`))}
@@ -2691,26 +2724,92 @@ function diezG(a){const p=cu();
 function diezW(j){const g=esc(G.players[j].name),nm=esc(cu().name);sfx('card');show(frame('podcast',`<p>¡<b>${g}</b> adivinó el <b>${G.mpGuessAnswer}</b>! Los dos regalan 1 sorbo. Primero <b>${nm}</b>:</p>`+pick(1)+`<button class="btn wide" type="button" onclick="diezW2(${j})">Siguiente: ${g} regala 1</button>`))}
 function diezW2(j){G.gf=j;sfx('card');show(frame('podcast',`<p><b>${esc(G.players[j].name)}</b> regala 1 sorbo:</p>`+pick(1))+nb)}
 function v2m(a){const p=cu();if(a){drink(p,2);sfx('cheers');show(frame('podcast',`<p class="ok-t">${esc(p.name)} toma 2.</p>`)+nb)}else{sfx('card');show(frame('podcast',`<p>¡Nadie adivinó! ${esc(p.name)} reparte <b>4</b> sorbos.</p>`+pick(4,void 0,1))+nb)}}
-function kiosko(){musicStart('kio');const p=cu(),nm=esc(p.name);p.items=p.items||[];let b;
- if(p.items.length>=3)b=`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span></div><p>${nm} llegó al kiosko, pero ya lleva <b>3 ítems</b> (el máximo). No puede cargar más.</p>`;
- else{const k=rnd(KPOOL),it=ITEMS[k];p.items.push(k);sfx('coin');b=`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div><div class="kitem">${it.svg(64)}<div><b>${it.n}</b><span>${it.d}</span></div></div><p>${nm} lo guarda. ${turnItem(k)?'Tócalo junto a tu nombre, en tu turno antes de tirar el dado.':'Tócalo junto a tu nombre cuando quieras usarlo.'}</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`}
- renderSide();show(frame('kio',b)+nb)}
-function itemFx(p,key,sub){mpEmit('item',{name:p.name,key,sub});const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
-function useItem(pi,x){const p=G?.players[pi],key=p?.items?.[x];if(!key)return;const L=p.last;
- if(turnItem(key)){if(!turnItemReady(pi,x))return say('Usa este ítem en tu turno antes de tirar el dado.');return key==='pase'?usePase(pi,x):openKnife(pi,x);}
- if(key==='boleta')return useBoleta(pi,x);
- if(key!=='luca'&&!(L&&!L.used&&L.n>0&&G.turns-L.t<=1))return say(`${p.name}: no tienes sorbos recientes que evitar`);
- if(key==='luca')return openLuca(pi,x);
- if(key==='as')return openRet(pi,x);
- const n=L.n;p.items.splice(x,1);p.sips=Math.max(0,p.sips-n);L.used=1;
- G.log.push({i:pi,n:0,why:'',txt:`${esc(p.name)} usó ${ITEMS[key].n}: evita ${n} sorbo${n>1?'s':''}`,undo:()=>{p.sips+=n;p.items.splice(x,0,key);L.used=0;p.last=L}});
- itemFx(p,key,`Se salva de ${n} sorbo${n>1?'s':''}`);renderSide()}
-
-/* Objetos de turno. Solo se pueden usar antes del lanzamiento, nunca durante otra escena. */
-function turnItemReady(pi,x){
- const p=G?.players[pi],k=p?.items?.[x];
- return !!(p&&pi===G.cur&&!G.busy&&!p.jail&&turnItem(k)&&(k!=='cuchillo'||G.players.length>=2)&&$('#bx button[onclick="roll()"]:not(:disabled)'));
+function itemOfferHtml(ctx){const p=G.players[ctx.owner],options=ctx.keys.map((k,i)=>`<button class="btn item-offer" type="button" onclick="kioChoose(${i})">${ITEMS[k].svg(60)}<span><b>${esc(ITEMS[k].n)}</b><small>${esc(ITEMS[k].d)}</small></span></button>`).join('');
+ show(frame(ctx.tile,`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span></div><p><b>${esc(p.name)}</b>, elige un ítem.</p><div class="item-offers">${options}</div>`));}
+function kiosko(){musicStart('kio');const p=cu();p.items=p.items||[];const first=rnd(KPOOL),second=rnd(KPOOL.filter(k=>k!==first));
+ G.kioOffer={owner:G.cur,turn:G.turns,keys:[first,second],chosen:null,tile:'kio'};itemOfferHtml(G.kioOffer);sfx('card')}
+function kioChoose(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn!==G.turns||c.chosen!==null||!Number.isInteger(i)||!c.keys[i])return;
+ c.chosen=c.keys[i];if(p.items.length<3)return finishItemOffer();show(frame(c.tile,`<p><b>${esc(ITEMS[c.chosen].n)}</b> · inventario lleno. Elige cuál reemplazar.</p><div class="item-offers">${p.items.map((k,j)=>`<button class="btn item-offer" type="button" onclick="kioReplace(${j})">${ITEMS[k].svg(52)}<span><b>${esc(ITEMS[k].n)}</b><small>${esc(ITEMS[k].d)}</small></span></button>`).join('')}</div>`));}
+function kioReplace(i){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||c.turn!==G.turns||!c.chosen||!Number.isInteger(i)||!p.items[i])return;finishItemOffer(i)}
+function finishItemOffer(replace){const c=G.kioOffer,p=G.players[c?.owner];if(!c||!p||!c.chosen||c.turn!==G.turns)return;const k=c.chosen,it=ITEMS[k];
+ if(replace!==undefined){if(!Number.isInteger(replace)||!p.items[replace])return;p.items.splice(replace,1,k)}else{if(p.items.length>=3)return;p.items.push(k)}
+ G.kioOffer=null;window.WachakaSession?.items(G,p);window.WachakaImmersion?.gift(c.owner,it.svg(28));mpEmit('immersion-item',{player:c.owner,key:k});sfx('coin');renderSide();show(frame(c.tile,`<div class="kio-scene"><span class="kio-av">${avx(p,96)}</span><span class="kio-loot">${it.svg(54)}</span></div><div class="kitem">${it.svg(64)}<div><b>${esc(it.n)}</b><span>${esc(it.d)}</span></div></div><p>${esc(p.name)} se queda con el objeto.</p><p class="ok-t">Ítems: ${p.items.length}/3</p>`)+nb)}
+function itemFx(p,key,sub){sub=window.WachakaSession?.text(sub)??sub;mpEmit('item',{name:p.name,key,sub});const it=ITEMS[key],o=document.createElement('div');o.className='ifx';o.setAttribute('aria-hidden','true');o.innerHTML=`<div class="ifx-c"><div class="ifx-i">${it.svg(96)}</div><b>${esc(p.name)} usa ${it.n}</b><span>${esc(sub)}</span></div>`;document.body.appendChild(o);sfx(key==='as'?'card':'ok');setTimeout(()=>o.remove(),1500)}
+/* Los objetos defensivos son del dueño, no del jugador del turno. Los
+   objetos de movimiento sólo se usan cuando aún no se tiró el dado. */
+function criticalItemScene(){const b=$('#bx');if(!b)return true;
+ return !!(window.WachakaProbable?.active?.()||b.querySelector('[data-imp-phase]:not([data-imp-phase="result"]):not([data-imp-phase="cancelled"]),[data-moon-phase]:not([data-moon-phase="done"]):not([data-moon-phase="cancelled"])')||G?.itemRollGate)}
+function itemSafe(){const b=$('#bx');return !!(G&&b&&!criticalItemScene()&&(G.itemReaction?.open||!G.busy&&b.style.pointerEvents!=='none'&&b.querySelector('button[onclick="roll()"],button[onclick="nextTurn()"]')))}
+function turnItemReady(pi,x){const p=G?.players[pi],k=p?.items?.[x];return !!(p&&pi===G.cur&&!G.busy&&!p.jail&&!G.itemReaction?.open&&!G.itemRollGate&&!criticalItemScene()&&turnItem(k)&&(!['cuchillo','desafio'].includes(k)||G.players.length>=2)&&(k!=='desafio'||typeof window.WachakaMoon?.startDuel==='function')&&$('#bx button[onclick="roll()"]:not(:disabled)'))}
+function recentSip(p){const l=p?.last;return !!(l&&!l.used&&l.n>0&&G.turns-l.t<=1&&p.sips>0)}
+function itemReady(pi,x,key){const p=G?.players[pi];if(!p)return false;
+ if(key==='chancho')return x===-1&&itemSafe()&&p.joker>0&&!p.pigOn;
+ if(p.items?.[x]!==key||key==='comodin')return false;if(turnItem(key))return turnItemReady(pi,x);
+ if(!itemSafe())return false;if(key==='boleta')return !!p.reto;if(key==='luca')return G.players.length>0;
+ return (key==='sopa'||key==='as'&&G.players.length>1)&&recentSip(p);
 }
+function itemDescriptors(){if(!G)return [];return G.players.flatMap((p,pi)=>[...(p.items||[]).flatMap((key,index)=>itemReady(pi,index,key)?[{pi,key,index}]:[]),...(itemReady(pi,-1,'chancho')?[{pi,key:'chancho',index:-1}]:[])]);}
+function closeItemChooser(){document.getElementById('item-choice')?.remove()}
+function showItemChooser(pi,x,key,submit,roster=G.players){closeItemChooser();const box=document.createElement('section');box.id='item-choice';box.className='card item-chooser';box.setAttribute('aria-label',ITEMS[key].n);const own=roster[pi];
+ box.innerHTML=`<header><b>${esc(ITEMS[key].n)}</b><button class="btn" type="button" data-item-close>Cancelar</button></header><p>${key==='as'?'Devuelve los sorbos a':key==='desafio'?'Elige rival':'Elige a quién darle una penitencia'}:</p>${key==='luca'?'<input maxlength="100" placeholder="Escribe la penitencia" aria-label="Penitencia" autocomplete="off">':''}<div class="item-targets">${roster.map((p,i)=>i===pi&&key!=='luca'?'':`<button class="btn" type="button" data-item-target="${i}" aria-label="${esc(p.name)}">${G.players[i]?avx(G.players[i],63):''}<small>${esc(p.name)}</small></button>`).join('')}</div>`;
+ box.onclick=e=>{if(e.target.closest('[data-item-close]'))return closeItemChooser();const b=e.target.closest('[data-item-target]');if(!b)return;const text=box.querySelector('input')?.value.trim()||'';if(key==='luca'&&!text){box.querySelector('input').focus();return say('Escribe una penitencia.')};if(submit(Number(b.dataset.itemTarget),text)!==false)closeItemChooser()};document.body.append(box);window.WachakaSession?.dom(box);
+}
+function useItem(pi,x){const p=G?.players[pi],key=p?.items?.[x];if(!key)return;
+ if(key==='comodin')return say('El comodín se puede usar al salir el dado.');
+ if(!itemReady(pi,x,key))return say(turnItem(key)?'Usa este ítem en tu turno antes de lanzar el dado.':'Este objeto no se puede usar ahora.');
+ if(['as','luca','desafio'].includes(key))return showItemChooser(pi,x,key,(target,text)=>applyOwnItem(pi,x,key,target,text));
+ return applyOwnItem(pi,x,key);
+}
+function applyOwnItem(pi,x,key,target,text){if(!itemReady(pi,x,key))return false;const p=G.players[pi],L=p.last;
+ if(key==='chancho'){activatePig(pi);return true;}
+ if(key==='pase')return usePase(pi,x),true;
+ if(key==='cuchillo')return openKnife(pi,x),true;
+ if(key==='boleto')return openBoleto(pi,x),true;
+ if(key==='boleta')return useBoleta(pi,x),true;
+ if(key==='desafio'){
+  if(!Number.isInteger(target)||target===pi||!G.players[target])return false;p.items.splice(x,1);
+  if(!window.WachakaMoon.startDuel(pi,target)){p.items.splice(x,0,key);return false;}
+  itemFx(p,key,'¡Desafío digital!');renderSide();return true;
+ }
+ if(key==='luca'){
+  if(!Number.isInteger(target)||!G.players[target]||typeof text!=='string'||!text.trim()||text.length>100)return false;
+  const q=G.players[target];p.items.splice(x,1);const custom=`Por $1.000: ${text.trim()}`;window.WachakaSession?.rememberCustom(custom);setReto(q,custom);itemFx(p,key,`Penitencia para ${q.name}`);renderSide();return true;
+ }
+ if(key==='as'){
+  if(!Number.isInteger(target)||target===pi||!G.players[target]||!recentSip(p))return false;
+  const q=G.players[target],n=Math.min(p.sips,L.n),ql=q.last;p.items.splice(x,1);p.sips-=n;q.sips+=n;L.used=1;q.last={n,from:pi,t:G.turns};
+  G.log.push({i:pi,n:0,why:'',txt:`${esc(p.name)} devolvió ${n} sorbo${n>1?'s':''} a ${esc(q.name)}`,undo:()=>{p.sips+=n;q.sips=Math.max(0,q.sips-n);q.last=ql;p.items.splice(x,0,key);L.used=0;p.last=L}});
+  itemFx(p,key,`Devuelve ${n} sorbo${n>1?'s':''} a ${q.name}`);renderSide();return true;
+ }
+ if(key!=='sopa'||!recentSip(p))return false;
+ const n=Math.min(p.sips,L.n);p.items.splice(x,1);p.sips-=n;L.used=1;
+ G.log.push({i:pi,n:0,why:'',txt:`${esc(p.name)} usó ${ITEMS[key].n}: evita ${n} sorbo${n>1?'s':''}`,undo:()=>{p.sips+=n;p.items.splice(x,0,key);L.used=0;p.last=L}});
+ itemFx(p,key,`Se salva de ${n} sorbo${n>1?'s':''}`);renderSide();return true;
+}
+function openBoleto(pi,x){if(!turnItemReady(pi,x)||G.players[pi].items[x]!=='boleto')return;G.boletoCtx={pi,x,turn:G.turns};show(frame('kio',`<div class="kitem">${ITEMS.boleto.svg(56)}<div><b>Boleto de micro</b><span>Elige dónde bajar</span></div></div><div class="two"><button class="btn" type="button" onclick="boletoMove(-1)">−1 casilla</button><button class="btn ok" type="button" onclick="boletoMove(1)">+1 casilla</button></div><button class="btn wide" type="button" onclick="boletoCancel()">Cancelar</button>`));}
+function boletoCancel(){if(!G.boletoCtx)return;G.boletoCtx=null;turnUI()}
+async function boletoMove(step){const c=G.boletoCtx,p=G.players[c?.pi];if(!c||!p||G.cur!==c.pi||G.turns!==c.turn||G.busy||p.items[c.x]!=='boleto'||![-1,1].includes(step))return;
+ G.boletoCtx=null;G.busy=1;p.items.splice(c.x,1);itemFx(p,'boleto',step>0?'Avanza una casilla':'Retrocede una casilla');show(frame('kio',`<div class="kitem">${ITEMS.boleto.svg(56)}<div><b>Boleto de micro</b><span>${step>0?'Avanza':'Retrocede'} una casilla</span></div></div>`));renderSide();
+ const from=p.pos;trailDot(from,PCOL[c.pi%8]);p.pos=(from+step+MAP.length)%MAP.length;placeAll(c.pi);mpEmit('hop',{player:c.pi,from,to:p.pos});mpLast.board=JSON.stringify(mpBoard());sfx('hop');stepFx(p.pos);await sl(520);landFx(p.pos);resolve(MAP[p.pos]);}
+/* Hook del dado: sólo aparece si queda un comodín. El callback hace la
+   segunda animación, pero aún no desplaza la ficha. */
+async function itemRollGate(d,reroll){const p=cu(),i=p.items?.indexOf('comodin');if(!Number.isInteger(i)||i<0)return d;const game=G,turn=G.turns;
+ const choice=await new Promise(done=>{let timer;const gate={owner:G.cur,turn,finish(use){if(G!==game||G.itemRollGate!==gate)return;clearTimeout(timer);G.itemRollGate=null;$('#item-roll-gate')?.remove();done(use)}};G.itemRollGate=gate;
+  $('#bx').insertAdjacentHTML('beforeend',`<section id="item-roll-gate" class="item-roll-gate"><p><b>¡Tienes comodín!</b> Puedes repetir este dado.</p><div class="two"><button class="btn" type="button" onclick="itemRollChoice(0)">Mantener ${d}</button><button class="btn ok" type="button" onclick="itemRollChoice(1)">Repetir dado</button></div></section>`);timer=setTimeout(()=>gate.finish(0),4500);mpCapture('patch')});
+ if(G===game&&G.turns===turn&&choice&&p.items[i]==='comodin'){p.items.splice(i,1);itemFx(p,'comodin','Repite el dado');renderSide();const n=typeof reroll==='function'?await reroll():1+Math.random()*6|0;return Number.isInteger(n)&&n>=1&&n<=6?n:d;}
+ mpCapture('patch');return d;
+}
+function itemRollChoice(use){const g=G?.itemRollGate;if(g&&g.owner===G.cur&&g.turn===G.turns&&(use===0||use===1))g.finish(use)}
+/* Hook de fin de evento: breve reacción únicamente por sorbos/penitencias
+   recientes que pueden contrarrestarse. No pausa el juego en otros casos. */
+function itemReactionGate(){const game=G;if(!game||game.itemReaction?.open||criticalItemScene())return Promise.resolve();
+ const seen=game.itemReactionSeen||(game.itemReactionSeen=new WeakSet()),fresh=()=>game.players.flatMap(p=>[...(recentSip(p)&&p.last.t===game.turns&&(p.items.includes('sopa')||p.items.includes('as')&&game.players.length>1)&&!seen.has(p.last)?[p.last]:[]),...(p.reto&&p.reto.until===game.turns+game.players.length&&p.items.includes('boleta')&&!seen.has(p.reto)?[p.reto]:[])]);
+ const initial=fresh();if(!initial.length)return Promise.resolve();initial.forEach(x=>seen.add(x));
+ return new Promise(done=>{const reaction={open:true,turn:game.turns};game.itemReaction=reaction;const end=performance.now()+4200;
+  $('#bx')?.insertAdjacentHTML('beforeend','<p id="item-reaction" class="item-roll-gate" role="status">⏱ Reacción · usa tu objeto desde la lista de jugadores.</p>');
+  const locks=[...document.querySelectorAll('#bx button')].filter(b=>!b.disabled);locks.forEach(b=>b.disabled=true);
+  const timer=setInterval(()=>{for(const f of fresh()){initial.push(f);seen.add(f)}if(G!==game||game.turns!==reaction.turn||performance.now()>=end||!game.players.some(p=>initial.includes(p.last)&&recentSip(p)&&(p.items.includes('sopa')||p.items.includes('as')&&game.players.length>1)||initial.includes(p.reto)&&p.items.includes('boleta'))){clearInterval(timer);reaction.open=false;$('#item-reaction')?.remove();locks.forEach(b=>{if(b.isConnected)b.disabled=false});closeItemChooser();mpCapture('patch');done();}},120);mpCapture('patch');
+ });}
 function nearestBot(pos,map=MAP){
  const n=map.length;let best=null;
  for(let i=0;i<n;i++)if(map[i]==='bot'&&i!==pos){
@@ -2747,14 +2846,8 @@ let RET=null;
 function useBoleta(pi,x){const p=G.players[pi],r=p.reto;if(!r)return say(`${p.name}: no tienes penitencia que borrar`);
  p.items.splice(x,1);p.reto=null;G.log.push({i:pi,n:0,why:'',txt:`${esc(p.name)} usó la Boleta y se libró de su penitencia`,undo:()=>{p.reto=r;p.items.splice(x,0,'boleta')}});
  itemFx(p,'boleta','Se libra de su penitencia');renderSide();syncStatus()}
-function openRet(pi,x){const p=G.players[pi],L=p.last,o=G.players.map((q,j)=>j).filter(j=>j!==pi);if(!o.length)return say('Juegas solo: no hay a quién devolverlo');RET={pi,x};
- $('#itp').textContent=`${p.name} devuelve ${L.n} sorbo${L.n>1?'s':''}. ¿A quién?`;
- $('#itl').innerHTML=o.map(j=>`<button class="btn${j===L.from?' ok':''}" type="button" data-ret="${j}">${esc(G.players[j].name)}${j===L.from?' (quien te lo dio)':''}</button>`).join('');
- $('#itd').showModal()}
-function doRet(j){if(!RET)return;const{pi,x}=RET;RET=null;$('#itd').close();const p=G.players[pi],q=G.players[j],L=p.last;if(!L||p.items[x]!=='as')return;
- const n=L.n,ql=q.last;p.items.splice(x,1);p.sips=Math.max(0,p.sips-n);q.sips+=n;L.used=1;q.last={n,from:pi,t:G.turns};
- G.log.push({i:pi,n:0,why:'',txt:`${esc(p.name)} devolvió ${n} sorbo${n>1?'s':''} a ${esc(q.name)} con la Carta del 1`,undo:()=>{p.sips+=n;q.sips=Math.max(0,q.sips-n);q.last=ql;p.items.splice(x,0,'as');L.used=0;p.last=L}});
- itemFx(p,'as',`Devuelve ${n} sorbo${n>1?'s':''} a ${q.name}`);renderSide()}
+function openRet(pi,x){return useItem(pi,x)}
+function doRet(j){return false}
 /* ===== v4.22 · escenas animadas de la botillería en low-poly (mismas piezas que el tablero) ===== */
 const lpMemo={};
 const lpOff=(t,dy)=>t.replace(/points="([^"]+)"/g,(m,p)=>'points="'+p.split(' ').map(q=>{const a=q.split(',');return a[0]+','+(+a[1]+dy)}).join(' ')+'"');
@@ -2969,7 +3062,7 @@ function botilleria(){musicStart();const p=cu(),nm=esc(p.name),pool=G.players.le
  if(e.k==='fuercita'&&G.players.length>=2){const others=G.players.map((q,i)=>i).filter(i=>i!==G.cur);G.fIdx=rnd(others);const a=G.players[G.fIdx];sfx('card');return show(frame('bot',botScene('fuercita',p,a)+`<p><b>¡$1.000 en el suelo!</b> <b>${nm}</b> y <b>${esc(a.name)}</b> se lo encontraron. Hagan una <b>fuercita en la vida real</b> para decidir quién se queda el billete.</p><div class="two"><button class="btn ok" type="button" onclick="fuercitaWin(${G.cur})">Ganó ${nm}</button><button class="btn bad" type="button" onclick="fuercitaWin(${G.fIdx})">Ganó ${esc(a.name)}</button></div>`))}
 
 if(e.k==='carnet')return show(frame('bot',botScene('ctrl',p)+`<p><b>${nm}</b> vuelve de la botillería y lo para un <b>carabinero</b>: «¡Buenas noches! Control de identidad, ¿tiene su carnet a mano?»</p><p><small>Revisa en la vida real si tienes tu carnet contigo.</small></p><div class="two"><button class="btn ok" type="button" onclick="carnetChoice(1)">Sí, tengo mi carnet</button><button class="btn bad" type="button" onclick="carnetChoice(0)">No lo tengo</button></div>`));
-  if(e.k==='dilema')return show(frame('bot',botScene('idle',p)+`<p>${nm} sale de la botillería con el pack y las llaves del auto en la mano. ¿Qué haces?</p><div class="two"><button class="btn ok" type="button" onclick="botChoice(0)">Pedir un Uber (pagas con tus ítems)</button><button class="btn bad" type="button" onclick="botChoice(1)">Manejar igual</button></div>`));
+  if(e.k==='dilema')return show(frame('bot',botScene('idle',p)+`<p>${nm} sale de la botillería con el pack y las llaves del auto en la mano. ¿Qué haces?</p><div class="two"><button class="btn ok" type="button" onclick="botChoice(0)">Pedir un Uber (pagas con tus ítems)</button><button class="btn bad" type="button" onclick="botChoice(1)">Arriesgarse (ficción)</button></div>`));
  let x='';if(e.k==='self'){drink(p,e.n);x=`<p class="ok-t">${nm} toma ${e.n}</p>`}else if(e.k==='all'){drinkAll(e.n);x=`<p class="ok-t">Todos toman ${e.n}</p>`}else if(e.k==='give')x=pick(e.n,void 0,1);
  show(frame('bot',botScene('idle',p)+`<p>${e.t}</p>`+x)+nb);sfx(e.k==='give'?'card':'cheers')}
 function cogoteoChoice(op){
@@ -2992,38 +3085,16 @@ function cogoteoChoice(op){
 }
 function fuercitaWin(wi){
  const w=G.players[wi];if(!w)return nextTurn();
- w.items=w.items||[];w.items.push('luca');
+ w.items=w.items||[];if(w.items.length>=3){G.kioOffer={owner:wi,turn:G.turns,keys:['luca'],chosen:'luca',tile:'bot'};return show(frame('bot',`<p><b>${esc(w.name)}</b> ganó el billete. El inventario está lleno: elige cuál reemplazar.</p><div class="item-offers">${w.items.map((k,j)=>`<button class="btn item-offer" type="button" onclick="kioReplace(${j})">${ITEMS[k].svg(52)}<b>${esc(ITEMS[k].n)}</b></button>`).join('')}</div>`))}w.items.push('luca');
  itemFx(w,'luca','¡Ganó la fuercita y se queda el billete de $1.000!');
  renderSide();
  return show(frame('bot',`<div class="kitem">${ITEMS.luca.svg(64)}<div><b>${ITEMS.luca.n}</b><span>${ITEMS.luca.d}</span></div></div><p><b>${esc(w.name)}</b> ganó la fuercita y se lleva el billete de <b>$1.000</b>. Úsalo junto a su nombre cuando quiera.</p>`)+nb);
 }
-function openLuca(pi,x){
- const p=G.players[pi];
- G.lucaCtx={pi,x};
- return show(frame('bot',`<div class="kitem">${ITEMS.luca.svg(56)}<div><b>${ITEMS.luca.n}</b><span>Elige a quién darle la penitencia</span></div></div><p><b>${esc(p.name)}</b> usa el billete de <b>$1.000</b>. ¿A quién le toca?</p><div class="pks">${G.players.map((q,j)=>`<button type="button" class="pk" onclick="pickLucaTarget(${j})" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span></button>`).join('')}</div>`));
-}
-function pickLucaTarget(ti){
- if(!G.lucaCtx)return nextTurn();
- G.lucaCtx.ti=ti;
- const t=G.players[ti];
- return show(frame('bot',`<p>Por <b>1.000 pesos</b>, <b>${esc(t.name)}</b> tienes que hacer esto (por 1 ronda):</p><input id="nr" maxlength="100" placeholder="Ej.: hablar cantando por 1 ronda" aria-label="Penitencia por 1.000 pesos" autocomplete="off"><button class="btn ok wide" type="button" onclick="sendLuca()">Aplicar penitencia</button>`));
-}
-function sendLuca(){
- const ctx=G.lucaCtx;if(!ctx)return nextTurn();
- const v=$('#nr')?$('#nr').value.trim():'';if(!v)return toast('Escribe la penitencia primero');
- const p=G.players[ctx.pi],t=G.players[ctx.ti];
- if(p&&p.items[ctx.x]==='luca')p.items.splice(ctx.x,1);
- const msg=`Por 1.000 pesos, tienes que hacer esto: ${v}`;
- setReto(t,msg);
- addRule(`${esc(t.name)} · ${esc(msg)}`);
- G.lucaCtx=null;
- sfx('ok');renderSide();
- return show(frame('bot',`<p class="ok-t">${esc(t.name)} recibe la penitencia:</p><p><b>${esc(msg)}</b></p>`)+nb);
-}
+function openLuca(pi,x){return useItem(pi,x)}
 function botChoice(d){const p=cu(),nm=esc(p.name);
  if(!d){const nIt=(p.items||[]).length;p.items=[];renderSide();sfx('horn');return show(frame('bot',botScene('uber',p)+`<p>${nm} pide un Uber y llega a salvo. ${nIt?`Paga el viaje entregando todos sus ítems (<b>${nIt}</b>).`:'Por suerte no tenía ítems que entregar.'}</p>`)+nb)}
  if(Math.random()<.5){p.jail=1;renderSide();sfx('siren');return show(frame('bot',botScene('arrest',p)+`<p><b>¡Carabineros!</b> ${nm} manejó ebrio y queda en la jaula: <b>pierde su próximo turno</b>.</p>`)+nb)}
- sfx('ok');show(frame('bot',botScene('car-ok',p)+`<p>${nm} maneja como campeón y no pasa nada... esta vez. Reparte <b>4</b> sorbos.</p>`+pick(4,void 0,1))+nb)}
+ sfx('ok');show(frame('bot',botScene('car-ok',p)+`<p>${nm} tuvo suerte esta vez, pero manejar bajo efectos del alcohol es peligroso. Reparte <b>4</b> sorbos.</p>`+pick(4,void 0,1))+nb)}
 function carnetChoice(has){
  const p=cu(),nm=esc(p.name);
  if(has){sfx('ok');return show(frame('bot',botScene('ctrl-ok',p)+`<p>El carabinero revisa el carnet de <b>${nm}</b>, todo en orden. «Siga no más, que tenga buena noche.»</p><p class="ok-t">${nm} regala <b>2</b> sorbos.</p>`+pick(2,void 0,1))+nb)}
@@ -3035,22 +3106,23 @@ function after(){if(window.WachakaMoon?.start(DBG.moon||null))return;
  return show(frame('after',`<p><b>Luna · minijuegos</b></p><p>Necesitas al menos dos jugadores con mandos disponibles para jugar.</p>`)+nb)}
 function afterDuel(i){const a=cu(),b=G.players[i];show(frame('after',`<p>${esc(a.name)} vs ${esc(b.name)}. ¿Quién ganó?</p><div class="two"><button class="btn" type="button" onclick="afterWin(${G.cur})">${esc(a.name)}</button><button class="btn" type="button" onclick="afterWin(${i})">${esc(b.name)}</button></div>`))}
 function afterWin(i){G.gf=i;sfx('card');show(frame('after',`<p><b>${esc(G.players[i].name)}</b> gana y elige quién toma <b>2</b>.</p>`+pick(2))+nb)}
-function activatePig(i){const p=G.players[i];if(!p||!(p.joker>0)||p.pigOn)return;p.joker--;p.pigOn=true;G.pigQ.push(i);refreshTk(i);renderSide();sfx('oink');say(`¡${p.name} infló al chancho! Al cerrar el evento decide quién toma 2`,3200)}
+function activatePig(i){const p=G.players[i];if(!itemReady(i,-1,'chancho'))return say('El chancho no se puede activar ahora.');p.joker--;p.pigOn=true;G.pigQ.push(i);refreshTk(i);renderSide();sfx('oink');say(`¡${p.name} infló al chancho! Al cerrar el evento decide quién toma 2`,3200)}
 function pigPrompt(){const p=G.players[G.pigQ[0]];show(frame('pig',`<p><b>¡Chancho inflado!</b> ${esc(p.name)} decide quién toma <b>2</b>.</p><div class="pks">${G.players.map((q,j)=>`<button type="button" class="pk" onclick="pigPick(${j})" aria-label="${esc(q.name)}" title="${esc(q.name)}"><span class="face">${avx(q,78)}</span></button>`).join('')}</div>`));sfx('card')}
 function pigPick(j){const i=G.pigQ.shift(),p=G.players[i];p.pigOn=false;refreshTk(i);G.why='Chancho inflado';drink(G.players[j],2);sfx('cheers');say(`${G.players[j].name} toma 2`);nextTurn()}
 function resolve(t){const p=cu(),nm=esc(p.name);G.busy=0;G.why=(TY[t]||TY.rey).n;
- if(t==='start'){drinkAll(1);return show(frame(t,`<p>${nm} cayó exactamente en la Salida. Todos toman <b>1 sorbo</b>.</p>`)+nb)}
+ if(['bot','podcast','kio'].includes(t)){window.WachakaImmersion?.visit(t,G.cur);mpEmit('immersion-visit',{kind:t,player:G.cur});}
+ if(t==='start'){drinkAll(1);show(frame(t,`<p>${nm} cayó exactamente en la Salida. Todos toman <b>1 sorbo</b>.</p>`)+nb);autoTurn(1900);return;}
  if(t==='rey')return drawCard();
  if(t==='podcast')return podcast();
  if(t==='kio')return kiosko();
- if(t==='casc'){const n=G.casc++;sfx('waterfall');drinkAll(n,'w');return show(frame(t,`<p>Cascada de <b>${n}</b> sorbo${n>1?'s':''} por persona.</p><p class="ok-t">Todos toman ${n}</p>`)+nb)}
+ if(t==='casc'){const n=window.WachakaSession?.capCascade(G)??Math.min(3,G.casc++);sfx('waterfall');drinkAll(n,'w');show(frame(t,`<p>Cascada de <b>${n}</b> sorbo${n>1?'s':''} por persona.</p><p class="ok-t">Todos toman ${n}</p>`)+nb);autoTurn(2200);return;}
  if(t==='mm'){G.mm=1+Math.random()*13|0;return show(frame(t,`<p>Carta actual:</p>${cardV({r:RK[G.mm-1],s:'♠'})}<p>${nm}, ¿mayor o menor?</p><div class="two"><button class="btn" type="button" onclick="mm('n')">Menor</button><button class="btn" type="button" onclick="mm('m')">Mayor</button></div>`))}
  if(t==='reto')return retoEvent();
  if(t==='bot')return botilleria();
  if(t==='after')return after()}
 function mm(g){const a=G.mm,b=1+Math.random()*13|0;let r,x='';
  if(a===b){r='¡Empate! Sin efecto.';sfx('pop')}else if((b>a)===(g==='m')){r='¡Acertaste! Reparte 2 sorbos.';x=pick(2,void 0,1);sfx('ok')}else{drink(cu(),2);r='Fallaste. Toma 2.';sfx('bad')}
- show(frame('mm',`<p>Salió:</p>${cardV({r:RK[b-1],s:'♦'})}<p><b>${r}</b></p>`+x)+nb)}
+ show(frame('mm',`<p>Salió:</p>${cardV({r:RK[b-1],s:'♦'})}<p><b>${r}</b></p>`+x)+nb);const mood=a===b?'surprise':x?'pride':'frustration';window.WachakaImmersion?.react(G.cur,mood);mpEmit('immersion-react',{player:G.cur,mood});if(!x)autoTurn(1800)}
 
 
 /* Efectos del tablero */
@@ -3084,7 +3156,7 @@ function jumpTo(i){mpEmit('avatar',{player:i});const fs=document.querySelectorAl
 function backJump(o,fr,col){mpEmit('avatarBack',{player:o});const f=document.querySelectorAll('#pls .face')[o];if(!f)return;
  flyAv(f.innerHTML,fr,f.getBoundingClientRect(),col,460,()=>{G.back=-1;const e=document.querySelectorAll('#pls .face')[o];if(e){e.classList.remove('away');const s=e.querySelector('svg');if(s){s.classList.remove('tb-pop');void s.getBoundingClientRect();s.classList.add('tb-pop')}}})}
 async function verdict(g){const c=document.querySelector('#bx .ev'),b=$('#bx');if(!c)return g?nextTurn():fail(3);
- b.style.pointerEvents='none';c.classList.add(g?'ok-p':'bad-s');mpEmit('verdict',{good:g});if(g)sfx('ok');await sl(g?650:450);if(!G)return;g?nextTurn():fail(3)}
+ b.style.pointerEvents='none';c.classList.add(g?'ok-p':'bad-s');mpEmit('verdict',{good:g});const mood=g?'pride':'frustration';window.WachakaImmersion?.react(G.cur,mood);mpEmit('immersion-react',{player:G.cur,mood});if(g)sfx('ok');await sl(g?650:450);if(!G)return;g?nextTurn():fail(3)}
 function trailDot(i,k){const[x,y]=cellXY(i),t=$('#tk');if(!t)return;t.insertAdjacentHTML('beforebegin',`<circle class="tdot" cx="${x+45}" cy="${y+66}" r="7" fill="${k}" stroke="#FFFDF7" stroke-width="2.5"/>`);const e=t.previousElementSibling;setTimeout(()=>e.remove(),950)}
 
 
@@ -3150,14 +3222,14 @@ addEventListener('keydown',e=>{
 /* Panel de jugadores, tablero y Host */
 $('#pls').addEventListener('click',e=>{if(!G)return;const g=e.target.closest('[data-pig]');if(g)return activatePig(+g.dataset.pig);const u=e.target.closest('[data-use]');if(u){const[a,b]=u.dataset.use.split(',').map(Number);return useItem(a,b)}const r=e.target.closest('[data-rb]');if(r){const i=+r.dataset.rb;G.rbo=G.rbo===i?-1:i;renderSide()}});
 $('#sv').addEventListener('click',e=>{const r=e.target.closest('.rb');if(r&&r.dataset.t)say(r.dataset.t,4000)});
-$('#hgrid').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||!G)return;const i=+b.dataset.h;
+$('#hgrid').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b||!G||G.ended)return;const i=+b.dataset.h;
  if(G.hc!==i){G.hc=i;renderHost();clearTimeout(G.ht);G.ht=setTimeout(()=>{G.hc=-1;renderHost()},3000);return}
  clearTimeout(G.ht);G.hc=-1;drink(G.players[i],1,{why:'Host: incumplimiento',from:-1});sfx('bad');say(`+1 sorbo para ${G.players[i].name}`)});
 $('#hundo').onclick=()=>{if(!G||!G.log.length)return say('Nada que deshacer');const e=G.log.pop();if(e.undo)e.undo();else{const q=G.players[e.i];if(q){q.sips=Math.max(0,q.sips-e.n);if(e.seco)q.seco=Math.max(0,(q.seco||1)-1);if(e.n>0)q.last=null}}renderSide();say('Último movimiento deshecho')};
 $('#itl').addEventListener('click',e=>{const b=e.target.closest('[data-ret]');if(b)doRet(+b.dataset.ret)});
 $('#itx').onclick=()=>{RET=null;$('#itd').close()};
 $('#hrule').onclick=()=>{if(!G)return;addRule(rnd(REGLAS));sfx('card')};
-$('#hadd').onclick=()=>{if(!G)return;const v=$('#hnr').value.trim();if(!v)return say('Escribe una regla primero');addRule(esc(v));$('#hnr').value='';sfx('ok')};
+$('#hadd').onclick=()=>{if(!G)return;const v=$('#hnr').value.trim();if(!v)return say('Escribe una regla primero');window.WachakaSession?.rememberCustom(v);addRule(esc(v));$('#hnr').value='';sfx('ok')};
 $('#hnr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#hadd').click()}});
 
 /* Hooks de prueba e integración */
@@ -3179,7 +3251,7 @@ window.advanceTime=ms=>{if(G)placeAll();return {ok:true,ms,mode:G?'game':'setup'
 // ===== WACHAKA MULTIPLAYER V2: estado público + eventos visuales =====
 // Nunca se envía el mazo, DBG, las funciones, ni el panel del host.
 const mpLast={board:'',side:'',scene:''};
-const mpBoard=()=>G?{cur:G.cur,players:G.players.map(p=>({
+const mpBoard=()=>G?{cur:G.cur,session:window.WachakaSession?.publicState(G)||null,players:G.players.map(p=>({
  ...clean(p),playerId:p._mpId||null,pos:p.pos,jail:p.jail||0,pigOn:!!p.pigOn,reto:p.reto?{t:String(p.reto.t)}:null
 }))}:null;
 function mpCleanDOM(root){
@@ -3248,6 +3320,7 @@ function mpApplyHTML(id,html,replace=false){
 }
 let mpRemoteTurn=-1,mpLobbySignature='';
 function mpSetBoard(data){
+ window.WachakaSession?.applyRemote(data?.session,data?.players);
  if(!data||!Array.isArray(data.players)||!data.players.length)return;
  const incoming=data.players.slice(0,8).map(p=>({...clean(p),_mpId:p.playerId||null,pos:Math.max(0,Math.min(25,p.pos|0)),jail:p.jail?1:0,pigOn:!!p.pigOn,reto:p.reto?{t:String(p.reto.t||'')}:null}));
  const rebuild=!G||G.players.length!==incoming.length;
@@ -3255,8 +3328,8 @@ function mpSetBoard(data){
  G={...G,players:incoming,cur:Math.max(0,Math.min(incoming.length-1,data.cur|0)),jmp:0,away:-1,back:-1};
  if(rebuild)buildBoard();else incoming.forEach((p,i)=>{if(JSON.stringify(clean(p))!==JSON.stringify(clean(old[i]))||p.pigOn!==old[i].pigOn)refreshTk(i)});
  const tk=$('#tk'+G.cur);if(tk&&tk.parentNode.lastElementChild!==tk)tk.parentNode.appendChild(tk);
- placeAll();
- if(mpRemoteTurn!==G.cur){mpRemoteTurn=G.cur;setTimeout(focusCell,90)}
+ placeAll();window.WachakaSession?.refresh(G);
+ if(mpRemoteTurn!==G.cur){window.WachakaImmersion?.clear();mpRemoteTurn=G.cur;setTimeout(focusCell,90)}
 }
 function mpReplay(row){
  const d=row.payload||{};
@@ -3268,7 +3341,7 @@ function mpReplay(row){
     $('#mp-wait')?.remove();$('#game').hidden=false;document.body.dataset.screen='game';mpSetBoard(d);syncSheet();break;
    case 'side':{
     const prev=[...$('#pls').querySelectorAll('.sip')].map(e=>e.textContent);
-    mpApplyHTML('pls',d.players);mpApplyHTML('rls',d.rules);window.WachakaInteractions?.paintSide?.();
+    mpApplyHTML('pls',d.players);mpApplyHTML('rls',d.rules);window.WachakaSession?.dom($('#pls'));window.WachakaSession?.dom($('#rls'));window.WachakaInteractions?.paintSide?.();
     $('#pls').querySelectorAll('.sip.bump').forEach(e=>{
      const i=[...$('#pls').querySelectorAll('.sip')].indexOf(e);
      if(prev[i]!==e.textContent){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
@@ -3279,10 +3352,14 @@ function mpReplay(row){
    case 'patch':window.WachakaInteractions?.beforePublicHTML('patch');mpApplyHTML('bx',d.html);window.WachakaInteractions?.afterPublicHTML('patch');break;
    case 'controls':window.WachakaInteractions?.renderGuest(d);break;
    case 'impostor':window.WachakaImpostor?.renderGuest(d);break;
+   case 'probable':window.WachakaProbable?.renderGuest(d);break;
+   case 'immersion-visit':if(G?.players[d.player]&&['bot','podcast','kio'].includes(d.kind))window.WachakaImmersion?.visit(d.kind,d.player);break;
+   case 'immersion-item':if(G?.players[d.player]&&ITEMS[d.key])window.WachakaImmersion?.gift(d.player,ITEMS[d.key].svg(28));break;
+   case 'immersion-react':if(G?.players[d.player]&&['pride','surprise','frustration'].includes(d.mood))window.WachakaImmersion?.react(d.player,d.mood);break;
    case 'moon-state':window.WachakaMoon?.renderGuest(d);break;
    case 'dice':{
     const z=$('#die');if(!z)break;
-    if(d.phase==='start'){z.classList.remove('land');z.classList.add('rolling')}
+    if(d.phase==='start'){window.WachakaImmersion?.clear();z.classList.remove('land');z.classList.add('rolling')}
     else if(d.phase==='frame'&&PIPS[d.face])z.innerHTML=die(d.face);
     else if(d.phase==='land'&&PIPS[d.face]){
      z.classList.remove('rolling','land');z.innerHTML=die(d.face);void z.offsetWidth;z.classList.add('land');
@@ -3292,7 +3369,7 @@ function mpReplay(row){
    }
    case 'hop':{
     const p=G?.players[d.player];if(!p||!Number.isInteger(d.to)||d.to<0||d.to>=NC)break;
-    trailDot(p.pos,PCOL[d.player%8]);p.pos=d.to;placeAll(d.player);stepFx(p.pos);focusCell();break;
+    trailDot(p.pos,PCOL[d.player%8]);p.pos=d.to;placeAll(d.player,Number.isFinite(d.ms)?Math.max(150,Math.min(480,d.ms)):480);stepFx(p.pos);focusCell();break;
    }
    case 'land':if(G&&Number.isInteger(d.cell)&&d.cell>=0&&d.cell<NC)landFx(d.cell);break;
    case 'avatar':if(G?.players[d.player])jumpTo(d.player);break;
@@ -3357,13 +3434,17 @@ renderRoster();draw();
 
 </script>
 <script src="./seating.js?v=4"></script>
-<script src="./impostor.js?v=1"></script>
-<script src="./moon-arcade.js?v=4"></script>
-<script src="./moon-memory-find.js?v=4"></script>
-<script src="./moon-tug-tower.js?v=5"></script>
-<script src="./moon-drawing.js?v=4"></script>
-<script src="./moon.js?v=6"></script>
-<script src="./interaction.js?v=39"></script>
+<script src="./session.js?v=1"></script>
+<script src="./immersion.js?v=1"></script>
+<script src="./probable.js?v=1"></script>
+<script src="./impostor.js?v=2"></script>
+<script src="./moon-arcade.js?v=5"></script>
+<script src="./moon-memory-find.js?v=5"></script>
+<script src="./moon-tug-tower.js?v=6"></script>
+<script src="./moon-drawing.js?v=5"></script>
+<script src="./moon-duel.js?v=1"></script>
+<script src="./moon.js?v=7"></script>
+<script src="./interaction.js?v=40"></script>
 <script type="module">
 import {
   createRoom,
@@ -3372,7 +3453,7 @@ import {
   publishEvents,
   watchEvents,
   watchRoom,interactionAvailable,joinInteractive,submitAction,watchActions,storePrivateCard,readPrivateCard,broadcastEvents,broadcastLobbyTable,watchLobbyTable,watchLobbyRequests,broadcastMoonFrame,watchMoonFrames,submitFastMoonAction
-} from './multiplayer.js?v=40';
+} from './multiplayer.js?v=41';
 import { EventWriter, EventPlayer } from './timeline.js?v=33';
 
 const bridge = window.WachakaBridge;
@@ -3460,7 +3541,7 @@ function showSetup() {
   $('#setup').hidden = false;
   $('#game').hidden = true;
   document.body.dataset.role = state.role;
-  document.body.dataset.screen = 'setup';
+  document.body.dataset.screen = 'setup';window.WachakaSession?.lobbyRole(state.role);
 }
 
 // HOST: crea la sala y conserva el editor/controles originales.
@@ -3488,8 +3569,8 @@ $('#mp-host').onclick = async event => {
 
     // La mesa es una instantánea firmada, no un evento del diario:
     // publicar eventos durables aquí cerraría la sala antes de jugar.
-    const lobbySync=()=>{if(!$('#game').hidden)return;void broadcastLobbyTable(room.code,++state.lobbySeq,bridge.getLobbySeats()).catch(console.error);};
-    bridge.setLobbyChange(lobbySync);state.stopLobbyRequests=watchLobbyRequests(room.code,lobbySync);lobbySync();
+    const lobbySync=()=>{if(!$('#game').hidden)return;void broadcastLobbyTable(room.code,++state.lobbySeq,bridge.getLobbySeats(),window.WachakaSession?.settings()).catch(console.error);};
+    bridge.setLobbyChange(lobbySync);window.WachakaSession?.setLobbyChange(lobbySync);state.stopLobbyRequests=watchLobbyRequests(room.code,lobbySync);lobbySync();
     state.stop = watchRoom(room.code, data => {
       if (data.status === 'lobby' && $('#game').hidden && Array.isArray(data.players)) {
         bridge.setPlayers(data.players);
@@ -3560,7 +3641,7 @@ $('#mp-join').onclick = () => {
       $('#setup').hidden = true;
       bridge.preparePlayer();
       bridge.renderLobbySeats(room.players||[],result.playerId,false);
-      state.stopSeats=watchLobbyTable(code,room.state?.fastPublicKey,players=>bridge.renderLobbySeats(players,result.playerId,true));
+      state.stopSeats=watchLobbyTable(code,room.state?.fastPublicKey,(players,meta)=>{window.WachakaSession?.applyLobby(meta);bridge.renderLobbySeats(players,result.playerId,true)});
       if(interactive&&result.token){
        window.WachakaInteractions.enableGuest({
         id:result.playerId,send:(stage,action)=>submitAction(code,result.token,stage,action),sendFast:(stage,action)=>submitFastMoonAction(code,stage,action),read:scene=>readPrivateCard(code,result.token,scene)

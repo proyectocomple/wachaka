@@ -1,0 +1,41 @@
+/* Podcast: keep the question, a single thin vote progress bar, and the avatars. */
+#bx .prob{display:grid;gap:9px;min-width:0;text-align:center;padding:6px 0}
+#bx .prob-heading small,#bx .prob-result>small{display:block;color:var(--mu);font:900 10px/1.35 var(--d);letter-spacing:.09em}
+#bx .prob-heading h3{margin:5px 0 0;color:var(--tx);font:900 clamp(21px,4vw,28px)/1.15 var(--d);letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+#bx .prob-instructions{font:700 12px/1.4 var(--f);color:var(--mu);margin:0}
+#bx .prob-progress{display:grid;gap:5px;margin:4px auto 2px;width:min(100%,280px);color:var(--mu);font:800 12px/1.3 var(--f)}
+#bx .prob-progress b{color:var(--tx)}
+#bx .prob-track,#bx .prob-result-track{height:7px;border-radius:9px;background:color-mix(in srgb,var(--mu) 16%,var(--sf));overflow:hidden}
+#bx .prob-track>i,#bx .prob-result-track>i{display:block;background:#aa648c;height:100%;border-radius:inherit;transition:width .22s ease}
+#bx .prob-local,#bx .prob-personal{display:grid;gap:9px;min-width:0}
+#bx .prob-candidates{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-width:0}
+#bx .prob-candidate{border:1.5px solid transparent;background:none;border-radius:12px;color:var(--tx);padding:3px 2px 5px;cursor:pointer;display:grid;justify-items:center;min-width:66px;max-width:88px;flex:1 0 22%;gap:4px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bx .prob-char{height:88px;display:grid;place-items:end center;transition:transform .15s ease}
+#bx .prob-char .av{height:85px!important;width:auto!important;max-width:100%}
+#bx .prob-name{max-width:100%;width:100%;font:800 11px/1.2 var(--f);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bx .prob-candidate.on{background:color-mix(in srgb,#bd719b 17%,var(--sf));border-color:#bd719b;color:var(--tx)}
+#bx .prob-candidate.on .prob-char{transform:translateY(-3px)}
+#bx .prob-candidate:focus-visible{outline:2px solid var(--y);outline-offset:1px}
+#bx .prob-candidate:disabled{opacity:.55;cursor:default}
+#bx .prob-submit{width:100%;min-height:45px;margin:0}
+#bx .prob-wait,#bx .prob-pass{margin:3px 0;font:800 13px/1.4 var(--f);color:var(--mu)}
+#bx .prob-wait.prob-done b{color:var(--sc-bn,var(--tx))}
+#bx .prob-result{display:grid;justify-items:center;gap:5px;animation:probEnter .3s ease both}
+#bx .prob-result h3{font:900 26px/1.1 var(--d);margin:0;color:var(--tx);overflow-wrap:anywhere}
+#bx .prob-result p{font:800 12px/1.35 var(--f);margin:0;color:var(--mu)}
+#bx .prob-winner{display:grid;place-items:center;height:108px;animation:probJump .48s cubic-bezier(.25,.8,.3,1) both}
+#bx .prob-winner .av{height:108px!important;width:auto!important}
+#bx .prob-tally{display:grid;gap:3px;text-align:left}
+#bx .prob-row{display:grid;grid-template-columns:35px 1fr 23px;gap:8px;align-items:center;min-width:0;padding:3px 0}
+#bx .prob-thumb{height:40px;display:grid;place-items:center}
+#bx .prob-thumb .av{height:40px!important;width:auto!important}
+#bx .prob-row-main{display:grid;gap:4px;min-width:0}
+#bx .prob-row-name{font:800 12px/1.15 var(--f);color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bx .prob-row> b{text-align:center;font:900 15px/1 var(--d);font-variant-numeric:tabular-nums}
+#bx .prob-result-track>i{width:var(--prob-share);animation:probReveal .58s cubic-bezier(.2,.8,.2,1) both;background:#8a8496}
+#bx .prob-row.top .prob-result-track>i{background:#bd719b}
+@keyframes probEnter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes probJump{0%{transform:scale(.88) translateY(10px);opacity:0}55%{transform:scale(1.05) translateY(-7px);opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+@keyframes probReveal{from{width:0}to{width:var(--prob-share)}}
+@media(max-width:420px){#bx .prob-candidate{min-width:61px;max-width:78px;flex-basis:23%}#bx .prob-char{height:74px}#bx .prob-char .av{height:71px!important}#bx .prob{gap:7px}#bx .prob-row{padding:1px 0}}
+@media(prefers-reduced-motion:reduce){#bx .prob-result,#bx .prob-winner,#bx .prob-result-track>i{animation:none}#bx .prob-track>i,#bx .prob-char{transition:none}}

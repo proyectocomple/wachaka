@@ -101,7 +101,7 @@ function registerFastPlayer(code){
 }
 const secretMoonGuess=a=>a?.type==='moon-input'&&Array.isArray(a.actions)&&a.actions.some(x=>x?.k==='guess');
 async function broadcastAction(code,stage,action,request){
- const signer=guestSigners.get(code);if(!signer?.registered||!roomSignal(code).ready||action?.text||action?.type==='imp-vote'||secretMoonGuess(action))return false; // texto y votos secretos solo por RPC autenticado
+ const signer=guestSigners.get(code);if(!signer?.registered||!roomSignal(code).ready||action?.text||action?.type==='probable-vote'||action?.type==='imp-vote'||secretMoonGuess(action))return false; // texto y votos secretos solo por RPC autenticado
  const row={seq:1,at_ms:0,kind:'action',payload:{playerId:signer.id,stage,action,request}};
  const packet=await packFastEvents(code,[row],signer.identity.privateKey);
  if(packet){roomSignal(code).send('fast-action',{...packet,playerId:signer.id});return true;}return false;
@@ -115,10 +115,10 @@ export function submitFastMoonAction(code,stage,action){
 
 // Mesa previa al juego: el host publica el orden firmado, repetido para
 // quien llega tarde o recupera conexión. No escribe el diario ni sus tokens.
-export async function broadcastLobbyTable(code,seq,players){
+export async function broadcastLobbyTable(code,seq,players,session=null){
  const cleanCode=String(code||'').trim().toUpperCase(),key=signingKeys.get(cleanCode),signal=roomSignal(cleanCode);
  if(!key||!signal.ready||!Number.isSafeInteger(seq)||seq<1||!Array.isArray(players)||players.length>8)return;
- const packet=await packFastEvents(cleanCode,[{seq,at_ms:0,kind:'lobby-table',payload:{players}}],key);
+ const packet=await packFastEvents(cleanCode,[{seq,at_ms:0,kind:'lobby-table',payload:{players,session}}],key);
  if(packet)signal.send('lobby-table',packet);
 }
 // Los invitados solicitan una instantánea al llegar o reconectar. Se deja de
@@ -139,7 +139,7 @@ export function watchLobbyTable(code,publicKey,onSeats){
   try{
    const rows=await verifyFastEvents(cleanCode,packet,await key),row=rows[0],players=row?.payload?.players;
    if(closed||rows.length!==1||row.kind!=='lobby-table'||row.seq<=last||!Array.isArray(players)||players.length>8||players.some(p=>!p||typeof p.character!=='object'||!p.character||(p.id!==null&&typeof p.id!=='string')))return;
-   last=row.seq;clearInterval(retry);retry=null;onSeats(players);
+   last=row.seq;clearInterval(retry);retry=null;onSeats(players,row.payload?.session||null);
   }finally{inflight--;}
  });
  connect();
@@ -329,7 +329,7 @@ export function watchActions(code,hostKey,onAction,onError=console.error){
   fastInFlight++;
   try{
    const rows=await verifyFastEvents(code,packet,key),row=rows[0],a=row?.payload;
-   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.type==='imp-vote'||a.action?.text||secretMoonGuess(a.action))return;
+   if(closed||rows.length!==1||row.kind!=='action'||a?.playerId!==player||typeof a.stage!=='string'||typeof a.request!=='string'||seenRequests.has(player+':'+a.request)||a.action?.type==='fast-register'||a.action?.type==='probable-vote'||a.action?.type==='imp-vote'||a.action?.text||secretMoonGuess(a.action))return;
    seenRequests.add(player+':'+a.request);if(seenRequests.size>1024)seenRequests.delete(seenRequests.values().next().value);
    try{dispatchOnce({player_id:player,stage:a.stage,action:a.action})}catch(e){console.error('[Wachaka fast action]',e)}
   }finally{fastInFlight--}

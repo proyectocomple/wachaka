@@ -5,8 +5,8 @@ const nr=h.slice(h.indexOf('function nearestBot('),h.indexOf('async function use
 const nearest=new Function('MAP',nr+';return nearestBot')(map);
 for(let p=0;p<map.length;p++){const a=nearest(p);assert.equal(map[a.target],'bot');assert.notEqual(a.target,p);assert.equal((p+a.step*a.d+map.length)%map.length,a.target);const candidates=map.flatMap((t,i)=>t==='bot'&&i!==p?[Math.min((i-p+map.length)%map.length,(p-i+map.length)%map.length)]:[]);assert.equal(a.d,Math.min(...candidates));}assert.equal(nearest(0).step,1);
 const authSource=it.slice(it.indexOf(' function authorize('),it.indexOf(' function dispatch('));
-const auth=new Function('isIndex',authSource+';return authorize')((v,n)=>Number.isInteger(v)&&v>=0&&v<n),d={id:'stage',actor:'alice',players:[{id:'alice'},{id:'bob'}],kind:'choices',items:[{key:'pase',index:1}],options:[{text:false}]};
-const allowed=(id,index,key,stage='stage')=>auth(d,{stage,player_id:id,action:{type:'item',index,key}});
-assert(allowed('alice',1,'pase'));assert(!allowed('bob',1,'pase'));assert(!allowed('alice',0,'pase'));assert(!allowed('alice',1,'cuchillo'));assert(!allowed('alice',1,'pase','stale'));
-const bot=h.match(/const BOT=\[[^\]]*\]/)[0];assert(!/Promo 2x1|sin hielo|k:'cogoteo'/.test(bot));assert(h.includes("const KPOOL=['sopa','sopa','boleta','as','as','pase','cuchillo']"));
+const auth=new Function('isIndex',authSource+';return authorize')((v,n)=>Number.isInteger(v)&&v>=0&&v<n),d={id:'stage',actor:'alice',players:[{id:'alice'},{id:'bob'}],kind:'choices',items:[{pi:0,key:'pase',index:1},{pi:1,key:'sopa',index:0},{pi:1,key:'as',index:1},{pi:1,key:'chancho',index:-1}],options:[{text:false}]};
+const allowed=(id,index,key,stage='stage',pi=0,target)=>auth(d,{stage,player_id:id,action:{type:'item',pi,index,key,...(target===undefined?{}:{target})}});
+assert(allowed('alice',1,'pase'));assert(!allowed('bob',1,'pase'));assert(!allowed('alice',0,'pase'));assert(!allowed('alice',1,'cuchillo'));assert(!allowed('alice',1,'pase','stale'));assert(allowed('bob',0,'sopa','stage',1));assert(!allowed('alice',0,'sopa','stage',1));assert(allowed('bob',1,'as','stage',1,0));assert(!allowed('bob',1,'as','stage',1,1));assert(allowed('bob',-1,'chancho','stage',1));
+const bot=h.match(/const BOT=\[[^\]]*\]/)[0];assert(!/Promo 2x1|sin hielo|k:'cogoteo'/.test(bot));assert(h.includes("const KPOOL=['sopa','sopa','boleta','as','as','pase','cuchillo','boleto','comodin','desafio']"));
 console.log('PASS: rutas, desempate hacia adelante, eventos eliminados, acciones de ítem autorizadas.');

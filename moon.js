@@ -42,7 +42,7 @@
  const controlBtn=(label,k,v,disabled=false)=>`<button type="button" class="btn moon-btn" data-moon-input="${ht(k)}"${codeAttr(v)}${disabled?' disabled':''}>${ht(label)}</button>`;
  const gameBtn=(label,k,v,disabled=false)=>`<button type="button" class="btn" data-moon-ui="${ht(k)}"${codeAttr(v)}${disabled?' disabled':''}>${ht(label)}</button>`;
  const members=()=>G.players.map((p,index)=>({index,id:p._mpId||null,name:p.name}));
- const ctxFor=r=>({n:r.players.length,players:r.players,teams:r.teams,random:Math.random,duration:r.duration});
+ const ctxFor=r=>({n:r.players.length,players:r.players,teams:r.teams,random:Math.random,duration:r.duration,session:G,duel:r.duel});
  const playerIx=()=>remote?.players.find(p=>p.id===guest?.id)?.index??-1;
  const roleValue=(r,i)=>{const f=modes[r.mode]?.privateCode;return f?f(r.state,i):null;};
  const fmt=n=>Math.round(n*10)/10;
@@ -54,7 +54,9 @@
   }).join('');
  }
  let arena=null,arenaLast='',lastLocalStroke=-Infinity;
- function removeArena(){const sv=q('#sv');if(sv?.dataset.moonView){sv.setAttribute('viewBox',sv.dataset.moonView);delete sv.dataset.moonView;}q('#moon-arena')?.remove();q('#game')?.classList.remove('moon-active','moon-cropped','moon-entering','moon-drawing-self');if(q('#game'))delete q('#game').dataset.moonMode;arena=null;arenaLast='';stopHold(false);}
+ let cueRound=null,cueSeen=new Set();
+ function soundCue(r,v,t,H){const cue=modes[r.mode]?.cue?.(v,t,H);if(!cue)return;if(cueRound!==r.id){cueRound=r.id;cueSeen.clear();}if(cueSeen.has(cue.key))return;cueSeen.add(cue.key);try{if(!mute){actx();if(ACX.state==='running')tone(0,{f:cue.freq,d:.12,v:.075,w:'triangle',at:.008});}}catch{};}
+ function removeArena(){const sv=q('#sv');if(sv?.dataset.moonView){sv.setAttribute('viewBox',sv.dataset.moonView);delete sv.dataset.moonView;}q('#moon-arena')?.remove();q('#game')?.classList.remove('moon-active','moon-cropped','moon-entering','moon-drawing-self','moon-duel');if(q('#game'))delete q('#game').dataset.moonMode;document.querySelectorAll?.('#tk .moon-dueler').forEach(e=>e.classList.remove('moon-dueler'));arena=null;arenaLast='';stopHold(false);}
  function ensureArena(r){
   const sv=q('#sv');if(!sv)return null;
   // Keep the real board coordinate system when we crop the phone viewport.
@@ -73,7 +75,7 @@
   const entering=r.phase==='intro';
   const mobile=typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches;
   const crop=mobile&&!entering;
-  const g=q('#game');if(g)g.dataset.moonMode=r.mode;g?.classList.toggle('moon-entering',entering);g?.classList.toggle('moon-cropped',crop);
+  const g=q('#game');if(g)g.dataset.moonMode=r.mode;g?.classList.toggle('moon-duel',!!r.duel);r.players.forEach((_,i)=>q('#tk'+i)?.classList.toggle('moon-dueler',!!r.duel?.includes(i)));g?.classList.toggle('moon-entering',entering);g?.classList.toggle('moon-cropped',crop);
   if(crop){const scale=Math.min(aw/640,ah/360),ox=ax+(aw-640*scale)/2,oy=ay+(ah-360*scale)/2;sv.dataset.moonView=original;const view=[ox,oy,640*scale,360*scale].join(' ');if(sv.getAttribute('viewBox')!==view)sv.setAttribute('viewBox',view);}
   else if(sv.dataset.moonView){sv.setAttribute('viewBox',original);delete sv.dataset.moonView;}
   return a;
@@ -96,7 +98,7 @@
   const w=h*.59;return `<use href="#moon-person-${j}" x="${fmt(x-w/2)}" y="${fmt(y-h)}" width="${fmt(w)}" height="${fmt(h)}"/>`;
  }});
  function statusFrame(r,t){
-  return {id:r.id,mode:r.mode,phase:r.phase,players:r.players,teams:r.teams,duration:r.duration,seq:++r.seq,t,
+  return {id:r.id,mode:r.mode,phase:r.phase,players:r.players,teams:r.teams,duration:r.duration,duel:r.duel||null,warmup:!!r.warmup,seq:++r.seq,t,
    v:['intro','play'].includes(r.phase)?modes[r.mode].snapshot(r.state,Math.max(0,t),ctxFor(r)):null,
    ack:r.lastBatch.slice(),scores:r.scores||null,winners:r.winners||[],gifts:r.gifts||{},teamResult:r.teamResult||null,result:r.resultText||null};
  }
@@ -107,8 +109,8 @@
   if(counting){const pulse=1+(!reduced?.10*Math.max(0,1-((3000+t)%1000)/300):0);out+=`<g transform="translate(320 161) scale(${pulse})"><circle r="35" fill="#e6b544" stroke="#201d29" stroke-width="3"/><circle r="29" fill="none" stroke="#fff0bd" stroke-opacity=".45" stroke-width="1.5"/><text y="12" font-family="var(--d)" font-size="35" fill="#211c27" text-anchor="middle" font-weight="900">${count}</text></g>`;}
   else out+='<text x="320" y="159" fill="#f7dca6" font-size="20" font-weight="900" text-anchor="middle">¡A LA ARENA!</text>';
   out+='</g>';
-  r.players.forEach((_,i)=>{
-   const n=r.players.length,x=n===1?320:48+i*(544/Math.max(1,n-1)),from=arena?._entries?.[i]||[320,180,100],y0=293,delay=120+i*45,age=elapsed-delay,p=reduced?1:clamp((age-100)/1020,0,1),ease=p*p*(3-2*p),rise=Math.sin(Math.PI*p)*96,
+  (r.duel||r.players.map((_,i)=>i)).forEach((i,j)=>{
+   const n=r.duel?.length||r.players.length,x=n===1?320:48+j*(544/Math.max(1,n-1)),from=arena?._entries?.[i]||[320,180,100],y0=293,delay=120+j*45,age=elapsed-delay,p=reduced?1:clamp((age-100)/1020,0,1),ease=p*p*(3-2*p),rise=Math.sin(Math.PI*p)*96,
     xx=from[0]+(x-from[0])*ease,ground=from[1]+(y0-from[1])*ease,y=ground-rise,
     size=(from[2]||100)*(1-ease)+(n>5?70:86)*ease,windup=reduced?0:Math.sin(Math.PI*clamp(age/100,0,1))*.12,land=reduced?0:Math.sin(Math.PI*clamp((age-1120)/200,0,1))*.17,
     tilt=reduced?0:Math.sin(2*Math.PI*p)*clamp((x-from[0])/60,-12,12),dust=clamp((age-1120)/280,0,1),landed=age>=1120;
@@ -118,12 +120,12 @@
   });return out;
  }
  function resultArt(r){
-  const H=HFor(r,-1),ordered=(r.scores||[]).map((score,i)=>({i,score})).sort((a,b)=>b.score-a.score||a.i-b.i);
+  const H=HFor(r,-1),ordered=(r.scores||[]).map((score,i)=>({i,score})).filter(p=>!r.duel||r.duel.includes(p.i)).sort((a,b)=>b.score-a.score||a.i-b.i);
   let out='<rect width="640" height="360" rx="14" fill="#211d30"/><path d="M0 250H640V360H0Z" fill="#303348"/><text x="320" y="44" fill="#F7CB45" font-size="21" text-anchor="middle" font-weight="900" letter-spacing="2">RESULTADOS</text>';
   if(r.teamResult){const labels=['Equipo turquesa','Equipo naranja'];r.teamResult.points.forEach((v,i)=>{
    const x=i?478:162,won=r.teamResult.winner===i;
    out+=`<rect x="${x-121}" y="78" width="242" height="232" rx="18" fill="${TEAMCOL[i]}" fill-opacity=".14" stroke="${TEAMCOL[i]}" stroke-width="${won?4:2}"/><text x="${x}" y="110" font-size="21" fill="${TEAMCOL[i]}" font-weight="900" text-anchor="middle">${labels[i]}</text><text x="${x}" y="148" font-size="30" fill="#fff4d8" font-weight="900" text-anchor="middle">${fmt(v)}</text>`;
-   const team=r.players.filter((p,j)=>r.teams[j]===i);team.forEach((p,j)=>out+=H.avatar(p.index,x+(j-(team.length-1)/2)*51,245,76));out+=`<text x="${x}" y="288" text-anchor="middle" fill="#fff4d8" font-size="15" font-weight="900">${won?'¡GANADORES!':r.teamResult.winner===null?'EMPATE':'Derrota · +2 cada uno'}</text>`;
+   const team=r.players.filter((p,j)=>r.teams[j]===i);team.forEach((p,j)=>out+=H.avatar(p.index,x+(j-(team.length-1)/2)*51,245,76));out+=`<text x="${x}" y="288" text-anchor="middle" fill="#fff4d8" font-size="15" font-weight="900">${won?'¡GANADORES!':r.teamResult.winner===null?'EMPATE':r.warmup?'¡Bien jugado!':'Derrota · +2 cada uno'}</text>`;
   });return out;}
   const n=ordered.length,gap=620/Math.max(1,n);
   ordered.forEach(({i,score},j)=>{const x=(j+.5)*gap+10,win=r.winners.includes(i),height=n>5?79:104,y=208+(win?-8:16);out+=`<rect x="${x-gap*.40}" y="${y+10}" width="${gap*.8}" height="${300-y}" rx="8" fill="${win?'#b88a37':'#454257'}" stroke="#181626" stroke-width="2"/><text x="${x}" y="${y+39}" font-size="21" fill="#fff2cc" font-weight="900" text-anchor="middle">${score}</text>${H.avatar(i,x,y,height)}<text x="${x}" y="320" fill="#fff7e5" font-size="12" font-weight="800" text-anchor="middle">${H.name(i)}</text><text x="${x}" y="${y-height-10}" font-size="17" fill="${win?'#F7CB45':'#a6a0b0'}" font-weight="900" text-anchor="middle">${j+1}º</text>`;});
@@ -154,7 +156,7 @@
    else if(r.phase==='intro'||t<0)html=introArt(r,t);
    else {const mode=modes[r.mode];let v=smoothRemoteMotion(r,predictedView(r,t),t);
     const H=HFor(r,-1,t);
-    if(mode.paint){mode.paint(art,v,t,H);arenaLast='';}
+    soundCue(r,v,t,H);if(mode.paint){mode.paint(art,v,t,H);arenaLast='';}
     else html=mode.render(v,t,H);
    }
   }catch(e){console.error('[Luna dibujo]',e);return;}
@@ -163,15 +165,16 @@
  }
  function sceneHTML(r){
   const mode=modes[r.mode],p=r.phase,team=mode.team,recap=p==='rewards'||p==='done'||p==='result';
-  const prize=team?'El equipo que pierde recibe 2 sorbos por persona.':`Top ${mode.onlyWinner?1:topCount(r.players.length)} · cada ganador reparte 1 sorbo.`;
-  const desc=p==='intro'?mode.hint:p==='play'?mode.hint:p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?(p==='done'?`Reparto finalizado · ${Object.keys(r.gifts||{}).length} ${Object.keys(r.gifts||{}).length===1?'sorbo asignado':'sorbos asignados'}.`:'Los ganadores eligen a quién dar su sorbo.'):'Sin puntos esta ronda.';
+  const prize=r.warmup?'Bienvenida · sin penalizaciones.':team?'El equipo que pierde recibe 2 sorbos por persona.':`Top ${mode.onlyWinner?1:topCount(r.players.length)} · cada ganador reparte 1 sorbo.`;
+  const desc=r.warmup&&recap?'¡Bienvenida completada! Ahora comienza el tablero.':p==='intro'?mode.hint:p==='play'?mode.hint:p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?(p==='done'?`Reparto finalizado · ${Object.keys(r.gifts||{}).length} ${Object.keys(r.gifts||{}).length===1?'sorbo asignado':'sorbos asignados'}.`:'Los ganadores eligen a quién dar su sorbo.'):'Sin puntos esta ronda.';
   return frame('after',`<section class="moon-panel" data-moon-round="${ht(r.id)}" data-moon-phase="${p}"><div class="moon-heading"><small>🌙 LUNA · ${team?'EQUIPOS':'INDIVIDUAL'}</small><h3>${ht(mode.title)}</h3>${p==='play'?'<span class="moon-clock" data-private aria-hidden="true">'+Math.ceil(r.duration/1000)+'s</span>':''}</div><p class="moon-desc">${ht(desc)}</p>${recap&&(r.resultText||r.result)?`<p class="moon-note">${ht(r.resultText||r.result)}</p>`:""}${recap||p==='cancelled'?'':`<small class="moon-prize">${ht(prize)}</small>`}<div data-moon-slot></div></section>`)+((p==='done'||p==='cancelled')?nb:'');
  }
- const localPlayers=r=>r.players.filter(p=>!p.id).map(p=>p.index);
+ const localPlayers=r=>r.players.filter(p=>!p.id&&(!r.duel||r.duel.includes(p.index))).map(p=>p.index);
  function controlHTML(r,i){
   const t=guest?guestTime(performance.now()):Math.max(0,performance.now()-r.start),H=HFor(r,i,t),v=predictedView(r,t);
   if(r.phase==='intro')return '<div class="moon-wait">Prepárate…</div>';
   if(r.phase==='play'){
+   if(r.duel&&!r.duel.includes(i))return '<div class="moon-wait">Estás viendo el duelo.</div>';
    if(t>=r.duration)return '<div class="moon-wait">Confirmando resultados…</div>';
    if(modes[r.mode].privateCode&&r.v?.drawer===i&&H.secret===null)return '<div class="moon-wait">Preparando tu palabra privada…</div>';
    return `<div class="moon-buttons">${modes[r.mode].controls(v,i,H)||'<span class="moon-wait">Mira la arena…</span>'}</div>`;
@@ -204,7 +207,7 @@
   const stable=[r.id,r.phase,i,content].join('|'),existing=s.querySelector('.moon-local');
   if(stable!==lastControl||!existing){
    const oldInput=s.querySelector('[data-moon-guess]');if(oldInput)draft=oldInput.value;
-   const template=document.createElement('template');template.innerHTML=`<div class="moon-local" data-private data-moon-player="${i}">${content}</div>`;mpPatchChildren(s,template.content,false);lastControl=stable;
+   const template=document.createElement('template');template.innerHTML=`<div class="moon-local" data-private data-moon-player="${i}">${content}</div>`;mpPatchChildren(s,template.content,false);window.WachakaSession?.dom(s);lastControl=stable;
    const inp=s.querySelector('[data-moon-guess]');if(inp&&inp!==oldInput&&draft)inp.value=draft;
   }
   if(r.mode==='dibujo'){q('#game')?.classList.toggle('moon-drawing-self',i>=0&&r.v?.drawer===i&&r.phase==='play');}else q('#game')?.classList.remove('moon-drawing-self');
@@ -216,9 +219,11 @@
   const c=canvas.getContext('2d');if(!c)return;
   // Los trazos locales en curso no se borran hasta recibir su instantánea.
   if(pointer?.canvas===canvas||performance.now()-lastLocalStroke<420)return;
-  c.clearRect(0,0,canvas.width,canvas.height);c.strokeStyle='#2b2838';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';c.beginPath();
-  for(const p of points){if(!Array.isArray(p)||p.length<2)continue;const x=p[0]/1000*canvas.width,y=p[1]/1000*canvas.height;if(p[2]){c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else c.lineTo(x,y)}
-  c.stroke();
+  c.clearRect(0,0,canvas.width,canvas.height);c.lineCap='round';c.lineJoin='round';let prev=null;
+  for(const p of points){if(!Array.isArray(p)||p.length<2)continue;const x=p[0]/1000*canvas.width,y=p[1]/1000*canvas.height;
+   if(p[2]||!prev){if(prev)c.stroke();const b=modes.dibujo.brush(p[3]);c.strokeStyle=b.color;c.lineWidth=b.width;c.beginPath();c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else c.lineTo(x,y);prev=p;
+  }
+  if(prev)c.stroke();
  }
  function sendState(r,t,full=false){
   const f=statusFrame(r,t);r.v=f.v;
@@ -244,8 +249,9 @@
   r.scores=modes[r.mode].scores(r.state,ctxFor(r)).map(cleanScore);
   if(modes[r.mode].result)r.resultText=String(modes[r.mode].result(r.state,ctxFor(r))||'').slice(0,100);
   if(modes[r.mode].team){r.teamResult=teamResult(r.scores,r.teams);r.winners=[];
-   if(r.teamResult.loser!==null)G.players.forEach((p,i)=>{if(r.teams[i]===r.teamResult.loser)drink(p,2,{why:'Luna: '+modes[r.mode].title,noSplit:true})});r.phase='done';G.busy=0;
-  }else{const rank=ranking(r.scores,modes[r.mode].onlyWinner?1:topCount(r.scores.length));r.winners=rank.winners;r.phase=r.winners.length?'rewards':'done';if(!r.winners.length)G.busy=0;}
+   if(r.teamResult.loser!==null&&!r.warmup)G.players.forEach((p,i)=>{if(r.teams[i]===r.teamResult.loser)drink(p,2,{why:'Luna: '+modes[r.mode].title,noSplit:true})});r.phase='done';G.busy=0;
+  }else{const rank=ranking(r.scores,modes[r.mode].onlyWinner?1:topCount(r.scores.length));r.winners=rank.winners;if(r.duel&&r.winners.length>1)r.winners=[];r.phase=r.winners.length&&!r.warmup?'rewards':'done';if(r.phase==='done')G.busy=0;}
+  const champions=r.teamResult?.winner!=null?r.players.filter((_,i)=>r.teams[i]===r.teamResult.winner).map(p=>p.index):r.winners;if(!r.warmup)window.WachakaSession?.moon?.(G,champions||[]);
   sfx('ok');sendState(r,r.duration,true);if(r.winners.length||r.teamResult&&r.teamResult.winner!==null)confetti();
  }
  function hostTick(){
@@ -263,14 +269,14 @@
   }
  }
  function canPlay(key){return !!G&&G.players.length>=2&&(!G.players.some(p=>p._mpId)||!!host)&&(!key||modes[key]&&G.players.length>=(modes[key].min||2));}
- function start(preferred){
-  const available=Object.keys(modes).filter(k=>canPlay(k));if(!available.length)return false;
+ function start(preferred,opts={}){
+  const duel=opts.duel||null;const available=Object.keys(modes).filter(k=>canPlay(k)&&(!modes[k].duelOnly||duel));if(!available.length)return false;
   if(preferred&&available.includes(preferred)){bag=bag.filter(k=>k!==preferred);}else{
    bag=bag.filter(k=>available.includes(k));if(!bag.length)bag=shuf([...available]);preferred=bag.pop();
   }
   const players=members(),mode=modes[preferred],teams=players.map((_,i)=>i%2),id=crypto.randomUUID(),duration=clamp(mode.duration||22000,15000,30000);
   clearHostRound();localIndex=-1;pendingGift=false;draft='';lastControl='';
-  round={id,mode:preferred,players,teams,duration,phase:'intro',state:null,seq:0,start:performance.now()+4200,last:0,lastFrame:0,lastCheckpoint:performance.now(),lastBatch:players.map(()=>0),lastInputAt:players.map(()=>0),limits:players.map(()=>({budget:18,time:performance.now()})),gifts:Object.create(null),winners:[]};
+  round={id,mode:preferred,players,teams,duration,duel,warmup:!!opts.warmup,phase:'intro',state:null,seq:0,start:performance.now()+4200,last:0,lastFrame:0,lastCheckpoint:performance.now(),lastBatch:players.map(()=>0),lastInputAt:players.map(()=>0),limits:players.map(()=>({budget:18,time:performance.now()})),gifts:Object.create(null),winners:[]};
   round.state=mode.init(ctxFor(round));G.busy=1;
   // The external roster is not the moving piece. Restore any avatar that
   // was previously in the turn banner before the real board tokens jump.
@@ -284,6 +290,7 @@
  function clearHostRound(){stopHostTimer();round=null;removeArena();}
  function inputHost(i,a){
   const r=round;if(!r||r.phase!=='play'||!validRoot(r)||i<0||i>=r.players.length||!validateInput(a))return false;
+  if(r.duel&&!r.duel.includes(i))return false;
   const now=performance.now(),received=now-r.start;
   if(received<0||received>r.duration+1800)return false;
   // The signed action carries its local round time. Bounded compensation
@@ -366,7 +373,7 @@
   const active=guest?remote:round;if(!active||active.phase!=='play')return;
   const t=guest?guestTime(performance.now()):clamp(performance.now()-active.start,0,active.duration);
   if(t<0||t>=active.duration)return;
-  if(['color','find'].includes(a.k)){const view=predictedView(active,t),mode=modes[active.mode],idx=mode.actionRound?mode.actionRound(view,i):view?.r;if(Number.isInteger(idx))a={...a,r:idx};}
+  if(['color','find','reflex'].includes(a.k)){const view=predictedView(active,t),mode=modes[active.mode],idx=mode.actionRound?mode.actionRound(view,i,t):view?.r;if(Number.isInteger(idx))a={...a,r:idx};}
   if(!validateInput(a))return;
   if(!guest){inputHost(i,a);return;}
   const r=remote;if(queue.length>=180)return;
@@ -384,7 +391,7 @@
   e.preventDefault();if(guest)e.stopImmediatePropagation();
   const r=guest?remote:round;if(!r||!validRoot(r)||b.disabled)return true;
   const i=guest?playerIx():localIndex,a=b.dataset.moonInput,ui=b.dataset.moonUi,v=parseV(b);
-  if(a&&i>=0){if(dirs[a]&&e.detail===0){direction(a);return true;}if(['left','right','up','down','tap','go','drop','color','find'].includes(a)&&e.detail>0)return true;if(navigator.vibrate&&a!=='guess')try{navigator.vibrate(9)}catch{}const guess=a==='guess'?slot()?.querySelector('[data-moon-guess]'):null;const value=guess?guess.value.trim().slice(0,50):v;if(a!=='guess'||value){if(guess){guess.value='';draft='';const hint=slot()?.querySelector('[data-moon-guess-status]');if(hint)hint.textContent='Enviando…';}queueAction({k:a,v:value},i);}}
+  if(a&&i>=0){if(dirs[a]&&e.detail===0){direction(a);return true;}if(['left','right','up','down','tap','go','drop','color','find','reflex'].includes(a)&&e.detail>0)return true;if(navigator.vibrate&&a!=='guess')try{navigator.vibrate(9)}catch{}const guess=a==='guess'?slot()?.querySelector('[data-moon-guess]'):null;const value=guess?guess.value.trim().slice(0,50):v;if(a!=='guess'||value){if(guess){guess.value='';draft='';const hint=slot()?.querySelector('[data-moon-guess-status]');if(hint)hint.textContent='Enviando…';}queueAction({k:a,v:value},i);}}
   else if(ui==='local'&&!guest){localIndex=Number(v);lastControl='';paintControls(r,false);}
   else if(ui==='cancel'&&!guest)cancelRound();
   else if(ui==='skip-rewards'&&!guest&&r.phase==='rewards')finishRewards();
@@ -409,7 +416,7 @@
  document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#bx [data-moon-input]');if(!b||b.disabled||e.button!==0)return;const k=b.dataset.moonInput,r=guest?remote:round,i=guest?playerIx():localIndex;
   if(!r||r.phase!=='play'||i<0)return;
   if(dirs[k]){if(!steeringActive())return;e.preventDefault();directionPointers.set(e.pointerId,k);try{b.setPointerCapture(e.pointerId)}catch{};b.classList.add('moon-pressed');updateSteer();}
-  else if(['tap','go','drop','color','find'].includes(k)){e.preventDefault();queueAction({k,v:parseV(b)},i);b.classList.add('moon-pressed');setTimeout(()=>b.classList.remove('moon-pressed'),105);}
+  else if(['tap','go','drop','color','find','reflex'].includes(k)){e.preventDefault();queueAction({k,v:parseV(b)},i);b.classList.add('moon-pressed');setTimeout(()=>b.classList.remove('moon-pressed'),105);}
   else return;
   if(navigator.vibrate)try{navigator.vibrate(7)}catch{};
  },{passive:false});
@@ -423,9 +430,9 @@
  function stroke(e,begin,ending=false){
   const canvas=begin?e.target.closest?.('canvas[data-moon-draw]'):pointer?.canvas;if(!canvas||!canvas.closest('#bx [data-moon-slot]'))return;
   const r=guest?remote:round,i=guest?playerIx():localIndex;if(!r||r.phase!=='play'||i<0)return;
-  if(begin){pointer={canvas,id:e.pointerId,last:0,sent:null,drawn:null};try{canvas.setPointerCapture?.(e.pointerId)}catch{}}else if(pointer.id!==e.pointerId)return;
-  e.preventDefault();const now=performance.now(),p=point(canvas,e,begin);lastLocalStroke=now;
-  const c=canvas.getContext('2d');if(c){const samples=!begin&&!ending&&e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e];c.strokeStyle='#2b2838';c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+  if(begin){if(r.mode!=='dibujo'||r.v?.drawer!==i)return;const pane=canvas.closest('.moon-draw-controller'),ink=Number(pane?.querySelector('[data-moon-ink]')?.value??0),width=Number(pane?.querySelector('[data-moon-width]')?.value??1);pointer={canvas,id:e.pointerId,last:0,sent:null,drawn:null,brush:ink*3+width};try{canvas.setPointerCapture?.(e.pointerId)}catch{}}else if(pointer.id!==e.pointerId)return;
+  e.preventDefault();const now=performance.now(),p=point(canvas,e,begin);p.push(pointer.brush);lastLocalStroke=now;
+  const c=canvas.getContext('2d');if(c){const samples=!begin&&!ending&&e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e];const b=modes.dibujo.brush(pointer.brush);c.strokeStyle=b.color;c.lineWidth=b.width;c.lineCap='round';c.lineJoin='round';
    for(const sample of samples){const q=point(canvas,sample,begin),x=q[0]/1000*canvas.width,y=q[1]/1000*canvas.height,prev=pointer.drawn;c.beginPath();if(begin||!prev){c.moveTo(x,y);c.lineTo(x+.2,y+.2);}else{c.moveTo(prev[0],prev[1]);c.lineTo(x,y);}c.stroke();pointer.drawn=[x,y];}
   }
   // Native pointer movement renders at device refresh; only sample the
@@ -436,6 +443,6 @@
  document.addEventListener('pointermove',e=>{if(pointer)stroke(e,false)},{passive:false});
  window.addEventListener('resize',()=>requestAnimationFrame(()=>{const r=guest?remote:round;if(r&&validRoot(r)){const t=guest?guestTime(performance.now()):clamp(performance.now()-r.start,-4200,r.duration);renderArena(r,t);}}));
  document.addEventListener('pointerup',e=>{if(pointer?.id===e.pointerId){stroke(e,false,true);pointer=null;}},{passive:false});document.addEventListener('pointercancel',e=>{if(pointer?.id===e.pointerId)pointer=null;});
- window.WachakaMoon={modes,ranking,teamResult,validateInput,inputWindow,canPlay,start,dispatch,renderGuest,receiveFrame,afterPublicHTML,hostSceneChanged,guestClick:handleClick,
+ window.WachakaMoon={modes,startDuel(a,b){if(!Number.isInteger(a)||!Number.isInteger(b)||a===b||!G?.players?.[a]||!G?.players?.[b])return false;return start('duelo',{duel:[a,b]});},isWarmup(){return !!round?.warmup;},ranking,teamResult,validateInput,inputWindow,canPlay,start,dispatch,renderGuest,receiveFrame,afterPublicHTML,hostSceneChanged,guestClick:handleClick,
   enableHost(c){host=c},enableGuest(c){guest=c},stop(){clearHostRound();clearGuest();host=null;guest=null;early.clear();}};
 })();

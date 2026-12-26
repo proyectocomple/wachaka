@@ -32,6 +32,10 @@
    for(const a of pending)if(a.k==='color')this.input(s,i,a,Math.min(t,a.t??t),ctx);
    const f=memoryPhase(s,t);return {...v,phase:f.phase,r:f.r,len:f.len,beat:f.beat,flash:f.flash,start:f.start,end:f.end,status:s.rounds[f.r].map(p=>publicStatus(p,f.phase==='feedback')),points:s.points};
   },
+  cue(v,t,H){const p=v.status?.[H.self],key='m:'+v.r+':';
+   if(v.phase==='show'&&v.flash!==null&&((Math.max(0,t-v.r*v.ms)-(v.r===0?1000:0))%480)<280)return {key:key+'flash'+v.beat,freq:[330,440,550,660][v.flash]};
+   if(v.phase==='input'&&p?.done)return {key:key+'answer',freq:p.ok?880:220};return null;
+  },
   render(v,t,H){
    const title=v.phase==='ready'?'¡PREPARA LA VISTA!':v.phase==='show'?'MIRA Y MEMORIZA':v.phase==='input'?'REPITE EL PATRÓN':'¡RONDA CERRADA!',sub=v.phase==='ready'?'La primera secuencia comienza en 1 segundo':v.phase==='show'?`Luz ${v.beat} de ${v.len}`:v.phase==='input'?`${v.len} pulsaciones · en orden`:'Siguiente secuencia…';
    const pads=LIGHT.map(([name,color,glyph],i)=>{const x=22+i*150,lit=v.phase==='show'&&v.flash===i;return `<g><path d="M${x+17} 113L${x+132} 113L${x+140} 200L${x+5} 200Z" fill="${color}" opacity="${lit?.23:.045}"/><rect x="${x}" y="92" width="136" height="119" rx="20" fill="#171d2a" stroke="${lit?color:'#343d52'}" stroke-width="${lit?4:2}"/><rect x="${x+8}" y="100" width="120" height="83" rx="14" fill="${lit?color:'#303a50'}" stroke="${color}" stroke-width="${lit?5:2}" stroke-opacity="${lit?1:.8}"/><text x="${x+68}" y="159" text-anchor="middle" font-size="43" font-weight="900" fill="${lit?'#1f2634':color}">${glyph}</text><text x="${x+68}" y="199" text-anchor="middle" font-size="13" font-weight="900" fill="${lit?'#fff7e3':'#c8d1de'}">${i+1} · ${name}</text></g>`;}).join('');
@@ -52,7 +56,7 @@
  const F_CLOTH=['#6d9c9a','#b96b81','#d29b61','#8a82b8','#799265','#6f8db9'];
  const F_ACC=['#f2d49a','#9ce6d3','#ed9cac','#b2bee9'];
  function fPuzzle(s,ctx,last){
-  const trait=pick(6,ctx),base=pick(4,ctx),alt=(base+1+pick(3,ctx))%4;
+  const level=Number(s)||0,traits=level<3?[0,1,4]:level<7?[0,1,3,4,5]:[2,3,5,0,4],trait=traits[pick(traits.length,ctx)],base=pick(4,ctx),alt=(base+1+pick(3,ctx))%4;
   let correct=pick(4,ctx);if(last!==undefined&&correct===last)correct=(correct+1+pick(3,ctx))%4;
   return {skin:pick(F_SKIN.length,ctx),hair:pick(F_HAIR.length,ctx),cloth:pick(F_CLOTH.length,ctx),hairShape:pick(3,ctx),trait,base,alt,correct};
  }
@@ -75,12 +79,12 @@
  function findPuzzle(seed,r){
   let a=(seed^Math.imul(r+1,2654435761))>>>0;
   const random=()=>((a=Math.imul(a,1664525)+1013904223>>>0)/4294967296);
-  return fPuzzle(null,{random});
+  return fPuzzle(r,{random});
  }
  const fPublic=(p)=>{const {correct,base,alt,...look}=p;return {...look,variants:Array.from({length:4},(_,j)=>j===correct?alt:base)};};
  const fStatus=(p)=>({r:p.r,points:p.points,last:p.last,at:p.at,seed:p.seed,puzzle:fPublic(p.deck[p.r])});
  const fOdd=(p,j)=>p.variants.filter(x=>x===p.variants[j]).length===1;
- M.encuentra={title:'Encuentra al personaje',hint:'Uno de los cuatro tiene un detalle diferente. Encuéntralo y pasa al siguiente al instante.',duration:28000,min:2,team:false,onlyWinner:true,
+ M.encuentra={title:'Encuentra al personaje',hint:'Uno de cuatro es distinto. Parte por cambios grandes, luego busca detalles pequeños.',duration:28000,min:2,team:false,onlyWinner:true,
   init(ctx){return {people:Array.from({length:ctx.n},()=>{const seed=Math.floor(ctx.random()*4294967296);return {r:0,points:0,last:null,at:-1000,seed,deck:Array.from({length:101},(_,j)=>findPuzzle(seed,j))};})};},tick(){},
   input(s,i,a,t,ctx){if(a?.k!=='find'||!Number.isInteger(i)||i<0||i>=ctx.n||!Number.isFinite(t)||t<0||t>=total(ctx,28000))return false;
    const p=s.people[i],r=num(a.r,0,99),n=num(a.v,0,3);if(p.r>=100||r!==p.r||n===null||t-p.at<230)return false;
@@ -97,8 +101,8 @@
   },
   controls(v,i,H){
    const p=v.people[i];if(!p)return '';
-   const info=message(p.last===null?'Encuentra al que es distinto':p.last?'✓ ¡Bien! Siguiente':'✕ Siguiente intento',p.last===null?'neutral':p.last?'good':'bad');
-   return `<div class="moon-odd-scoreline" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--tx,#fff1cf)"><span>RETO ${p.r+1} · ${p.points} aciertos</span><span>${Number.isFinite(H.t)?Math.max(0,Math.ceil(((H.duration||28000)-H.t)/1000)):v.time}s</span></div>${info}<div class="moon-pad moon-odd-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">${Array.from({length:4},(_,j)=>`<span style="display:block;min-width:0">${button(H,'Personaje '+(j+1),'find',j,p.r>=100||(Number.isFinite(H.t)&&H.t-p.at<230),`<svg style="display:block;width:100%;height:clamp(76px,15vh,132px);pointer-events:none" viewBox="0 0 100 134" aria-hidden="true">${H.findAvatar?H.findAvatar(p.puzzle,j,'mando'):fAvatar(p.puzzle,j)}</svg><small>OPCIÓN ${j+1}</small>`).replace('<button ','<button style="width:100%;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:0" ')}</span>`).join('')}</div><div class="moon-odd-standings">${v.points.map((score,j)=>`<span style="--player-color:${H.colors[j]||'#e7c772'}">${person(H,j)} <b>${score}</b></span>`).join('')}</div>`;
+   const stage=p.r<3?'FÁCIL':p.r<7?'MEDIO':'DETALLES';const info=message(p.last===null?'Encuentra al que es distinto':p.last?'✓ ¡Bien! Siguiente':'✕ Siguiente intento',p.last===null?'neutral':p.last?'good':'bad');
+   return `<div class="moon-odd-scoreline" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--tx,#fff1cf)"><span>RETO ${p.r+1} · ${p.points} aciertos · ${stage}</span><span>${Number.isFinite(H.t)?Math.max(0,Math.ceil(((H.duration||28000)-H.t)/1000)):v.time}s</span></div>${info}<div class="moon-pad moon-odd-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">${Array.from({length:4},(_,j)=>`<span style="display:block;min-width:0">${button(H,'Personaje '+(j+1),'find',j,p.r>=100||(Number.isFinite(H.t)&&H.t-p.at<230),`<svg style="display:block;width:100%;height:clamp(76px,15vh,132px);pointer-events:none" viewBox="0 0 100 134" aria-hidden="true">${H.findAvatar?H.findAvatar(p.puzzle,j,'mando'):fAvatar(p.puzzle,j)}</svg><small>OPCIÓN ${j+1}</small>`).replace('<button ','<button style="width:100%;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:0" ')}</span>`).join('')}</div><div class="moon-odd-standings">${v.points.map((score,j)=>`<span style="--player-color:${H.colors[j]||'#e7c772'}">${person(H,j)} <b>${score}</b></span>`).join('')}</div>`;
   },scores:s=>s.people.map(p=>p.points)
  };
 })();

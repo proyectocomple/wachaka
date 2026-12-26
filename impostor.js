@@ -90,7 +90,7 @@
  function handleHost(index,action){
   const r=round;if(!correctRoot(r))return false;
   const old=r.phase;if(!accept(r,index,action,stage(r)))return false;
-  if(r.phase!==old){hostOpen=false;hostChoice=null;if(r.phase==='result')sfx(tally(r).caught?'ok':'card');}
+  if(r.phase!==old){hostOpen=false;hostChoice=null;if(r.phase==='result'){const result=tally(r);window.WachakaSession?.impostor?.(G,r.impostor,!result.caught,result.counts);sfx(result.caught?'ok':'card');}}
   publish(r.phase!==old);return true;
  }
  function canPlay(){return !!G&&G.players.length>=3&&(!G.players.some(p=>p._mpId)||!!host);}

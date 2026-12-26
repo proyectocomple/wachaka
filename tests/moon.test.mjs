@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const win={addEventListener(){}},doc={addEventListener(){}},context=vm.createContext({window:win,document:doc,console,setTimeout,clearTimeout,setInterval,clearInterval});
-for(const f of ['moon-arcade.js','moon-memory-find.js','moon-tug-tower.js','moon-drawing.js','moon.js'])vm.runInContext(fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),context);
+for(const f of ['moon-arcade.js','moon-memory-find.js','moon-tug-tower.js','moon-drawing.js','moon-duel.js','moon.js'])vm.runInContext(fs.readFileSync(new URL('../'+f,import.meta.url),'utf8'),context);
 const modes=win.WachakaMoonModes,ctl=win.WachakaMoon,canon=x=>JSON.parse(JSON.stringify(x));
-assert.equal(Object.keys(modes).length,7);const demo={n:4,players:[{name:'Ana'},{name:'Beto'},{name:'Cata'},{name:'Dani'}],teams:[0,1,0,1]};
+assert.equal(Object.values(modes).filter(m=>!m.duelOnly).length,7);const demo={n:4,players:[{name:'Ana'},{name:'Beto'},{name:'Cata'},{name:'Dani'}],teams:[0,1,0,1]};
 const H={...demo,colors:['#a00','#0a0','#00a','#fa0'],name:i=>demo.players[i].name,esc:String,avatar:(i,x,y,h)=>`<g data-avatar="${i}" transform="translate(${x} ${y})"/>`,btn:(l,k,v,d)=>`<button ${d?'disabled':''}>${l}</button>`,secret:null};
 let seed=123;const random=()=>((seed=(1664525*seed+1013904223)>>>0)/2**32);
 for(const [name,m] of Object.entries(modes)){
@@ -36,7 +36,7 @@ assert.equal((raceArt.match(/data-racer=/g)||[]).length,8);
 assert.equal((raceArt.match(/opacity="0.36"/g)||[]).length,7);
 assert(raceArt.includes('TÚ')&&raceArt.includes('META'));assert(!/undefined|NaN/.test(raceArt));
 
-const tug=modes.tug.init(c);for(let i=0;i<100;i++)modes.tug.input(tug,0,{k:'tap'},0,c);assert.equal(tug.taps[0],5);assert.equal(modes.tug.scores(tug,c)[0],2.5);
+const tug=modes.tug.init(c);for(let i=0;i<100;i++)modes.tug.input(tug,0,{k:'tap'},0,c);assert.equal(tug.taps[0],5);assert.equal(modes.tug.scores(tug,c)[0],0.5);
 assert.deepEqual(canon(ctl.ranking([5,4,0,0]).winners),[0,1]);assert.deepEqual(canon(ctl.ranking([0,0,0,0]).winners),[]);
 assert.equal(ctl.teamResult([4,1,4,1],c.teams).loser,1);assert.equal(ctl.teamResult([3,3,3,3],c.teams).loser,null);
 assert(!ctl.validateInput({k:'stroke',v:[Infinity,0,1]}));assert(ctl.validateInput({k:'guess',v:'sopaipilla'}));
@@ -47,6 +47,7 @@ assert.deepEqual(canon(ctl.inputWindow(1,{first:1,serial:2,actions:[left,right]}
 assert.equal(ctl.inputWindow(2,{first:1,serial:2,actions:[left,right]}),null);
 assert.equal(ctl.inputWindow(2,{first:3,serial:5,actions:[left]}),null);
 assert(!ctl.validateInput({k:'find',r:-1,v:2}));assert(ctl.validateInput({k:'steer',v:[0,1],at:1250}));assert(!ctl.validateInput({k:'steer',v:[0,1],at:-1}));assert.deepEqual(canon(ctl.ranking([6,5,4,3],1).winners),[0]);
+const duel=modes.duelo,duelCtx={...c,duration:15000,duel:[1,3]},ds=duel.init(duelCtx);assert(!duel.input(ds,0,{k:'reflex',r:0},ds.cues[0]+100,duelCtx));assert(duel.input(ds,1,{k:'reflex',r:0},ds.cues[0]+100,duelCtx));assert.equal(duel.scores(ds)[1],900);assert(!duel.input(ds,1,{k:'reflex',r:0},ds.cues[0]+200,duelCtx));assert(duel.input(ds,3,{k:'reflex',r:0},ds.cues[0]-100,duelCtx));assert.equal(duel.scores(ds)[3],0);
 const d=modes.dibujo,dc={...c,duration:d.duration},s=d.init(dc),i=s.drawer,j=(i+1)%4;assert.equal(d.privateCode(s,j),null);assert(d.privateCode(s,i)>0);
 assert(!d.input(s,j,{k:'stroke',v:[50,20,1]},1,dc));assert(d.input(s,i,{k:'stroke',v:[50,20,1]},1,dc));assert.equal(d.snapshot(s,2,dc).strokes.length,1);assert(!Object.hasOwn(d.snapshot(s,2,dc),'word'));assert(typeof d.result(s)==='string');
 const f=modes.encuentra.init({...c,duration:25000});for(const person of f.people)for(const puzzle of person.deck)assert.notEqual(puzzle.base,puzzle.alt);
