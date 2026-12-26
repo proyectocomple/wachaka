@@ -159,3 +159,24 @@
 #game.moon-active #pls .face.away::before{display:none}
 #game.moon-active #pls .face .av{animation:none!important}
 body:has(#game.moon-active) .jump-clone,body:has(#game.moon-active) .jump-dot{display:none!important}
+/* Individual mobile challenge: one 2×2 set of four, not two duplicated sets. */
+#bx .moon-odd-grid{gap:8px!important}
+#bx .moon-odd-grid .moon-btn{background:var(--ui-soft);color:var(--tx);border:1.5px solid var(--ui-edge);box-shadow:0 2px 0 var(--ln);border-radius:12px}
+#bx .moon-odd-grid .moon-btn:disabled{opacity:.84}
+#bx .moon-odd-grid .moon-btn>svg{max-height:144px}
+#bx .moon-odd-grid .moon-btn small{color:var(--mu);font:800 12px var(--f)}
+#bx .moon-odd-scoreline{font-variant-numeric:tabular-nums}
+#bx .moon-odd-standings{display:flex;flex-wrap:wrap;justify-content:center;gap:5px 12px;font:800 11px var(--f);color:var(--mu)}
+#bx .moon-odd-standings span{white-space:nowrap}#bx .moon-odd-standings b{color:var(--player-color)}
+#bx .moon-dpad{touch-action:none;user-select:none;grid-template-rows:repeat(2,minmax(70px,1fr))}
+#bx .moon-dpad .moon-btn{min-height:70px;touch-action:none;transition:box-shadow .06s,transform .06s;user-select:none}
+#bx .moon-dpad .moon-btn.moon-pressed{background:#e5b64f;filter:none}
+@media(max-width:700px){
+ #game.moon-cropped[data-moon-mode="encuentra"] #bcol{display:none}
+ #game.moon-cropped[data-moon-mode="encuentra"] #bx .moon-odd-grid .moon-btn>svg{height:clamp(120px,22dvh,200px)!important;max-height:none}
+ #game.moon-cropped[data-moon-mode="encuentra"] #bx .moon-odd-grid .moon-btn{padding:5px!important}
+ #game.moon-cropped[data-moon-mode="encuentra"] #bx .moon-panel{max-width:580px;margin:0 auto}
+ #game.moon-cropped[data-moon-mode="encuentra"] #bx .moon-desc{margin-bottom:2px}
+ #game.moon-active #bx .moon-dpad{width:min(100%,330px);max-width:none;grid-template-rows:repeat(2,minmax(74px,1fr));gap:8px}
+ #game.moon-active #bx .moon-dpad .moon-btn{min-height:74px}
+}

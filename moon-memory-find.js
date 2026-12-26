@@ -24,7 +24,14 @@
  M.luces={title:'Luces del carrete',hint:'Memoriza color y símbolo cuando se encienda la luz y repite el orden.',duration:28000,min:2,team:false,
   init(ctx){const seq=[3,4,5,6].map(n=>Array.from({length:n},()=>pick(4,ctx)));for(const a of seq)for(let j=1;j<a.length;j++)if(a[j]===a[j-1])a[j]=(a[j]+1+pick(3,ctx))%4;return {seq,ms:total(ctx,28000)/seq.length,rounds:seed(ctx.n,seq.length),points:Array(ctx.n).fill(0)};},tick(){},
   input(s,i,a,t,ctx){if(a?.k!=='color'||!Number.isInteger(i)||i<0||i>=ctx.n||t<0||t>=total(ctx,28000))return false;const f=memoryPhase(s,t),v=num(a.v,0,3),p=s.rounds[f.r][i];if(f.phase!=='input'||v===null||p.done||(a.r!==undefined&&a.r!==f.r))return false;if(v!==s.seq[f.r][p.used]){p.done=true;p.ok=false;return true;}if(++p.used===f.len){p.done=p.ok=true;s.points[i]+=f.r+1;}return true;},
-  snapshot(s,t){const f=memoryPhase(s,t);return {phase:f.phase,r:f.r,len:f.len,beat:f.beat,flash:f.flash,ms:s.ms,start:f.start,end:f.end,status:s.rounds[f.r].map(p=>publicStatus(p,f.phase==='feedback')),points:[...s.points]};},
+  snapshot(s,t){const f=memoryPhase(s,t);return {plan:s.seq.map(a=>a.slice()),progress:s.rounds.map(a=>a.map(x=>({...x}))),phase:f.phase,r:f.r,len:f.len,beat:f.beat,flash:f.flash,ms:s.ms,start:f.start,end:f.end,status:s.rounds[f.r].map(p=>publicStatus(p,f.phase==='feedback')),points:[...s.points]};},
+  predictAlways:true,
+  predict(v,i,pending,t){
+   if(!Array.isArray(v.plan)||!Array.isArray(v.progress))return v;
+   const s={seq:v.plan,ms:v.ms,rounds:v.progress.map(a=>a.map(x=>({...x}))),points:v.points.slice()},ctx={n:v.points.length,duration:v.ms*v.plan.length};
+   for(const a of pending)if(a.k==='color')this.input(s,i,a,Math.min(t,a.t??t),ctx);
+   const f=memoryPhase(s,t);return {...v,phase:f.phase,r:f.r,len:f.len,beat:f.beat,flash:f.flash,start:f.start,end:f.end,status:s.rounds[f.r].map(p=>publicStatus(p,f.phase==='feedback')),points:s.points};
+  },
   render(v,t,H){
    const title=v.phase==='show'?'MIRA Y MEMORIZA':v.phase==='input'?'REPITE EL PATRÓN':'¡RONDA CERRADA!',sub=v.phase==='show'?`Luz ${v.beat} de ${v.len}`:v.phase==='input'?`${v.len} pulsaciones · en orden`:'Siguiente secuencia…';
    const pads=LIGHT.map(([name,color,glyph],i)=>{const x=22+i*150,lit=v.phase==='show'&&v.flash===i;return `<g><path d="M${x+17} 113L${x+132} 113L${x+140} 200L${x+5} 200Z" fill="${color}" opacity="${lit?.23:.045}"/><rect x="${x}" y="92" width="136" height="119" rx="20" fill="#171d2a" stroke="${lit?color:'#343d52'}" stroke-width="${lit?4:2}"/><rect x="${x+8}" y="100" width="120" height="83" rx="14" fill="${lit?color:'#303a50'}" stroke="${color}" stroke-width="${lit?5:2}" stroke-opacity="${lit?1:.8}"/><text x="${x+68}" y="159" text-anchor="middle" font-size="43" font-weight="900" fill="${lit?'#1f2634':color}">${glyph}</text><text x="${x+68}" y="199" text-anchor="middle" font-size="13" font-weight="900" fill="${lit?'#fff7e3':'#c8d1de'}">${i+1} · ${name}</text></g>`;}).join('');
@@ -39,23 +46,59 @@
    return `${info}<div class="moon-memory-steps" aria-hidden="true">${steps}</div><div class="moon-pad moon-memory-pad">${LIGHT.map(([name,color,glyph],j)=>`<span class="${v.phase==='show'&&v.flash===j?'is-lit':''}" style="--pad-color:${color}">${button(H,name,'color',j,disabled,`<strong>${glyph}</strong><small>${name}</small>`)}</span>`).join('')}</div>`;
   },scores:s=>[...s.points]
  };
- const badge=(m,x,y,z)=>{const c=tones[m%4],sym=symbols[Math.floor(m/4)];return `<g><rect x="${x-z*.83}" y="${y-z*.69}" width="${z*1.66}" height="${z*1.38}" rx="${z*.29}" fill="${c}" stroke="#161e30" stroke-width="1.6"/><text x="${x-z*.28}" y="${y+z*.28}" text-anchor="middle" font-size="${z*.88}" font-weight="900" fill="#fff9e9">${sym}</text><path d="M${x+z*.06} ${y-z*.38}v${z*.76}" stroke="#fff9e9" stroke-opacity=".4" stroke-width=".8"/><text x="${x+z*.43}" y="${y+z*.23}" text-anchor="middle" font-size="${z*.58}" font-weight="900" fill="#fff9e9">${'ABCD'[m%4]}</text></g>`;};
- function findPhase(s,t){const r=roundAt(t,s.ms,s.round.length),elapsed=Math.max(0,t-r*s.ms),feedbackStart=s.ms-850;return {r,phase:elapsed<feedbackStart?'input':'feedback',start:elapsed<feedbackStart?0:feedbackStart,end:elapsed<feedbackStart?feedbackStart:s.ms};}
- M.encuentra={title:'Encuentra al personaje',hint:'Busca el mismo personaje y su broche. Toca la ficha exacta.',duration:28000,min:2,team:false,
-  init(ctx){const round=Array.from({length:5},()=>{const target=pick(ctx.n,ctx),mark=pick(24,ctx),correct=pick(12,ctx),tiles=Array.from({length:12},(_,j)=>{if(j===correct)return {i:target,mark};let m=pick(23,ctx);if(m>=mark)m++;return {i:pick(ctx.n,ctx),mark:m};});return {target,mark,correct,tiles};});return {round,ms:total(ctx,28000)/round.length,rounds:seed(ctx.n,round.length),points:Array(ctx.n).fill(0)};},tick(){},
-  input(s,i,a,t,ctx){if(a?.k!=='find'||!Number.isInteger(i)||i<0||i>=ctx.n||t<0||t>=total(ctx,28000))return false;const f=findPhase(s,t),n=num(a.v,1,12),p=s.rounds[f.r][i];if(f.phase!=='input'||n===null||p.done||(a.r!==undefined&&a.r!==f.r))return false;p.done=true;p.used=n;p.ok=n-1===s.round[f.r].correct;if(p.ok)s.points[i]++;return true;},
-  snapshot(s,t){const f=findPhase(s,t),r=s.round[f.r],feedback=f.phase==='feedback';return {phase:f.phase,r:f.r,ms:s.ms,start:f.start,end:f.end,target:r.target,mark:r.mark,tiles:r.tiles.map(p=>({...p})),correct:feedback?r.correct:null,status:s.rounds[f.r].map(p=>({done:p.done||feedback,ok:p.ok,timedOut:feedback&&!p.done,picked:feedback&&p.used?p.used:null})),points:[...s.points]};},
+ // Find mode: each controller is an independent, host-authoritative sprint.
+ const F_SKIN=['#d59c70','#b97b55','#efc39d','#885b43','#f1d0b6'];
+ const F_HAIR=['#352b31','#694432','#a97b48','#232832','#984f43'];
+ const F_CLOTH=['#6d9c9a','#b96b81','#d29b61','#8a82b8','#799265','#6f8db9'];
+ const F_ACC=['#f2d49a','#9ce6d3','#ed9cac','#b2bee9'];
+ function fPuzzle(s,ctx,last){
+  const trait=pick(6,ctx),base=pick(4,ctx),alt=(base+1+pick(3,ctx))%4;
+  let correct=pick(4,ctx);if(last!==undefined&&correct===last)correct=(correct+1+pick(3,ctx))%4;
+  return {skin:pick(F_SKIN.length,ctx),hair:pick(F_HAIR.length,ctx),cloth:pick(F_CLOTH.length,ctx),hairShape:pick(3,ctx),trait,base,alt,correct};
+ }
+ function fAvatar(p,j){
+  const k=p.trait,variant=p.variants[j],skin=F_SKIN[p.skin],hair=F_HAIR[p.hair],cloth=k===4?F_CLOTH[(p.cloth+variant)%F_CLOTH.length]:F_CLOTH[p.cloth],acc=F_ACC[k===2?variant:0];
+  const shape=k===0?variant:p.hairShape,neck=k===1?variant:0,shoe=k===3?F_ACC[variant]:'#e9d9c9',pocket=k===5?variant:0;
+  const bangs=[
+   'M21 39Q17 9 50 7Q83 9 79 39Q72 30 69 23Q48 37 32 24Q25 31 21 39Z',
+   'M21 39Q15 13 40 9L48 4L62 11Q85 14 79 39L70 26L58 30L51 21L42 32L32 22Z',
+   'M21 39Q13 18 28 12Q28 3 40 8Q51 0 61 8Q75 4 80 18Q88 27 79 39Q73 24 64 28Q53 15 44 28Q29 21 21 39Z',
+   'M21 39Q20 17 34 10Q52 1 71 14Q80 21 79 39L72 35Q61 22 44 21Q32 33 21 39Z'
+  ][shape];
+  const collars=['M37 71Q50 84 63 71','M37 71L50 84L63 71','M36 72H64','M38 72Q50 76 62 72'];
+  const pockets=['','<rect x="56" y="88" width="10" height="10" rx="2" fill="#263143" opacity=".38"/>','<path d="M55 88H67L65 99H57Z" fill="#263143" opacity=".38"/>','<circle cx="61" cy="93" r="5" fill="#263143" opacity=".38"/>'];
+  return `<ellipse cx="50" cy="128" rx="31" ry="5" fill="#131927" opacity=".32"/><path d="M31 104H69L67 123H53L50 113L47 123H33Z" fill="#3e4057"/><rect x="28" y="119" width="20" height="9" rx="4" fill="${shoe}"/><rect x="52" y="119" width="20" height="9" rx="4" fill="${shoe}"/><path d="M31 72Q50 66 69 72L75 105Q50 111 25 105Z" fill="${cloth}" stroke="#202638" stroke-width="1.5"/><path d="${collars[neck]}" fill="none" stroke="#293144" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${pockets[pocket]}<rect x="44" y="63" width="12" height="12" rx="5" fill="${skin}"/><ellipse cx="21" cy="45" rx="6" ry="9" fill="${skin}"/><ellipse cx="79" cy="45" rx="6" ry="9" fill="${skin}"/><rect x="20" y="12" width="60" height="59" rx="26" fill="${skin}"/><path d="${bangs}" fill="${hair}"/><circle cx="39" cy="45" r="2.5" fill="#272434"/><circle cx="61" cy="45" r="2.5" fill="#272434"/><path d="M45 56Q50 59 55 56" fill="none" stroke="#633e3d" stroke-width="1.8" stroke-linecap="round"/><circle cx="79" cy="51" r="4.3" fill="${acc}" stroke="#3a3944" stroke-width=".8"/>`;
+ }
+ // The visual puzzle has no secret answer beyond its four visible
+ // options. A small seed lets each phone produce every next challenge
+ // locally, even if several acknowledgments are delayed.
+ function findPuzzle(seed,r){
+  let a=(seed^Math.imul(r+1,2654435761))>>>0;
+  const random=()=>((a=Math.imul(a,1664525)+1013904223>>>0)/4294967296);
+  return fPuzzle(null,{random});
+ }
+ const fPublic=(p)=>{const {correct,base,alt,...look}=p;return {...look,variants:Array.from({length:4},(_,j)=>j===correct?alt:base)};};
+ const fStatus=(p)=>({r:p.r,points:p.points,last:p.last,at:p.at,seed:p.seed,puzzle:fPublic(p.deck[p.r])});
+ const fOdd=(p,j)=>p.variants.filter(x=>x===p.variants[j]).length===1;
+ M.encuentra={title:'Encuentra al personaje',hint:'Uno de los cuatro tiene un detalle diferente. Encuéntralo y pasa al siguiente al instante.',duration:28000,min:2,team:false,onlyWinner:true,
+  init(ctx){return {people:Array.from({length:ctx.n},()=>{const seed=Math.floor(ctx.random()*4294967296);return {r:0,points:0,last:null,at:-1000,seed,deck:Array.from({length:101},(_,j)=>findPuzzle(seed,j))};})};},tick(){},
+  input(s,i,a,t,ctx){if(a?.k!=='find'||!Number.isInteger(i)||i<0||i>=ctx.n||!Number.isFinite(t)||t<0||t>=total(ctx,28000))return false;
+   const p=s.people[i],r=num(a.r,0,99),n=num(a.v,0,3);if(p.r>=100||r!==p.r||n===null||t-p.at<230)return false;
+   p.last=n===p.deck[p.r].correct;p.points+=p.last?1:0;p.r++;p.at=t;return true;
+  },
+  snapshot(s,t,ctx){return {time:Math.max(0,Math.ceil((total(ctx,28000)-t)/1000)),people:s.people.map(fStatus),points:s.people.map(p=>p.points)};},
+  actionRound(v,i){return v.people[i]?.r;},
+  predict(v,i,pending,t){const orig=v.people[i];if(!orig)return v;let p={...orig};for(const a of pending||[]){if(a.k!=='find'||a.r!==p.r||p.r>=100||num(a.v,0,3)===null)continue;const at=Number.isFinite(a.t)?a.t:t;if(at-p.at<230)continue;p.last=fOdd(p.puzzle,Number(a.v));p.points+=p.last?1:0;p.r++;p.at=at;p.puzzle=fPublic(findPuzzle(p.seed,p.r));}const people=[...v.people],points=[...v.points];people[i]=p;points[i]=p.points;return {...v,people,points};},
   render(v,t,H){
-   const cards=v.tiles.map((c,j)=>{const x=151+(j%4)*121,y=67+Math.floor(j/4)*80,hit=v.phase==='feedback'&&j===v.correct;return `<g opacity="${v.phase==='feedback'&&!hit?.55:1}"><rect x="${x}" y="${y}" width="112" height="74" rx="12" fill="${hit?'#345f4d':'#343e55'}" stroke="${hit?'#a8e9bb':'#5a6885'}" stroke-width="${hit?3:1.3}"/><circle cx="${x+13}" cy="${y+13}" r="10" fill="${hit?'#90d6a2':'#212937'}"/><text x="${x+13}" y="${y+17}" text-anchor="middle" font-size="12" font-weight="900" fill="${hit?'#1c352a':'#f7ebc8'}">${j+1}</text>${H.avatar(c.i,x+53,y+71,61)}${badge(c.mark,x+90,y+34,17)}${hit?`<text x="${x+95}" y="${y+65}" text-anchor="middle" font-size="19" font-weight="900" fill="#b7efc7">✓</text>`:''}</g>`;}).join('');
-   return `<rect width="640" height="360" rx="18" fill="#202638"/><text x="23" y="31" font-family="var(--d)" font-size="25" font-weight="900" fill="#fff1cf">${v.phase==='input'?'ENCUENTRA LA FICHA':`ERA LA FICHA ${v.correct+1}`}</text><text x="24" y="51" font-size="13" fill="#c4cddd" font-weight="800">${v.phase==='input'?'Busca el mismo broche y personaje':'¡Ronda terminada!'}</text><text x="558" y="53" text-anchor="end" font-size="13" fill="#e7c772" font-weight="900">RONDA ${v.r+1}/5</text>${meter(v,t,24,58,592)}<rect x="16" y="77" width="123" height="219" rx="17" fill="#2e394f" stroke="#e7c772" stroke-width="2.5"/><text x="77" y="101" text-anchor="middle" font-size="13" font-weight="900" fill="#f8e5a7">BUSCA A</text>${H.avatar(v.target,77,217,108)}${badge(v.mark,77,247,28)}<text x="77" y="282" text-anchor="middle" font-size="10" letter-spacing=".4" fill="#e9e3d0" font-weight="800">MISMO BROCHE</text>${cards}<path d="M0 311H640" stroke="#45516b" stroke-width="1.2"/>${scoreRow(v,H)}`;
+   const i=Number.isInteger(H.self)&&H.self>=0&&H.self<H.n?H.self:0,p=v.people[i];
+   const cards=Array.from({length:4},(_,j)=>{const x=20+j*153;return `<rect x="${x}" y="82" width="141" height="211" rx="21" fill="#323d53" stroke="#56627b" stroke-width="1.3"/><svg x="${x+4}" y="98" width="133" height="164" viewBox="0 0 100 134" aria-hidden="true">${H.findAvatar?H.findAvatar(p.puzzle,j,'arena'):fAvatar(p.puzzle,j)}</svg><text x="${x+70}" y="280" text-anchor="middle" font-size="15" font-weight="900" fill="#d0d8e6">${j+1}</text>`;}).join('');
+   const standings=Array.from({length:H.n},(_,j)=>{const x=(j+.5)*640/H.n;return `<text x="${x}" y="329" text-anchor="middle" fill="${H.colors[j]||'#e7c772'}" font-weight="900" font-size="12">${person(H,j)}</text><text x="${x}" y="349" text-anchor="middle" fill="#fff1cf" font-size="16" font-weight="900">${v.points[j]} ✓</text>`;}).join('');
+   return `<rect width="640" height="360" rx="18" fill="#202638"/><text x="23" y="32" font-size="25" font-weight="900" fill="#fff1cf">¿QUIÉN ES DIFERENTE?</text><text x="24" y="57" font-size="14" font-weight="800" fill="#c4cddd">${person(H,i)} · reto ${p.r+1} · ${p.points} aciertos</text><text x="553" y="57" font-size="14" font-weight="900" text-anchor="end" fill="#e7c772">CADA UNO A SU RITMO</text>${cards}<path d="M0 308H640" stroke="#45516b" stroke-width="1.2"/>${standings}`;
   },
   controls(v,i,H){
-   const p=v.status[i];if(!p)return '';const disabled=v.phase!=='input'||p.done;
-   const answer=v.phase==='feedback'?` · ficha ${v.correct+1}`:'';
-   const info=p.timedOut?message('Se acabó el tiempo'+answer,'bad'):p.done?message((p.ok?'✓ ¡Encontrada! +1 punto':'✕ No era esa ficha')+answer,p.ok?'good':'bad'):message('Toca la ficha exacta');
-   const target=`<div class="moon-find-target"><span>Busca este personaje + broche</span><svg viewBox="0 0 90 44" aria-hidden="true">${H.avatar(v.target,23,43,43)}${badge(v.mark,62,22,18)}</svg></div>`;
-   const grid=`<div class="moon-pad moon-find-thumb-pad">${v.tiles.map((c,j)=>{const hit=v.phase==='feedback'&&j===v.correct,wrong=v.phase==='feedback'&&p.picked===j+1&&!p.ok;return `<span class="${hit?'find-hit':wrong?'find-miss':''}">${button(H,String(j+1),'find',j+1,disabled,`<strong class="moon-find-index">${j+1}</strong><svg viewBox="0 0 76 48" aria-hidden="true">${H.avatar(c.i,24,47,45)}${badge(c.mark,52,24,16)}</svg>`)}</span>`;}).join('')}</div>`;
-   return `${info}${target}${grid}`;
-  },scores:s=>[...s.points]
+   const p=v.people[i];if(!p)return '';
+   const info=message(p.last===null?'Encuentra al que es distinto':p.last?'✓ ¡Bien! Siguiente':'✕ Siguiente intento',p.last===null?'neutral':p.last?'good':'bad');
+   return `<div class="moon-odd-scoreline" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--tx,#fff1cf)"><span>RETO ${p.r+1} · ${p.points} aciertos</span><span>${Number.isFinite(H.t)?Math.max(0,Math.ceil(((H.duration||28000)-H.t)/1000)):v.time}s</span></div>${info}<div class="moon-pad moon-odd-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px">${Array.from({length:4},(_,j)=>`<span style="display:block;min-width:0">${button(H,'Personaje '+(j+1),'find',j,p.r>=100||(Number.isFinite(H.t)&&H.t-p.at<230),`<svg style="display:block;width:100%;height:clamp(76px,15vh,132px);pointer-events:none" viewBox="0 0 100 134" aria-hidden="true">${H.findAvatar?H.findAvatar(p.puzzle,j,'mando'):fAvatar(p.puzzle,j)}</svg><small>${j+1}</small>`).replace('<button ','<button style="width:100%;padding:4px 6px;display:flex;flex-direction:column;align-items:center;gap:0" ')}</span>`).join('')}</div><div class="moon-odd-standings">${v.points.map((score,j)=>`<span style="--player-color:${H.colors[j]||'#e7c772'}">${person(H,j)} <b>${score}</b></span>`).join('')}</div>`;
+  },scores:s=>s.people.map(p=>p.points)
  };
 })();

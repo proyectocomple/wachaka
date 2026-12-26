@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const window={}; vm.runInNewContext(fs.readFileSync(new URL('../seating.js',import.meta.url),'utf8'),{window});
 const S=window.WachakaSeating,plain=x=>JSON.parse(JSON.stringify(x));
+const sample='<svg viewBox="-26 -43 48 81.192"><defs><g transform="translate(0 -1.176) scale(1 1.12)"></g></defs><g transform="translate(0 -1.176) scale(1 1.12)"></g></svg>';
+const seated=S.seatedAvatar(sample);assert.equal((seated.match(/scale\(1 0\.6832\)/g)||[]).length,2);assert(seated.includes('viewBox="-26 -43 48 71.757"'));assert.equal(S.seatedAvatar('<svg viewBox="0 0 10 10"/>'),'<svg viewBox="0 0 10 10"/>');
 for(let n=1;n<=8;n++){
  const positions=plain(S.layout(n));assert.equal(positions.length,n);assert.equal(new Set(positions.map(p=>p.join(','))).size,n);
  assert(positions.every(p=>p.every(v=>v>=13&&v<=87)));

@@ -2,23 +2,35 @@
 .mesa-card{max-width:560px;width:calc(100% - 44px);margin:8px auto 14px;padding:12px 14px;text-align:center}
 .mesa-card h3,.mesa-wait h3{font:700 19px/1.15 var(--d);margin:0 0 5px;color:var(--tx)}
 .mesa-hint{font:700 12px/1.3 var(--f);color:var(--mu);margin:5px 0}
-.mesa-board{position:relative;aspect-ratio:1;width:min(100%,390px);margin:5px auto;isolation:isolate}
-/* Wood tabletop, shared snacks and one cup per occupied seat. */
-.mesa-surface{position:absolute;inset:24%;border:2px solid var(--ln);border-radius:6%;background:linear-gradient(135deg,color-mix(in srgb,var(--sc-wood) 76%,#E6C6A1),var(--sc-wood));box-shadow:0 5px 0 var(--ln),inset 0 0 0 3px #ffffff13;overflow:hidden;pointer-events:none}
+.mesa-board{position:relative;aspect-ratio:1;width:min(100%,430px);margin:5px auto;isolation:isolate}
+/* La mesa completa es una pequeña escena ilustrada, no tarjetas por jugador. */
+.mesa-rug{position:absolute;inset:6%;border-radius:22%;z-index:0;pointer-events:none;background:color-mix(in srgb,var(--s2) 55%,var(--sf));outline:1.5px dashed color-mix(in srgb,var(--sc-wood) 26%,var(--s2));outline-offset:-6px;opacity:.58}
+.mesa-stand{position:absolute;left:25%;right:25%;top:73%;height:7%;z-index:1;pointer-events:none;border-radius:0 0 8px 8px;background:#896442;border:1.5px solid #694A36}
+.mesa-stand:before,.mesa-stand:after{content:"";position:absolute;top:70%;width:5%;height:107%;background:#896442;border:1.5px solid #694A36;border-radius:1px 1px 3px 3px}
+.mesa-stand:before{left:5%;transform:rotate(7deg)}.mesa-stand:after{right:5%;transform:rotate(-7deg)}
+.mesa-surface{position:absolute;inset:24%;z-index:2;border:2px solid #684D38;border-radius:4.3%;background:color-mix(in srgb,var(--sc-wood) 72%,#D7B587);box-shadow:0 4px 0 #76563E,0 7px 0 #684D38;overflow:hidden;pointer-events:none}
 .mesa-art{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* No character boxes: a tiny wooden stool, its avatar and plain name. */
-.mesa-seat{position:absolute;left:var(--mx);top:var(--my);transform:translate(-50%,-50%);width:21%;height:25%;min-width:0;padding:1px;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;appearance:none;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--tx);font:800 10.5px/1.15 var(--f);touch-action:manipulation;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.mesa-seat{position:absolute;left:var(--mx);top:var(--my);z-index:3;transform:translate(-50%,-50%);width:21%;height:25%;min-width:0;padding:1px;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;appearance:none;border:0;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--tx);font:800 11px/1.15 var(--f);touch-action:manipulation;isolation:isolate;-webkit-tap-highlight-color:transparent}
+.mesa-seat[data-side=back]{z-index:1;grid-template-rows:auto minmax(0,1fr)}
+.mesa-seat[data-side=back] .mesa-name{grid-row:1;padding-top:0;padding-bottom:2px}
+.mesa-seat[data-side=back] .mesa-avatar{grid-row:2}
 button.mesa-seat{cursor:pointer}button.mesa-seat:hover .mesa-avatar{transform:translateY(-2px)}
-.mesa-chair{position:absolute;z-index:-1;bottom:13%;left:50%;width:64%;height:22%;transform:translateX(-50%);border-radius:50%;background:color-mix(in srgb,var(--sc-wood) 85%,#37271E);border:1.5px solid #4F362A;box-shadow:0 3px 0 #4F362A}
-.mesa-chair:after{content:"";position:absolute;left:12%;right:12%;height:6px;top:100%;border-left:2px solid #4F362A;border-right:2px solid #4F362A;z-index:-1}
-.mesa-avatar{width:100%;height:100%;overflow:visible;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:transform .12s}
-.mesa-avatar svg{height:100%!important;max-height:100%;width:auto!important;max-width:100%;flex-shrink:0}
-.mesa-name{width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;background:transparent;padding:2px 0;z-index:1;text-shadow:0 1px 0 var(--sf)}
+.mesa-chair{position:absolute;z-index:-1;left:50%;bottom:11%;width:83%;height:91%;transform:translateX(-50%);pointer-events:none}
+.mesa-chair svg{width:100%;height:100%;display:block;opacity:.96;overflow:visible}
+.mesa-seat[data-side=back] .mesa-chair{bottom:0;height:88%}
+.mesa-seat[data-side=left] .mesa-chair{transform:translateX(-54%) rotate(-4deg)}
+.mesa-seat[data-side=right] .mesa-chair{transform:translateX(-46%) rotate(4deg)}
+.mesa-avatar{position:relative;width:100%;height:100%;overflow:visible;display:flex;align-items:center;justify-content:center;pointer-events:none;transition:transform .12s;z-index:1}
+.mesa-avatar svg{height:100%!important;max-height:100%;width:auto!important;max-width:100%;flex-shrink:0;transform-origin:50% 79%;animation:mesa-calm 4.9s ease-in-out infinite;animation-delay:var(--breath,0s)}
+@keyframes mesa-calm{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,1.018)}}
+.mesa-name{width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;background:transparent;padding:2px 0;z-index:2;text-shadow:0 1px 0 var(--sf)}
 .mesa-seat.chosen .mesa-avatar svg{filter:drop-shadow(0 0 2px var(--ac)) drop-shadow(0 0 1px var(--y))}
 .mesa-seat.chosen .mesa-name,.mesa-seat.mine .mesa-name{color:var(--ac);text-decoration:underline;text-underline-offset:2px}
 button.mesa-seat:focus-visible{outline:2px dashed var(--ac);outline-offset:2px;border-radius:12px}
 .mesa-wait{width:min(calc(100% - 24px),540px);margin:18px auto;padding:14px;text-align:center}
-.mesa-wait .mesa-board{width:min(100%,370px)}.mesa-wait p{margin:5px 0;color:var(--mu);font:700 13px/1.4 var(--f)}
-@media(max-width:700px){.mesa-card{width:calc(100% - 24px);padding:10px}.mesa-board{width:min(100%,300px)}.mesa-avatar svg{height:100%!important}.mesa-seat{font-size:9.5px}.mesa-wait{margin:8px auto}}
+.mesa-wait .mesa-board{width:min(100%,405px)}.mesa-wait p{margin:5px 0;color:var(--mu);font:700 13px/1.4 var(--f)}
+@media(max-width:700px){.mesa-card{width:calc(100% - 24px);padding:10px}.mesa-card .mesa-board,.mesa-wait .mesa-board{width:min(100%,320px)}.mesa-avatar svg{height:100%!important}.mesa-seat{font-size:9.5px}.mesa-wait{margin:8px auto}}
+@media(prefers-reduced-motion:reduce){.mesa-avatar svg{animation:none}.mesa-avatar{transition:none}}
 #seat-jump{border:0;background:none;color:var(--ac);font:800 11px var(--f);padding:3px 0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 #host-seating{scroll-margin-block:20px}
+

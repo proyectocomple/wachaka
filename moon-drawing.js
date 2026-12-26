@@ -41,6 +41,11 @@
     return '<ellipse cx="'+x+'" cy="324" rx="22" ry="5" fill="#191A29" opacity=".7"/><circle cx="'+x+'" cy="302" r="23" fill="'+(ok?'#5EAF86':H.colors[i])+'" opacity=".16"/>'+H.avatar(i,x,326,50)+'<text x="'+x+'" y="343" fill="#FFF6E0" font-weight="700" font-size="11" text-anchor="middle">'+H.name(i)+'</text><text x="'+x+'" y="356" font-weight="900" font-size="10" fill="'+(ok?'#7DD8A9':'#A8AABD')+'" text-anchor="middle">'+(ok?'✓ '+v.points[i]+' pts':'?')+'</text>';
    }).join('');
  }
+ function predict(v,i,pending,t){
+  if(v.drawer!==i||!pending.length)return v;const strokes=v.strokes.map(p=>p.slice());
+  for(const a of pending){if(a.k==='stroke'&&Array.isArray(a.v)&&a.v.length===3&&strokes.length<420)strokes.push(a.v.slice());else if(a.k==='clear')strokes.length=0;else if(a.k==='undo'&&strokes.length){let j=strokes.length-1;while(j>0&&!strokes[j][2])j--;strokes.splice(j);}}
+  return {...v,strokes};
+ }
  function controls(v,i,H){
   const sec=Math.max(0,Number(v.seconds)||0);
   const clock='<span class="moon-draw-clock'+(sec<=5?' is-urgent':'')+'" aria-label="Tiempo restante">'+sec+' s</span>';
@@ -53,5 +58,5 @@
   if(v.correct[i])return '<div class="moon-draw-controller">'+header('¡ACERTASTE!')+'<div class="moon-draw-success"><b>✓ +'+v.points[i]+' puntos</b><small>Espera a que termine la ronda.</small></div></div>';
   return '<div class="moon-draw-controller">'+header('ADIVINA')+'<p class="moon-note">¿Qué está dibujando?</p><div class="moon-guess-row"><input data-moon-guess type="text" maxlength="50" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Tu respuesta" aria-label="Tu respuesta">'+H.btn('Enviar','guess')+'</div><p data-moon-guess-status class="moon-draw-status" role="status" aria-live="polite">'+((v.attempts?.[i]||0)>0?'Aún no. ¡Prueba otra!':'Cuanto antes aciertes, más puntos.')+'</p></div>';
  }
- MODES.dibujo={title:'Dibujo express',hint:'Un jugador dibuja en su celular; el resto adivina lo que ve en el tablero.',duration:28000,min:3,team:false,init,tick(){},input,snapshot,render,controls,scores,privateCode:(s,i)=>i===s.drawer?s.word:null,result:(s)=>'La palabra era «'+WORDS[s.word-1]+'».'};
+ MODES.dibujo={title:'Dibujo express',hint:'Un jugador dibuja en su celular; el resto adivina lo que ve en el tablero.',duration:28000,min:3,team:false,init,tick(){},input,snapshot,render,controls,scores,predict,privateCode:(s,i)=>i===s.drawer?s.word:null,result:(s)=>'La palabra era «'+WORDS[s.word-1]+'».'};
 })();

@@ -21,7 +21,13 @@
    s.credit[i]=Math.min(5,s.credit[i]+(t-s.last[i])*.012);s.last[i]=t;
    if(s.credit[i]<1)return false;s.credit[i]-=1;s.taps[i]++;s.hit[i]=t;return true;
   },
-  snapshot(s,t,ctx){return {p:Number(s.pull.toFixed(3)),a:s.taps.slice(),hit:s.hit.map(x=>Math.round(x)),team:[teamScore(s,ctx,0),teamScore(s,ctx,1)].map(x=>Number(x.toFixed(2))),t:Math.round(t)};},
+  snapshot(s,t,ctx){return {p:Number(s.pull.toFixed(3)),a:s.taps.slice(),credit:s.credit.slice(),last:s.last.slice(),teams:ctx.teams.slice(),hit:s.hit.map(x=>Math.round(x)),team:[teamScore(s,ctx,0),teamScore(s,ctx,1)].map(x=>Number(x.toFixed(2))),t:Math.round(t)};},
+  predict(v,i,pending,t){
+   if(!pending.length||!v.a)return v;
+   const s={taps:v.a.slice(),credit:v.credit.slice(),last:v.last.slice(),hit:v.hit.slice(),pull:v.p},ctx={n:v.a.length,teams:v.teams,duration:22000};
+   for(const a of pending)if(a.k==='tap')this.input(s,i,a,Math.max(s.last[i],Math.min(t,a.t??t)),ctx);
+   return this.snapshot(s,t,ctx);
+  },
   scores(s,ctx){return ctx.teams.map(k=>teamScore(s,ctx,k));},
   render(v,t,H){
    if(!v)return board('TIRÓN DE CUERDA');
@@ -73,7 +79,12 @@
    if(p.good>0){p.stack.push(Number(clamp(pos,-.72,.72).toFixed(2)));if(p.stack.length>11)p.stack.shift();p.kind++;}
    p.hit=t;return true;
   },
-  snapshot(s,t,ctx){return {t:Math.round(t),p:s.p.map(p=>({s:p.stack.slice(),points:p.score,h:Math.round(p.hit),g:p.good,k:p.kind,l:Math.round(p.last)}))};},
+  snapshot(s,t,ctx){return {t:Math.round(t),p:s.p.map(p=>({s:p.stack.slice(),points:p.score,h:Math.round(p.hit),g:p.good,k:p.kind,l:Math.round(p.last),st:p.streak}))};},
+  predict(v,i,pending,t){
+   if(!pending.length||!v.p?.[i])return v;const s={p:v.p.map(p=>({stack:p.s.slice(),score:p.points,last:p.l,hit:p.h,good:p.g,streak:p.st||0,kind:p.k}))};
+   for(const a of pending)if(a.k==='drop')this.input(s,i,a,Math.min(t,a.t??t),{duration:25000});
+   return this.snapshot(s,t,{});
+  },
   scores(s){return s.p.map(p=>p.score);},
   render(v,t,H){
    let out=board('EQUILIBRIO','tower');if(!v)return out;
@@ -99,8 +110,8 @@
     out+='<ellipse cx="'+x+'" cy="'+(sy+3)+'" rx="'+avatarH*.27+'" ry="5" fill="#192535" opacity=".7"/>'+H.avatar(i,x,sy,avatarH)+'<rect x="'+(x-avatarH*.28)+'" y="'+(sy+7)+'" width="'+avatarH*.56+'" height="3" rx="1.5" fill="'+ci+'"/></g>';
    });return out;
   },
-  controls(v,i,H){const p=v?.p?.[i],elapsed=v?.t??0,target=p?.s?.length?p.s[p.s.length-1]:0,pos=wave(i,elapsed),map=x=>160+132*x,err=Math.abs(pos-target),ready=elapsed-(p?.l??-1000)>=720,match=err<=.2;
-   const meter='<svg role="img" aria-label="Alinea la pieza móvil dentro de la zona verde" viewBox="0 0 320 48" style="display:block;width:100%;max-width:440px;margin:4px auto 0"><rect x="9" y="9" width="302" height="28" rx="14" fill="#26364a" stroke="#71808a" stroke-width="1.5"/><rect x="'+map(target-.46)+'" y="12" width="'+(132*.92)+'" height="22" rx="11" fill="#e2bc7b" opacity=".45"/><rect x="'+map(target-.2)+'" y="12" width="'+(132*.4)+'" height="22" rx="11" fill="#91d6a3" opacity=".8"/><path d="M'+map(target)+' 9V37" stroke="#fbf0bb" stroke-width="1.5" stroke-dasharray="2 3"/><rect x="'+(map(pos)-12)+'" y="9" width="24" height="28" rx="6" fill="'+(match?'#b9f5b1':'#fbe1a6')+'" stroke="#192839" stroke-width="2.4" style="transition:x .14s linear"/><path d="M'+(map(pos)-5)+' 16h10" stroke="#fff9e1" stroke-width="2" stroke-linecap="round"/></svg>';
+  controls(v,i,H){const p=v?.p?.[i],elapsed=Number.isFinite(H.t)?H.t:v?.t??0,target=p?.s?.length?p.s[p.s.length-1]:0,pos=wave(i,elapsed),map=x=>160+132*x,err=Math.abs(pos-target),ready=elapsed-(p?.l??-1000)>=720,match=err<=.2;
+   const meter='<svg role="img" aria-label="Alinea la pieza móvil dentro de la zona verde" viewBox="0 0 320 48" style="display:block;width:100%;max-width:440px;margin:4px auto 0"><rect x="9" y="9" width="302" height="28" rx="14" fill="#26364a" stroke="#71808a" stroke-width="1.5"/><rect x="'+map(target-.46)+'" y="12" width="'+(132*.92)+'" height="22" rx="11" fill="#e2bc7b" opacity=".45"/><rect x="'+map(target-.2)+'" y="12" width="'+(132*.4)+'" height="22" rx="11" fill="#91d6a3" opacity=".8"/><path d="M'+map(target)+' 9V37" stroke="#fbf0bb" stroke-width="1.5" stroke-dasharray="2 3"/><rect x="'+(map(pos)-12)+'" y="9" width="24" height="28" rx="6" fill="'+(match?'#b9f5b1':'#fbe1a6')+'" stroke="#192839" stroke-width="2.4"/><path d="M'+(map(pos)-5)+' 16h10" stroke="#fff9e1" stroke-width="2" stroke-linecap="round"/></svg>';
    return '<div style="width:100%;text-align:center;padding:3px 0"><div style="display:flex;align-items:center;justify-content:center;gap:16px;font-size:14px;font-weight:800"><strong style="color:#e6c568;font-size:20px">'+(p?.points||0)+' pts</strong><span>'+(p?.s?.length||0)+' piezas</span></div>'+meter+'<small style="display:block;font-size:13px;font-weight:800;color:'+(match?'#9de8ad':'#f2d7a6')+'">'+(ready?(match?'¡AHORA!':'Alinea la pieza con el centro'):'Preparando la siguiente…')+'</small></div>'+H.btn(ready?'SOLTAR PIEZA':'PREPARANDO…','drop',undefined,!ready);
   }
  };

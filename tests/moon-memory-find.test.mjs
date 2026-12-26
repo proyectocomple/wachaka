@@ -7,7 +7,11 @@ const H={n:3,players,colors:['#aaa','#bbb','#ccc'],esc:String,avatar:(i,x,y,h)=>
 const a=luces.init(ctx(luces));assert.equal(a.seq.length,4);assert.equal(luces.snapshot(a,100).phase,'show');assert(!luces.input(a,0,{k:'color',v:a.seq[0][0]},100,ctx(luces)));assert(!Object.hasOwn(luces.snapshot(a,100),'seq'));
 assert(luces.controls(luces.snapshot(a,100),0,H).includes('is-lit'));const ok=a.seq[0];ok.forEach((v,i)=>assert(luces.input(a,0,{k:'color',v},1800+i*120,ctx(luces))));assert.equal(luces.scores(a)[0],1);assert(!luces.input(a,0,{k:'color',v:ok[0]},2300,ctx(luces)));
 const m=luces.snapshot(a,a.ms-100);assert.equal(m.phase,'feedback');assert.equal(m.status[1].timedOut,true);assert.equal(m.status[0].ok,true);assert.match(luces.render(m,a.ms-100,H),/RONDA CERRADA/);
-const b=encuentra.init(ctx(encuentra));assert(b.round.every(r=>r.tiles.filter(x=>x.mark===r.mark).length===1));let v=encuentra.snapshot(b,100);assert.equal(v.correct,null);assert.equal(v.status[0].picked,null);const html=encuentra.controls(v,0,H);assert.equal((html.match(/data-moon-input="find"/g)||[]).length,12);assert(html.includes('moon-find-target')&&html.includes('<svg'));
-const exact=b.round[0].correct+1;assert(encuentra.input(b,0,{k:'find',v:exact},100,ctx(encuentra)));assert.equal(encuentra.scores(b)[0],1);assert.equal(encuentra.snapshot(b,150).status[0].picked,null);assert(!encuentra.input(b,0,{k:'find',v:exact},200,ctx(encuentra)));
-v=encuentra.snapshot(b,b.ms-100);assert.equal(v.correct,exact-1);assert.equal(v.status[0].picked,exact);assert.equal(v.status[1].timedOut,true);assert.match(encuentra.controls(v,0,H),/find-hit/);assert.match(encuentra.render(v,b.ms-100,H),/ERA LA FICHA/);
-console.log('PASS: Luces/Encuentra fases, aciertos, timeout, puntaje, información oculta y mandos visuales.');
+const b=encuentra.init(ctx(encuentra));let v=encuentra.snapshot(b,100,ctx(encuentra));
+const html=encuentra.controls(v,0,H);assert.equal((html.match(/data-moon-input="find"/g)||[]).length,4);assert.equal(encuentra.onlyWinner,true);assert.equal(v.people[0].puzzle.variants.length,4);assert.equal(new Set(v.people[0].puzzle.variants).size,2);
+const exact=b.people[0].deck[0].correct;
+let pending=[{k:'find',r:0,v:exact,t:150}];const predicted=encuentra.predict(v,0,pending,200);assert.equal(predicted.people[0].r,1);assert.equal(predicted.points[0],1);assert.equal(predicted.people[1].r,0);
+assert(encuentra.input(b,0,{k:'find',v:exact,r:0},150,ctx(encuentra)));assert.equal(encuentra.scores(b)[0],1);assert(!encuentra.input(b,0,{k:'find',v:exact,r:0},500,ctx(encuentra)));
+v=encuentra.snapshot(b,200,ctx(encuentra));assert.deepEqual(JSON.parse(JSON.stringify(v.people[0].puzzle)),JSON.parse(JSON.stringify(predicted.people[0].puzzle)));assert.equal(v.people[0].r,1);assert(!Object.hasOwn(v.people[0].puzzle,'correct'));
+const m2=luces.predict(luces.snapshot(a,100,ctx(luces)),1,[],1800);assert.equal(m2.phase,'input');
+console.log('PASS: Luces local cues and Encuentra four options, independent prediction, authoritative points and stale input rejection.');
