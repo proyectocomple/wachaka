@@ -154,3 +154,8 @@
  #game:not(.moon-active) #bx .ev .tg{font-size:13px}
  #game:not(.moon-active) #bx .ev .two{gap:6px}
 }
+/* The roster stays in place. Only the track tokens enter the arena. */
+#game.moon-active #pls .face.away svg{visibility:visible!important}
+#game.moon-active #pls .face.away::before{display:none}
+#game.moon-active #pls .face .av{animation:none!important}
+body:has(#game.moon-active) .jump-clone,body:has(#game.moon-active) .jump-dot{display:none!important}

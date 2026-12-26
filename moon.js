@@ -125,7 +125,7 @@
  function sceneHTML(r){
   const mode=modes[r.mode],p=r.phase,team=mode.team,recap=p==='rewards'||p==='done'||p==='result';
   const prize=team?'El equipo que pierde recibe 2 sorbos por persona.':`Top ${topCount(r.players.length)} · cada ganador reparte 1 sorbo.`;
-  const desc=p==='intro'?mode.hint:p==='play'?mode.hint:p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?(p==='done'?`Reparto finalizado · ${Object.keys(r.gifts||{}).length} sorbos asignados.`:'Los ganadores eligen a quién dar su sorbo.'):'Sin puntos esta ronda.';
+  const desc=p==='intro'?mode.hint:p==='play'?mode.hint:p==='cancelled'?'Minijuego omitido.':team?r.teamResult?.winner===null?'Empate · nadie recibe sorbos.':'Victoria del '+(r.teamResult.winner===0?'equipo turquesa.':'equipo naranja.'):r.winners.length?(p==='done'?`Reparto finalizado · ${Object.keys(r.gifts||{}).length} ${Object.keys(r.gifts||{}).length===1?'sorbo asignado':'sorbos asignados'}.`:'Los ganadores eligen a quién dar su sorbo.'):'Sin puntos esta ronda.';
   return frame('after',`<section class="moon-panel" data-moon-round="${ht(r.id)}" data-moon-phase="${p}"><div class="moon-heading"><small>🌙 LUNA · ${team?'EQUIPOS':'INDIVIDUAL'}</small><h3>${ht(mode.title)}</h3>${p==='play'?'<span class="moon-clock" data-private aria-hidden="true">'+Math.ceil(r.duration/1000)+'s</span>':''}</div><p class="moon-desc">${ht(desc)}</p>${recap&&(r.resultText||r.result)?`<p class="moon-note">${ht(r.resultText||r.result)}</p>`:""}${recap||p==='cancelled'?'':`<small class="moon-prize">${ht(prize)}</small>`}<div data-moon-slot></div></section>`)+((p==='done'||p==='cancelled')?nb:'');
  }
  const localPlayers=r=>r.players.filter(p=>!p.id).map(p=>p.index);
@@ -231,6 +231,9 @@
   clearHostRound();localIndex=-1;pendingGift=false;draft='';lastControl='';
   round={id,mode:preferred,players,teams,duration,phase:'intro',state:null,seq:0,start:performance.now()+4200,last:0,lastFrame:0,lastCheckpoint:performance.now(),lastBatch:players.map(()=>0),limits:players.map(()=>({budget:18,time:performance.now()})),gifts:Object.create(null),winners:[]};
   round.state=mode.init(ctxFor(round));G.busy=1;
+  // The external roster is not the moving piece. Restore any avatar that
+  // was previously in the turn banner before the real board tokens jump.
+  G.away=-1;G.back=-1;G.jmp=0;renderSide();
   const r=round;
   if(mode.privateCode)for(const p of players){const value=roleValue(r,p.index);if(p.id&&Number.isInteger(value)&&value>=0&&value<=80)packCode(value).forEach((digit,j)=>{
    const attempt=()=>{if(round!==r||!host||!['intro','play'].includes(r.phase))return;void host.store(r.id+':moon:'+j,p.id,digit).catch(()=>setTimeout(attempt,500))};attempt();
